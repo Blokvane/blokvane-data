@@ -126,7 +126,7 @@ BVAB.add('zh', {
   "It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.": "它去不掉 YouTube 里的广告，也去不掉那些把广告和视频放在同一批服务器上的应用里的广告。",
   "Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.": "原来有广告的地方可能会留下空白。搜索结果顶部的赞助链接可能打不开：请用它下面的普通结果。",
   "This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many.": "这部手机的查询会加密发给 Blokvane。Blokvane 答复它们，一条也不保留：没有网站或应用的清单。它只统计数量。",
-  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.": "如果刚改完设置后上网不正常，请在“更多”里关闭广告拦截。一切马上恢复。",
+  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.": "如果刚改完设置后上网不正常，请在“更多”里关闭广告拦截。五分钟内一切恢复。",
   "Ads are *blocked.*": "广告已被*拦截。*",
   "{m} min": "{m} 分钟",
   "{h} h {m} min": "{h} 小时 {m} 分钟",
@@ -438,7 +438,9 @@ BVAB.add('zh', {
   "Ad blocking is turning on.": "广告拦截正在开启。",
   "Turning on ad blocking": "正在开启广告拦截",
   "Ad blocking is fully on": "广告拦截已完全开启",
-  "Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.": "Chrome 会把查过的地址记住一分钟，所以在 Chrome 里，暂停开始和结束都可能要一分钟。关掉 Wi-Fi 再打开，就能立刻清掉。",
+  "A game or app that asked for an ad just before you paused can take up to five minutes to get one.": "暂停前刚请求过广告的游戏或应用，最多可能要五分钟才能拿到广告。",
+  "Saved. A site that was just blocked can take up to five minutes to open.": "已保存。刚被拦截的网站最多可能要五分钟才能打开。",
+  "Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.": "Chrome 会把查过的地址至少记住一分钟，所以在 Chrome 里，暂停结束可能要一分钟。关掉 Wi-Fi 再打开，就能立刻清掉。",
   "You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.": "你刚刚恢复了广告拦截。Chrome 会把查过的地址记住一分钟：测试前请等一分钟，或者关掉 Wi-Fi 再打开。",
   "Ad blocking is paused.": "广告拦截已暂停。",
   "Back at {time} today": "今天 {time} 恢复",
@@ -460,7 +462,7 @@ BVAB.add('zh', {
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "跟踪器也会放行。你拦截的网站和你选择的国家仍然会被拦截。",
   "When the time is up, blocking comes back by itself. It is fully on within a minute.": "时间一到，拦截会自动恢复，一分钟内完全生效。",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "点“立即恢复”会马上恢复拦截。暂停期间打开着的应用或网页，在你关掉并重新打开之前，仍可能显示广告。",
-  "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "想在游戏里拿奖励：先暂停几分钟，把广告看完，再点“立即恢复”。",
+  "To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.": "想在游戏里拿奖励：先暂停 10 分钟，把广告看完，再点“立即恢复”。",
   "One more": "加一",
   "One less": "减一"
 });

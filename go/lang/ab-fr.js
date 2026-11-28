@@ -126,7 +126,7 @@ BVAB.add('fr', {
   "It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.": "Il ne peut pas retirer les publicités dans YouTube, ni dans les autres applis qui envoient leurs publicités depuis les mêmes serveurs que leurs vidéos.",
   "Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.": "Là où il y avait une publicité, un espace vide peut rester. Un lien sponsorisé en haut des résultats de recherche peut ne pas s'ouvrir : utilisez le résultat normal en dessous.",
   "This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many.": "Les requêtes de ce téléphone vont à Blokvane, chiffrées. Blokvane y répond et n'en garde aucune : aucune liste de sites ni d'applis. Il compte seulement combien il y en a.",
-  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.": "Si internet fait des siennes juste après un changement, coupez le blocage des pubs dans Plus. Tout revient aussitôt.",
+  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.": "Si internet fait des siennes juste après un changement, coupez le blocage des pubs dans Plus. Tout revient en moins de cinq minutes.",
   "Ads are *blocked.*": "Publicités *bloquées.*",
   "{m} min": "{m} min",
   "{h} h {m} min": "{h} h {m} min",
@@ -438,7 +438,9 @@ BVAB.add('fr', {
   "Ad blocking is turning on.": "Le blocage des pubs se réactive.",
   "Turning on ad blocking": "Réactivation du blocage des pubs",
   "Ad blocking is fully on": "Blocage des pubs entièrement actif",
-  "Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.": "Chrome garde ce qu'il a cherché pendant une minute : dans Chrome, une pause peut donc mettre une minute à commencer et à finir. Couper puis rallumer le Wi-Fi l'efface aussitôt.",
+  "A game or app that asked for an ad just before you paused can take up to five minutes to get one.": "Un jeu ou une appli qui a demandé une pub juste avant la pause peut mettre jusqu'à cinq minutes à l'obtenir.",
+  "Saved. A site that was just blocked can take up to five minutes to open.": "Enregistré. Un site qui vient d'être bloqué peut mettre jusqu'à cinq minutes à s'ouvrir.",
+  "Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.": "Chrome garde ce qu'il a cherché pendant au moins une minute : dans Chrome, une pause peut donc mettre une minute à finir. Couper puis rallumer le Wi-Fi l'efface aussitôt.",
   "You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.": "Vous venez de reprendre le blocage des pubs. Chrome garde ce qu'il a cherché pendant une minute : attendez une minute avant le test, ou coupez puis rallumez le Wi-Fi.",
   "Ad blocking is paused.": "Le blocage des pubs est en pause.",
   "Back at {time} today": "De retour aujourd'hui à {time}",
@@ -460,7 +462,7 @@ BVAB.add('fr', {
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "Les traqueurs passent aussi. Les sites que vous avez bloqués et les pays que vous avez choisis restent bloqués.",
   "When the time is up, blocking comes back by itself. It is fully on within a minute.": "Quand le temps est écoulé, le blocage revient tout seul. Il est entièrement actif en moins d'une minute.",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "Reprendre maintenant remet le blocage aussitôt. Une appli ou une page ouverte pendant la pause peut continuer d'afficher des pubs jusqu'à ce que vous la fermiez et la rouvriez.",
-  "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "Pour gagner une récompense dans un jeu : mettez en pause quelques minutes, regardez la pub jusqu'au bout, puis touchez Reprendre maintenant.",
+  "To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.": "Pour gagner une récompense dans un jeu : mettez en pause 10 minutes, regardez la pub jusqu'au bout, puis touchez Reprendre maintenant.",
   "One more": "Un de plus",
   "One less": "Un de moins"
 });

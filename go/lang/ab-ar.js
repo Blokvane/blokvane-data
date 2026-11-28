@@ -126,7 +126,7 @@ BVAB.add('ar', {
   "It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.": "لا يستطيع إزالة الإعلانات داخل YouTube، ولا في التطبيقات الأخرى التي ترسل إعلاناتها من الخوادم نفسها التي ترسل منها مقاطعها.",
   "Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.": "قد يبقى فراغ مكان الإعلان. والرابط المموَّل أعلى نتائج البحث قد لا يفتح: استخدم النتيجة العادية تحته.",
   "This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many.": "استعلامات هذا الهاتف تذهب إلى Blokvane مشفّرة. يجيب Blokvane عنها ولا يحتفظ بأي منها: لا قائمة بالمواقع ولا بالتطبيقات. يعدّ عددها فقط.",
-  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.": "إذا اضطرب الإنترنت بعد تغيير مباشرة، أوقف حجب الإعلانات من \"المزيد\". يعود كل شيء فورا.",
+  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.": "إذا اضطرب الإنترنت بعد تغيير مباشرة، أوقف حجب الإعلانات من \"المزيد\". يعود كل شيء خلال خمس دقائق.",
   "Ads are *blocked.*": "الإعلانات *محجوبة.*",
   "{m} min": "{m} دقيقة",
   "{h} h {m} min": "{h} ساعة و{m} دقيقة",
@@ -438,7 +438,9 @@ BVAB.add('ar', {
   "Ad blocking is turning on.": "يعود حجب الإعلانات للعمل.",
   "Turning on ad blocking": "جارٍ تشغيل حجب الإعلانات",
   "Ad blocking is fully on": "حجب الإعلانات يعمل بالكامل",
-  "Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.": "يحتفظ Chrome بما بحث عنه لمدة دقيقة، لذا قد يستغرق الإيقاف المؤقت في Chrome دقيقة ليبدأ وليتوقف. إيقاف Wi-Fi وتشغيله من جديد يمسح ذلك فورًا.",
+  "A game or app that asked for an ad just before you paused can take up to five minutes to get one.": "اللعبة أو التطبيق الذي طلب إعلانًا قبل الإيقاف المؤقت مباشرة قد يحتاج حتى خمس دقائق ليحصل عليه.",
+  "Saved. A site that was just blocked can take up to five minutes to open.": "تم الحفظ. الموقع الذي حُجب للتو قد يحتاج حتى خمس دقائق ليفتح.",
+  "Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.": "يحتفظ Chrome بما بحث عنه لمدة دقيقة على الأقل، لذا قد يستغرق انتهاء الإيقاف المؤقت في Chrome دقيقة. إيقاف Wi-Fi وتشغيله من جديد يمسح ذلك فورًا.",
   "You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.": "استأنفت حجب الإعلانات قبل لحظات. يحتفظ Chrome بما بحث عنه لمدة دقيقة: انتظر دقيقة قبل الاختبار، أو أوقف Wi-Fi وشغّله من جديد.",
   "Ad blocking is paused.": "حجب الإعلانات متوقف مؤقتًا.",
   "Back at {time} today": "يعود اليوم الساعة {time}",
@@ -460,7 +462,7 @@ BVAB.add('ar', {
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "تمرّ أدوات التتبع أيضًا. تبقى المواقع التي حظرتها والدول التي اخترتها محظورة.",
   "When the time is up, blocking comes back by itself. It is fully on within a minute.": "عندما ينتهي الوقت، يعود الحجب من تلقاء نفسه. يعمل بالكامل خلال دقيقة.",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "يعيد استئناف الآن الحجب فورًا. قد يستمر تطبيق أو صفحة كانت مفتوحة أثناء الإيقاف في عرض الإعلانات إلى أن تغلقه وتفتحه من جديد.",
-  "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "لتحصل على مكافأة في لعبة: أوقف الحجب بضع دقائق، وشاهد الإعلان حتى نهايته، ثم اضغط استئناف الآن.",
+  "To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.": "لتحصل على مكافأة في لعبة: أوقف الحجب 10 دقائق، وشاهد الإعلان حتى نهايته، ثم اضغط استئناف الآن.",
   "One more": "زيادة واحد",
   "One less": "إنقاص واحد"
 });

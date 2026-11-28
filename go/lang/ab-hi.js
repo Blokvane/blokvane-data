@@ -126,7 +126,7 @@ BVAB.add('hi', {
   "It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.": "यह YouTube के अंदर के विज्ञापन नहीं हटा सकता, न ही उन दूसरे ऐप के जो अपने विज्ञापन उन्हीं सर्वरों से भेजते हैं जिनसे उनके वीडियो आते हैं।",
   "Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.": "जहाँ विज्ञापन था, वहाँ ख़ाली जगह रह सकती है। खोज नतीजों में सबसे ऊपर का प्रायोजित लिंक शायद न खुले: उसके नीचे का सामान्य नतीजा इस्तेमाल करें।",
   "This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many.": "इस फ़ोन के सवाल एन्क्रिप्ट होकर Blokvane के पास जाते हैं। Blokvane उनका जवाब देता है और उनमें से कोई नहीं रखता: साइटों या ऐप की कोई सूची नहीं। वह सिर्फ़ गिनती करता है।",
-  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.": "अगर किसी बदलाव के ठीक बाद इंटरनेट गड़बड़ करे, तो \"और\" में जाकर विज्ञापन ब्लॉकिंग बंद करें। सब कुछ तुरंत वापस आ जाता है।",
+  "If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.": "अगर किसी बदलाव के ठीक बाद इंटरनेट गड़बड़ करे, तो \"और\" में जाकर विज्ञापन ब्लॉकिंग बंद करें। पाँच मिनट के अंदर सब कुछ वापस आ जाता है।",
   "Ads are *blocked.*": "विज्ञापन *ब्लॉक हैं।*",
   "{m} min": "{m} मिनट",
   "{h} h {m} min": "{h} घंटे {m} मिनट",
@@ -438,7 +438,9 @@ BVAB.add('hi', {
   "Ad blocking is turning on.": "विज्ञापन ब्लॉकिंग चालू हो रही है।",
   "Turning on ad blocking": "विज्ञापन ब्लॉकिंग चालू की जा रही है",
   "Ad blocking is fully on": "विज्ञापन ब्लॉकिंग पूरी तरह चालू है",
-  "Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.": "Chrome जो कुछ ढूँढता है उसे एक मिनट तक याद रखता है, इसलिए Chrome में रोक शुरू और खत्म होने में एक मिनट लग सकता है। Wi-Fi बंद करके फिर चालू करने से यह तुरंत साफ़ हो जाता है।",
+  "A game or app that asked for an ad just before you paused can take up to five minutes to get one.": "जिस गेम या ऐप ने रोक से ठीक पहले विज्ञापन माँगा था, उसे विज्ञापन मिलने में पाँच मिनट तक लग सकते हैं।",
+  "Saved. A site that was just blocked can take up to five minutes to open.": "सेव हो गया। जो साइट अभी ब्लॉक हुई थी, उसे खुलने में पाँच मिनट तक लग सकते हैं।",
+  "Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.": "Chrome जो कुछ ढूँढता है उसे कम से कम एक मिनट तक याद रखता है, इसलिए Chrome में रोक खत्म होने में एक मिनट लग सकता है। Wi-Fi बंद करके फिर चालू करने से यह तुरंत साफ़ हो जाता है।",
   "You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.": "आपने अभी-अभी विज्ञापन ब्लॉकिंग फिर से शुरू की है। Chrome जो कुछ ढूँढता है उसे एक मिनट तक याद रखता है: टेस्ट से पहले एक मिनट रुकें, या Wi-Fi बंद करके फिर चालू करें।",
   "Ad blocking is paused.": "विज्ञापन ब्लॉकिंग रुकी हुई है।",
   "Back at {time} today": "आज {time} पर वापस",
@@ -460,7 +462,7 @@ BVAB.add('hi', {
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "ट्रैकर भी निकल जाते हैं। आपकी ब्लॉक की हुई वेबसाइटें और चुने हुए देश ब्लॉक ही रहते हैं।",
   "When the time is up, blocking comes back by itself. It is fully on within a minute.": "समय पूरा होने पर ब्लॉकिंग अपने आप लौट आती है। एक मिनट के अंदर यह पूरी तरह चालू हो जाती है।",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "अभी फिर शुरू करें से ब्लॉकिंग तुरंत लौट आती है। रोक के दौरान खुला कोई ऐप या पेज तब तक विज्ञापन दिखा सकता है, जब तक आप उसे बंद करके फिर से न खोलें।",
-  "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "किसी गेम में इनाम पाने के लिए: कुछ मिनट के लिए रोकें, विज्ञापन आख़िर तक देखें, फिर अभी फिर शुरू करें दबाएँ।",
+  "To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.": "किसी गेम में इनाम पाने के लिए: 10 मिनट के लिए रोकें, विज्ञापन आख़िर तक देखें, फिर अभी फिर शुरू करें दबाएँ।",
   "One more": "एक बढ़ाएँ",
   "One less": "एक घटाएँ"
 });

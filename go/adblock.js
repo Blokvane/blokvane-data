@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '13';
+  const V = '14';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -690,7 +690,7 @@
       T('It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.'),
       T('Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.'),
       T("This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many."),
-      T('If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.')
+      T('If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.')
     ]);
     return d;
   }
@@ -1087,9 +1087,11 @@
     const a = [droid ? T('The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.')
       : T('The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.'),
     T('Trackers get through too. The websites you blocked and the countries you picked stay blocked.'),
-    T('When the time is up, blocking comes back by itself. It is fully on within a minute.')];
+    T('When the time is up, blocking comes back by itself. It is fully on within a minute.'),
+    // (a phone keeps "this ad server is nowhere" five minutes: dnscore.BLOCK_TTL on the server)
+    T('A game or app that asked for an ad just before you paused can take up to five minutes to get one.')];
     // (Chrome keeps every address it looks up for at least a minute, whatever Blokvane's answer says)
-    if (droid) a.push(T('Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.'));
+    if (droid) a.push(T('Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.'));
     if (all) a.push(T('Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.'));
     return a;
   }
@@ -1332,7 +1334,7 @@
       el('h3', '', info, T('While it is paused'));
       bullets(info, pauseNotes(false));
       const goB = btn(T('Pause ad blocking'), { kind: 'go', icon: 'pause' }, sh, async () => { const sec = seconds(); if (sec) await setPause(sec); });
-      el('p', 'note', sh, T('To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.'));
+      el('p', 'note', sh, T('To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.'));
       function seconds() {
         if (mode === 'until') { if (!until) return 0; const x = Math.round((until - Date.now()) / 1000); return x >= 60 && x <= MOST ? x : 0; }
         const m = mode === 'for' ? parts.d * 1440 + parts.h * 60 + parts.m : mins;
@@ -1613,7 +1615,8 @@
         if (!r.ok) { toast(why(r), 'bad'); return; }
         S.prefs = { countries: r.data.countries || [], trusted: r.data.trusted || [] };
         draft = null;
-        toast(T('Saved. It works from now on.'), 'ok'); close(); draw();
+        // (the phone keeps a blocked answer five minutes: a site it was just told is nowhere opens once that runs out)
+        toast(T('Saved. A site that was just blocked can take up to five minutes to open.'), 'ok'); close(); draw();
       });
     });
   }
