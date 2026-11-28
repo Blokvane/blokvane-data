@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '12';
+  const V = '13';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -278,6 +278,7 @@
     if (!r.ok || typeof r.data.dns !== 'object') { failed = why(r); if (!quiet || !S) draw(); return S; }
     failed = ''; S = r.data; loadedAt = Date.now();
     if (S.now) skew = S.now * 1000 - Date.now();
+    notePause();
     if (S.email && acct() && acct().email !== S.email) store.set('games:acct', Object.assign(acct(), { email: S.email }));
     // (back from blokvane.com with a new license: this phone takes it, as the sheet said it would)
     if (wantLicense > Date.now() && S.available && !S.license.on && S.license.free > 0) {
@@ -975,8 +976,8 @@
     dial(v, 'on', short(t.blocked + t.country), T('stopped today'));
     statRow(v, [[num(t.asked), T('Lookups today')], [num(t.blocked + t.country), T('Stopped today'), 'pass'],
       [num(S.stats.all.blocked + S.stats.all.country), T('Stopped in all'), 'pass'], [num(S.prefs.countries.length), T('Countries blocked')]]);
-    // (only with a server that can pause)
-    if (canPause()) btn(T('Pause ad blocking'), { icon: 'pause', cls: 'pz-open' }, v, () => pauseSheet(null));
+    // (only with a server that can pause; in the minute after a pause ends, the bar that says it is turning on)
+    if (canPause()) pauseSpot(v);
     if (F.on) {
       const c = el('div', 'card', v);
       el('span', 'pill', c, T('Free day'));
@@ -1082,10 +1083,13 @@
   const backText = dt => (dt.toDateString() === new Date().toDateString() ? T('Back at {time} today', { time: dateText(dt) }) : T('Back on {date}', { date: dateText(dt) }));
   // what happens during a pause, said plainly
   function pauseNotes(all) {
-    const a = [plat() === 'android' ? T('The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.')
+    const droid = plat() === 'android';
+    const a = [droid ? T('The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.')
       : T('The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.'),
     T('Trackers get through too. The websites you blocked and the countries you picked stay blocked.'),
-    T('When the time is up, blocking comes back by itself. It starts and ends in about a second.')];
+    T('When the time is up, blocking comes back by itself. It is fully on within a minute.')];
+    // (Chrome keeps every address it looks up for at least a minute, whatever Blokvane's answer says)
+    if (droid) a.push(T('Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.'));
     if (all) a.push(T('Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.'));
     return a;
   }
@@ -1093,11 +1097,11 @@
     const r = await ask('/v1/phone/pause', { seconds: sec });
     if (!r.ok) { toast(why(r), 'bad'); return false; }
     if (S) S.pause = r.data.pause || null;
-    if (!sec) resumedAt = Date.now();
+    if (sec) notePause(); else resumedNow(Date.now());
     if (closeSheet) closeSheet();
     draw();
     try { scrollTo(0, 0); } catch (e) {}
-    toast(sec ? T('Ad blocking is paused.') : T('Ad blocking is back on.'), sec ? '' : 'ok');
+    toast(sec ? T('Ad blocking is paused.') : T('Ad blocking is turning on.'), sec ? '' : 'ok');
     return true;
   }
   // the Shield page while paused: red, with the time that is left
@@ -1113,9 +1117,10 @@
       if (left <= 0) {
         clearInterval(heldT); heldT = 0;
         if (S && S.pause === P) S.pause = null;
-        resumedAt = Date.now();
+        // (when the pause really ended: a phone that slept through it gets only the part of the minute that is left)
+        resumedNow(Math.min(Date.now(), untilDate(P.until).getTime()));
         if (tab === 'home') draw();
-        toast(T('Ad blocking is back on.'), 'ok');
+        if (Date.now() - resumedAt < ON_MS) toast(T('Ad blocking is turning on.'), 'ok');
         refresh();
         return;
       }
@@ -1134,6 +1139,98 @@
     el('h3', '', c, T('While it is paused'));
     bullets(c, pauseNotes(true));
     onRows(v);
+  }
+  // ---------------------------------------------------------------- "Turning on": the minute after a pause ends
+  // When a pause ends (its time is up, or Resume now), the place of "Pause ad blocking" shows "Turning on ad blocking"
+  // for one minute: the pill fills with green from its start side, with the dial's honeycomb in it, then a check draws
+  // itself, it says "Ad blocking is fully on", and the Pause button comes back in the same place. Blokvane blocks again
+  // at once; the minute is for what the phone still holds from the pause (Chrome keeps what it looked up for a minute,
+  // and an app keeps what it opened). When it ended is kept on this phone, so a redraw, or the app opened again, goes on
+  // where the bar was, and a pause that ran out while the app was closed still gets the rest of its minute.
+  const ON_MS = 60e3, DONE_MS = 2400;
+  let onT = 0, onTick = 0;
+  function resumedNow(at) { resumedAt = at; own.set('resumed', at); own.del('pauseEnd'); }
+  // (a pause that ran out since the page was drawn, seen at any redraw: a phone that slept fires its timers in any
+  // order, so the red page's own clock may not be the first to notice. Its minute starts from when it really ended.)
+  function pauseOver() {
+    if (!S || !S.pause || pausedNow()) return;
+    const end = untilDate(S.pause.until).getTime();
+    S.pause = null;
+    if (end <= resumedAt) return;
+    resumedNow(Math.min(Date.now(), end));
+    if (Date.now() - resumedAt < ON_MS) toast(T('Ad blocking is turning on.'), 'ok');
+  }
+  // (after each answer of the server: when the pause that is on ends, or the minute of one that ended while closed)
+  function notePause() {
+    const P = pausedNow();
+    if (P) { own.set('pauseEnd', untilDate(P.until).getTime()); return; }
+    const end = +own.get('pauseEnd', 0) || 0;
+    if (!end) return;
+    own.del('pauseEnd');
+    if (end <= Date.now() && Date.now() - end < ON_MS + DONE_MS && end > resumedAt) resumedNow(end);
+  }
+  function pauseBtn(parent, back) {
+    return btn(T('Pause ad blocking'), { icon: 'pause', cls: 'pz-open' + (back ? ' pz-back' : '') }, parent, () => pauseSheet(null));
+  }
+  function pauseSpot(v) {
+    clearTimeout(onT); clearInterval(onTick); onT = onTick = 0;
+    const since = Date.now() - resumedAt;
+    if (!resumedAt || since < 0 || since >= ON_MS + DONE_MS) return pauseBtn(v);
+    const bar = el('div', 'pz-on', v);
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+    // (the fill is one animation of the whole minute, started where the minute is now)
+    bar.style.setProperty('--on-ms', ON_MS + 'ms');
+    bar.style.setProperty('--on-at', -Math.min(since, ON_MS) + 'ms');
+    const pill = el('div', 'pz-in', bar);
+    const fill = el('span', 'fill', pill);
+    el('span', 'tex still', fill); el('span', 'shine still', fill);
+    const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    mark.setAttribute('viewBox', '0 0 24 24'); mark.setAttribute('class', 'pz-ring'); mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML = '<circle class="t" cx="12" cy="12" r="9"/><path class="a" d="M12 3a9 9 0 0 1 9 9"/><path class="k" d="m7.6 12.3 3 3 5.8-6.2"/>';
+    pill.appendChild(mark);
+    const lbl = el('span', 'pz-lbl', pill, T('Turning on ad blocking'));
+    lbl.setAttribute('aria-live', 'polite');
+    bar.setAttribute('aria-label', lbl.textContent);
+    // (exactly as tall as the Pause button is here, in this language and on this screen, so nothing under it moves
+    // when one turns into the other; again when the phone turns)
+    const fit = () => {
+      if (!bar.isConnected) { removeEventListener('resize', fit); return; }
+      const ghost = pauseBtn(bar.parentNode);
+      ghost.style.visibility = 'hidden';
+      bar.parentNode.insertBefore(ghost, bar);
+      const h = ghost.offsetHeight;
+      ghost.remove();
+      pill.style.minHeight = h ? h + 'px' : '';
+    };
+    fit();
+    addEventListener('resize', fit);
+    const tick = () => {
+      if (!bar.isConnected) { clearInterval(onTick); onTick = 0; return; }
+      bar.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, Math.round((Date.now() - resumedAt) / ON_MS * 100)))));
+    };
+    tick();
+    if (since >= ON_MS) fullyOn(bar, lbl, false);
+    else { onTick = setInterval(tick, 1000); onT = setTimeout(() => fullyOn(bar, lbl, true), ON_MS - since); }
+    return bar;
+  }
+  function fullyOn(bar, lbl, pop) {
+    clearInterval(onTick); onTick = 0;
+    if (!bar.isConnected) return;
+    // (a phone that slept through the end of the minute: straight back to the button)
+    if (Date.now() - resumedAt >= ON_MS + DONE_MS) { const f = document.createDocumentFragment(); pauseBtn(f, true); bar.replaceWith(f); return; }
+    bar.classList.add('done');
+    if (pop) bar.classList.add('pop');
+    bar.setAttribute('aria-valuenow', '100');
+    lbl.textContent = T('Ad blocking is fully on');
+    bar.setAttribute('aria-label', lbl.textContent);
+    onT = setTimeout(() => {
+      onT = 0;
+      if (!bar.isConnected) return;
+      const f = document.createDocumentFragment();
+      pauseBtn(f, true);
+      bar.replaceWith(f);
+    }, Math.max(0, ON_MS + DONE_MS - (Date.now() - resumedAt)));
   }
   // press and hold a + or - to keep counting
   function hold(b, fn) {
@@ -1339,12 +1436,17 @@
 
   // ---------------------------------------------------------------- Test: Blokvane's Ad Blocker Test, in a frame
   // (right after a pause ends: a test run during the pause left its connections open in this app, and a lookup can't
-  // take them back, so the test would show addresses getting through that are blocked again. It says so.)
-  let labMade = false, resumedAt = 0;
+  // take them back, so the test would show addresses getting through that are blocked again; and Chrome keeps what it
+  // looked up for a minute. It says so. When the last pause ended is kept on this phone: see resumedNow.)
+  let labMade = false, resumedAt = +own.get('resumed', 0) || 0;
   function test(v) {
     // (the test brings its own big words: here only one line that says what it is)
     el('p', 'muted small', v, T('The same test as on blokvane.com, run from this phone. Run it once before you switch ad blocking on, and once after.')).style.margin = '2px 0 8px';
-    if (Date.now() - resumedAt < 5 * 60e3) el('p', 'note', v, T('You resumed ad blocking a moment ago. Close this app and open it again before you test: what was open during the pause can still get through.'));
+    const since = Date.now() - resumedAt;
+    if (!pausedNow() && since >= 0 && since < 5 * 60e3) {
+      el('p', 'note', v, plat() === 'android' ? T('You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.')
+        : T('You resumed ad blocking a moment ago. Close this app and open it again before you test: what was open during the pause can still get through.'));
+    }
     if (!labMade) {
       labMade = true;
       labEl.textContent = '';
@@ -1854,6 +1956,7 @@
   function draw() {
     const keepScroll = drawn === tab ? scrollY : 0;
     if (heldT) { clearInterval(heldT); heldT = 0; }
+    pauseOver();
     // (typing is never thrown away: a page with a text box in use is left alone until the next tap)
     const act = document.activeElement;
     if (drawn === tab && act && /^(INPUT|TEXTAREA)$/.test(act.tagName) && viewEl.contains(act) && act.value) return;
@@ -1899,7 +2002,8 @@
     }
     if (acct()) { await load(); firstProbe(); }
     watch();
-    // (the free day's clock, and "asked Blokvane 3 minutes ago", stay true while the page is open)
-    setInterval(() => { if (!document.hidden && !closeSheet && (tab === 'home' || tab === 'more') && S && !viewEl.querySelector('details[open]') && !(tab === 'home' && pausedNow())) draw(); }, 60000);
+    // (the free day's clock, and "asked Blokvane 3 minutes ago", stay true while the page is open; not while the
+    // "Turning on" bar runs, so its minute goes on in one smooth piece)
+    setInterval(() => { if (!document.hidden && !closeSheet && (tab === 'home' || tab === 'more') && S && !viewEl.querySelector('details[open]') && !(tab === 'home' && (pausedNow() || viewEl.querySelector('.pz-on')))) draw(); }, 60000);
   })();
 })();
