@@ -255,7 +255,7 @@ BVAB.add('es', {
   "One tap to your numbers, the test and the countries.": "A un toque de tus números, la prueba y los países.",
   "Add it": "Añadirla",
   "The same test as on blokvane.com, run from this phone. Run it once before you switch ad blocking on, and once after.": "La misma prueba que en blokvane.com, hecha desde este teléfono. Hazla una vez antes de activar el bloqueo de anuncios y otra después.",
-  "You resumed ad blocking a moment ago. Close this app and open it again before you test: what was open during the pause can still get through.": "Reanudaste el bloqueo de anuncios hace un momento. Cierra esta app y vuelve a abrirla antes de hacer la prueba: lo que estaba abierto durante la pausa todavía puede pasar.",
+  "You resumed ad blocking a moment ago. Before you test, close this app fully, wait about 10 seconds and open it again: what was open during the pause can still get through.": "Reanudaste el bloqueo de anuncios hace un momento. Antes de hacer la prueba, cierra esta app del todo, espera unos 10 segundos y vuelve a abrirla: lo que estaba abierto durante la pausa todavía puede pasar.",
   "Blokvane Ad Blocker Test": "Prueba de bloqueador de anuncios de Blokvane",
   "On a phone Blokvane blocks by name. A few of the tests (fake ad boxes inside a page) are things only a browser extension can stop, so they stay red here. The test says which ones after a run.": "En un teléfono, Blokvane bloquea por nombre. Algunas pruebas (cajas de anuncios falsas dentro de una página) solo las puede parar una extensión de navegador, así que aquí se quedan en rojo. La prueba dice cuáles son después de hacerla.",
   "Open the test in the browser": "Abrir la prueba en el navegador",
@@ -458,7 +458,7 @@ BVAB.add('es', {
   "The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.": "La pausa abarca todo el teléfono. Un iPhone nunca le dice a un bloqueador qué app está preguntando, así que otras apps también pueden mostrar anuncios si las abres mientras está en pausa.",
   "The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.": "La pausa abarca todo el teléfono. Android nunca le dice a un bloqueador qué app está preguntando, así que otras apps también pueden mostrar anuncios si las abres mientras está en pausa.",
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "Los rastreadores también pasan. Los sitios web que bloqueaste y los países que elegiste siguen bloqueados.",
-  "When the time is up, blocking comes back by itself. It is fully on within a minute.": "Cuando se acaba el tiempo, el bloqueo vuelve solo. En menos de un minuto está totalmente activo.",
+  "When the time is up, blocking comes back by itself. It is fully on within about a minute and a half.": "Cuando se acaba el tiempo, el bloqueo vuelve solo. En aproximadamente un minuto y medio está totalmente activo.",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "Reanudar ahora trae el bloqueo de vuelta al instante. Una app o una página que estaba abierta durante la pausa puede seguir mostrando anuncios hasta que la cierres y la vuelvas a abrir.",
   "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "Para ganar una recompensa en un juego: pausa unos minutos, mira el anuncio hasta el final y luego toca Reanudar ahora.",
   "One more": "Uno más",
@@ -489,5 +489,12 @@ BVAB.add('es', {
   "Confirm": "Confirmar",
   "Cancel": "Cancelar",
   "Turn on Strict blocking?": "¿Activar el bloqueo estricto?",
-  "Blokvane will also block the names it leaves open on purpose, on this phone only.": "Blokvane también bloqueará los nombres que deja abiertos a propósito, solo en este teléfono."
+  "Blokvane will also block the names it leaves open on purpose, on this phone only.": "Blokvane también bloqueará los nombres que deja abiertos a propósito, solo en este teléfono.",
+  "Want to test it?": "¿Quieres comprobarlo?",
+  "Ad blocking is fully on. An app that was open during the pause can still show what it loaded then, so start it fresh:": "El bloqueo de anuncios está totalmente activo. Una app que estaba abierta durante la pausa puede seguir mostrando lo que cargó entonces, así que ábrela desde cero:",
+  "Close it fully": "Ciérrala del todo",
+  "Wait about 10 seconds": "Espera unos 10 segundos",
+  "Open it again": "Ábrela de nuevo",
+  "On Android: open your recent apps, then swipe the app away.": "En Android: abre tus apps recientes y desliza la app para quitarla.",
+  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "En iPhone: desliza hacia arriba desde el borde inferior y mantén el dedo, luego desliza la app hacia arriba para cerrarla."
 });

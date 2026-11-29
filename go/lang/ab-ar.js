@@ -255,7 +255,7 @@ BVAB.add('ar', {
   "One tap to your numbers, the test and the countries.": "ضغطة واحدة توصلك إلى أرقامك والاختبار والدول.",
   "Add it": "أضفه",
   "The same test as on blokvane.com, run from this phone. Run it once before you switch ad blocking on, and once after.": "هو الاختبار نفسه الموجود على blokvane.com، لكنه يعمل من هاتفك. أجرِه مرة قبل تفعيل حجب الإعلانات، ومرة بعده لترى الفرق.",
-  "You resumed ad blocking a moment ago. Close this app and open it again before you test: what was open during the pause can still get through.": "استأنفت حجب الإعلانات للتو. أغلق هذا التطبيق وافتحه من جديد قبل الاختبار، فما كان مفتوحًا أثناء الإيقاف المؤقت قد يظل يمرّ.",
+  "You resumed ad blocking a moment ago. Before you test, close this app fully, wait about 10 seconds and open it again: what was open during the pause can still get through.": "استأنفت حجب الإعلانات للتو. قبل الاختبار، أغلق هذا التطبيق تمامًا، وانتظر نحو 10 ثوانٍ، ثم افتحه من جديد، فما كان مفتوحًا أثناء الإيقاف المؤقت قد يظل يمرّ.",
   "Blokvane Ad Blocker Test": "اختبار حجب الإعلانات من Blokvane",
   "On a phone Blokvane blocks by name. A few of the tests (fake ad boxes inside a page) are things only a browser extension can stop, so they stay red here. The test says which ones after a run.": "على الهاتف يحجب Blokvane حسب اسم الخادم. وبعض الاختبارات (مربعات إعلانية وهمية داخل الصفحة) لا توقفها إلا إضافة في المتصفح، لذلك تبقى حمراء هنا. وبعد انتهاء الاختبار يوضح لك أيّها.",
   "Open the test in the browser": "افتح الاختبار في المتصفح",
@@ -458,7 +458,7 @@ BVAB.add('ar', {
   "The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.": "الإيقاف المؤقت يشمل الهاتف كله، فـiPhone لا يخبر أي مانع إعلانات بالتطبيق الذي يطلب العنوان، لذا قد تعرض تطبيقات أخرى إعلانات إن فتحتها أثناء الإيقاف.",
   "The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.": "الإيقاف المؤقت يشمل الهاتف كله، فـAndroid لا يخبر أي مانع إعلانات بالتطبيق الذي يطلب العنوان، لذا قد تعرض تطبيقات أخرى إعلانات إن فتحتها أثناء الإيقاف.",
   "Trackers get through too. The websites you blocked and the countries you picked stay blocked.": "وتمرّ أدوات التتبع أيضًا. أما المواقع التي حجبتها والدول التي اخترتها فتبقى محجوبة.",
-  "When the time is up, blocking comes back by itself. It is fully on within a minute.": "عند انتهاء المدة يعود الحجب وحده، ويعمل بالكامل خلال دقيقة.",
+  "When the time is up, blocking comes back by itself. It is fully on within about a minute and a half.": "عند انتهاء المدة يعود الحجب وحده، ويعمل بالكامل خلال دقيقة ونصف تقريبًا.",
   "Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.": "زر \"استئناف الحجب الآن\" يعيد الحجب فورًا. لكن التطبيق أو الصفحة التي كانت مفتوحة أثناء الإيقاف قد تواصل عرض الإعلانات حتى تغلقها وتفتحها من جديد.",
   "To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.": "لتحصل على مكافأة في لعبة: أوقف الحجب مؤقتًا بضع دقائق، وشاهد الإعلان حتى نهايته، ثم اضغط \"استئناف الحجب الآن\".",
   "One more": "زِد واحدًا",
@@ -489,5 +489,12 @@ BVAB.add('ar', {
   "Confirm": "تأكيد",
   "Cancel": "إلغاء",
   "Turn on Strict blocking?": "تفعيل الحجب الصارم؟",
-  "Blokvane will also block the names it leaves open on purpose, on this phone only.": "سيحجب Blokvane أيضًا الأسماء التي يتركها مفتوحة عن قصد، على هذا الهاتف وحده."
+  "Blokvane will also block the names it leaves open on purpose, on this phone only.": "سيحجب Blokvane أيضًا الأسماء التي يتركها مفتوحة عن قصد، على هذا الهاتف وحده.",
+  "Want to test it?": "هل تريد أن تختبره؟",
+  "Ad blocking is fully on. An app that was open during the pause can still show what it loaded then, so start it fresh:": "حجب الإعلانات يعمل الآن بالكامل. لكن التطبيق الذي ظل مفتوحًا أثناء الإيقاف المؤقت قد يواصل عرض ما حمّله حينها، فابدأه من جديد:",
+  "Close it fully": "أغلقه تمامًا",
+  "Wait about 10 seconds": "انتظر نحو 10 ثوانٍ",
+  "Open it again": "افتحه من جديد",
+  "On Android: open your recent apps, then swipe the app away.": "على Android: افتح قائمة التطبيقات الأخيرة، ثم اسحب التطبيق لإغلاقه.",
+  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "على iPhone: اسحب من أسفل الشاشة إلى الأعلى وتوقّف قليلًا، ثم اسحب التطبيق إلى الأعلى لإغلاقه."
 });

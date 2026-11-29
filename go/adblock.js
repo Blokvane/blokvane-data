@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '15';
+  const V = '16';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -1126,7 +1126,7 @@
     const a = [droid ? T('The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.')
       : T('The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.'),
     T('Trackers get through too. The websites you blocked and the countries you picked stay blocked.'),
-    T('When the time is up, blocking comes back by itself. It is fully on within a minute.')];
+    T('When the time is up, blocking comes back by itself. It is fully on within about a minute and a half.')];
     // (Chrome keeps every address it looks up for at least a minute, whatever Blokvane's answer says)
     if (droid) a.push(T('Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.'));
     if (all) a.push(T('Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.'));
@@ -1194,14 +1194,15 @@
     bullets(c, pauseNotes(true));
     onRows(v);
   }
-  // ---------------------------------------------------------------- "Turning on": the minute after a pause ends
+  // ---------------------------------------------------------------- "Turning on": the minute and a half after a pause
   // When a pause ends (its time is up, or Resume now), the place of "Pause ad blocking" shows "Turning on ad blocking"
-  // for one minute: the pill fills with green from its start side, with the dial's honeycomb in it, then a check draws
-  // itself, it says "Ad blocking is fully on", and the Pause button comes back in the same place. Blokvane blocks again
-  // at once; the minute is for what the phone still holds from the pause (Chrome keeps what it looked up for a minute,
-  // and an app keeps what it opened). When it ended is kept on this phone, so a redraw, or the app opened again, goes on
-  // where the bar was, and a pause that ran out while the app was closed still gets the rest of its minute.
-  const ON_MS = 60e3, DONE_MS = 2400;
+  // for a minute and a half: the pill fills with green from its start side, with the dial's honeycomb in it, then a
+  // check draws itself, it says "Ad blocking is fully on", and the Pause button comes back in the same place, with a
+  // card under it that says how to test (testTip). Blokvane blocks again at once; the time is for what the phone still
+  // holds from the pause (Chrome keeps what it looked up for a minute, and an app keeps what it opened). When it ended
+  // is kept on this phone, so a redraw, or the app opened again, goes on where the bar was, and a pause that ran out
+  // while the app was closed still gets the rest of its time.
+  const ON_MS = 90e3, DONE_MS = 2400;
   let onT = 0, onTick = 0;
   function resumedNow(at) { resumedAt = at; own.set('resumed', at); own.del('pauseEnd'); }
   // (a pause that ran out since the page was drawn, seen at any redraw: a phone that slept fires its timers in any
@@ -1229,7 +1230,7 @@
   function pauseSpot(v, dl) {
     clearTimeout(onT); clearInterval(onTick); onT = onTick = 0;
     const since = Date.now() - resumedAt;
-    if (!resumedAt || since < 0 || since >= ON_MS + DONE_MS) return pauseBtn(v);
+    if (!resumedAt || since < 0 || since >= ON_MS + DONE_MS) { const b = pauseBtn(v); testTip(v, false); return b; }
     // (the honeycomb above is red again, like during the pause, and turns green cell by cell and clockwise from the top
     // as the bar fills: all of it at the end of the minute. A cell already past its moment is green from the start.)
     const cells = dl && since < ON_MS ? Array.from(dl.querySelectorAll('.cell')) : [];
@@ -1278,13 +1279,50 @@
     else { onTick = setInterval(tick, cells.length ? 250 : 1000); onT = setTimeout(() => fullyOn(bar, lbl, true), ON_MS - since); }
     return bar;
   }
+  // ---------------------------------------------------------------- "Want to test it?": after "fully on"
+  // When the bar has said "Ad blocking is fully on", a card under the Pause button shows how to see it in an app that
+  // was open during the pause: close it fully, wait about 10 seconds, open it again. Three small pictures play the steps
+  // one after the other. It stays for ten minutes, until "Got it", and comes back after the next pause only.
+  // fresh: it arrives now (the bar just turned back into the button), with its own little entrance.
+  const TIP_MS = 10 * 60e3;
+  function testTip(parent, fresh) {
+    const since = Date.now() - resumedAt;
+    if (!resumedAt || since < ON_MS || since > ON_MS + DONE_MS + TIP_MS || +own.get('tipDone', 0) === resumedAt) return null;
+    const c = el('section', 'pz-next' + (fresh ? ' fresh' : ''), parent);
+    c.setAttribute('aria-label', T('Want to test it?'));
+    if (fresh) c.setAttribute('aria-live', 'polite');
+    const top = el('div', 'nx-top', c);
+    const badge = el('span', 'nx-badge', top); badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = '<svg viewBox="0 0 24 24"><path class="h" d="M12 2.6 20.2 7.3v9.4L12 21.4 3.8 16.7V7.3z"/><path class="k" d="m8.2 12.3 2.6 2.6 5-5.3"/></svg>';
+    el('h3', '', top, T('Want to test it?'));
+    el('p', 'nx-lead', c, T('Ad blocking is fully on. An app that was open during the pause can still show what it loaded then, so start it fresh:'));
+    const ol = el('ol', 'nx-steps', c);
+    const art = {
+      close: '<svg viewBox="0 0 40 40"><rect class="ph" x="11" y="2.5" width="18" height="35" rx="4.5"/><rect class="app" x="14" y="11" width="12" height="15" rx="2.6"/><path class="up" d="M20 34.2v-4.6m-2.4 2.3 2.4-2.4 2.4 2.4"/></svg>',
+      wait: '<svg viewBox="0 0 40 40"><circle class="tr" cx="20" cy="20" r="15"/><circle class="sw" cx="20" cy="20" r="15" pathLength="100"/><text x="20" y="24.4" text-anchor="middle">' + num(10) + '</text></svg>',
+      open: '<svg viewBox="0 0 40 40"><rect class="tile" x="10" y="10" width="20" height="20" rx="6"/><circle class="ring" cx="20" cy="20" r="4.5"/><circle class="dot" cx="20" cy="20" r="3.2"/></svg>'
+    };
+    for (const [k, t] of [['close', T('Close it fully')], ['wait', T('Wait about 10 seconds')], ['open', T('Open it again')]]) {
+      const li = el('li', 'nx-' + k, ol);
+      const a = el('span', 'nx-art', li); a.setAttribute('aria-hidden', 'true'); a.innerHTML = art[k];
+      el('span', 'nx-t', li, t);
+    }
+    el('p', 'nx-how', c, plat() === 'android' ? T('On Android: open your recent apps, then swipe the app away.') : T('On iPhone: swipe up from the bottom and hold, then swipe the app away.'));
+    const done = btn(T('Got it'), { cls: 'sm' }, c, () => {
+      own.set('tipDone', resumedAt);
+      c.classList.add('bye');
+      setTimeout(() => c.remove(), 280);
+    });
+    done.classList.add('nx-ok');
+    return c;
+  }
   function fullyOn(bar, lbl, pop) {
     clearInterval(onTick); onTick = 0;
     if (!bar.isConnected) return;
     // (every cell of the honeycomb is green by now)
     document.querySelectorAll('.dial.rising .cell:not(.up)').forEach(c => c.classList.add('up', 'lit'));
     // (a phone that slept through the end of the minute: straight back to the button)
-    if (Date.now() - resumedAt >= ON_MS + DONE_MS) { const f = document.createDocumentFragment(); pauseBtn(f, true); bar.replaceWith(f); return; }
+    if (Date.now() - resumedAt >= ON_MS + DONE_MS) { const f = document.createDocumentFragment(); pauseBtn(f, true); testTip(f, false); bar.replaceWith(f); return; }
     bar.classList.add('done');
     if (pop) bar.classList.add('pop');
     bar.setAttribute('aria-valuenow', '100');
@@ -1295,6 +1333,7 @@
       if (!bar.isConnected) return;
       const f = document.createDocumentFragment();
       pauseBtn(f, true);
+      testTip(f, true);
       bar.replaceWith(f);
     }, Math.max(0, ON_MS + DONE_MS - (Date.now() - resumedAt)));
   }
@@ -1511,7 +1550,7 @@
     const since = Date.now() - resumedAt;
     if (!pausedNow() && since >= 0 && since < 5 * 60e3) {
       el('p', 'note', v, plat() === 'android' ? T('You resumed ad blocking a moment ago. Chrome keeps what it looked up for a minute: wait a minute before you test, or turn Wi-Fi off and on.')
-        : T('You resumed ad blocking a moment ago. Close this app and open it again before you test: what was open during the pause can still get through.'));
+        : T('You resumed ad blocking a moment ago. Before you test, close this app fully, wait about 10 seconds and open it again: what was open during the pause can still get through.'));
     }
     if (!labMade) {
       labMade = true;
