@@ -1057,11 +1057,14 @@ var BVPLAY = (() => {
   let sndOff = null;
   // A browser keeps a page quiet until someone clicks it (or presses a key) once, and the players only touch their
   // phones: so a game with sounds shows a hint at the top until then. Any click anywhere turns the sound on.
-  let hintEl = null, hintRun = 0;
+  // (In the lobby, its own "Click for sound" button at the bottom says the same: the hint at the top would sit on the
+  // game's name. In a game it shows for its first seconds, then leaves the top of the screen to the game, which puts
+  // the players' names and the question's details there. Never over the winners: they show whole.)
+  let hintEl = null, hintRun = 0, hintUntil = 0;
+  const HINT_MS = 10000;
   async function soundHint() {
     const my = ++hintRun;
-    // (never over the winners, though: they show whole, the way their designs have them)
-    const show = !!(game && game.sounds) && SND.state() === 'locked' && phase !== 'end';
+    const show = !!(game && game.sounds) && SND.state() === 'locked' && phase === 'play' && Date.now() < hintUntil;
     if (!show) { if (hintEl) hintEl.hidden = true; return; }
     const text = '🔈 ' + await P.tr('Click anywhere on this screen to turn on the sound');
     if (my !== hintRun) return;
@@ -1459,6 +1462,8 @@ var BVPLAY = (() => {
     runFree = !fullHere();
     phase = 'play';
     played = true;
+    // (the sound hint: the first seconds of the game)
+    hintUntil = Date.now() + HINT_MS; soundHint(); setTimeout(soundHint, HINT_MS + 100);
     document.body.dataset.game = game.id;
     delete document.body.dataset.tlook; delete document.body.dataset.wlook; delete document.body.dataset.bwlook; document.body.classList.remove('tw-on');
     for (const p of players.values()) { p.score = 0; p.right = 0; p.lives = +settings.lives || 3; p.out = false; p.streak = 0; p.helpers = {}; }

@@ -1704,11 +1704,12 @@ var BVPLAY = (() => {
   }, enabled: () => false, state: () => "none", onChange: () => () => {
   } };
   let sndOff = null;
-  let hintEl = null, hintRun = 0;
+  let hintEl = null, hintRun = 0, hintUntil = 0;
+  const HINT_MS = 1e4;
   function soundHint() {
     return __async(this, null, function* () {
       const my = ++hintRun;
-      const show = !!(game && game.sounds) && SND.state() === "locked" && phase !== "end";
+      const show = !!(game && game.sounds) && SND.state() === "locked" && phase === "play" && Date.now() < hintUntil;
       if (!show) {
         if (hintEl) hintEl.hidden = true;
         return;
@@ -2258,6 +2259,9 @@ var BVPLAY = (() => {
       runFree = !fullHere();
       phase = "play";
       played = true;
+      hintUntil = Date.now() + HINT_MS;
+      soundHint();
+      setTimeout(soundHint, HINT_MS + 100);
       document.body.dataset.game = game.id;
       delete document.body.dataset.tlook;
       delete document.body.dataset.wlook;
