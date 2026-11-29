@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '14';
+  const V = '15';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -98,6 +98,8 @@
   const num = n => { try { return Number(n || 0).toLocaleString(loc()); } catch (e) { return String(n || 0); } };
   // (a big number in few letters, for the dial: 12,345 -> 12.3K)
   const short = n => { n = Number(n || 0); try { return n < 10000 ? num(n) : new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch (e) { return String(n); } };
+  // a part of a whole, the way the language writes it: 30%, 30 %, ٪30
+  const pct = (a, b) => { const f = b ? a / b : 0; try { return new Intl.NumberFormat(loc(), { style: 'percent', maximumFractionDigits: 0 }).format(f); } catch (e) { return Math.round(100 * f) + '%'; } };
   const ago = sec => { const m = Math.round((Date.now() / 1000 - sec) / 60); return m < 2 ? T('just now') : m < 90 ? T('{n} minutes ago', { n: num(m) }) : m < 2880 ? T('{n} hours ago', { n: num(Math.round(m / 60)) }) : T('{n} days ago', { n: num(Math.round(m / 1440)) }); };
 
   // ---------------------------------------------------------------- small helpers for the page
@@ -182,6 +184,7 @@
 
   // a sheet from the bottom. The phone's Back closes it.
   let closeSheet = null;
+  let closeAsk = null;      // (a "Turn it on?" window, see confirmBox)
   function sheet(title, build) {
     if (closeSheet) closeSheet(true);
     const shade = el('div', 'shade', document.body);
@@ -204,7 +207,10 @@
     build(sh, close);
     return close;
   }
-  addEventListener('popstate', () => { if (closeSheet) { const c = closeSheet; closeSheet = null; c(true); document.querySelectorAll('.shade').forEach(s => s.remove()); } });
+  addEventListener('popstate', () => {
+    if (closeAsk) closeAsk(false);      // (a "Turn it on?" window open over the sheet: Back is Cancel)
+    if (closeSheet) { const c = closeSheet; closeSheet = null; c(true); document.querySelectorAll('.shade').forEach(s => s.remove()); }
+  });
 
   // ---------------------------------------------------------------- Blokvane's server
   const OFFLINE = () => T("Can't reach Blokvane right now. Check the internet and try again.");
@@ -690,7 +696,7 @@
       T('It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.'),
       T('Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.'),
       T("This phone's lookups go to Blokvane, encrypted. Blokvane answers them and keeps none of them: no list of sites or apps. It only counts how many."),
-      T('If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back within five minutes.')
+      T('If the internet ever acts up right after a change, switch ad blocking off under More. Everything is back at once.')
     ]);
     return d;
   }
@@ -715,13 +721,45 @@
     const st = el('div', 'stamp', d); st.setAttribute('aria-hidden', 'true');
     st.innerHTML = '<svg viewBox="-100 -100 200 200"><defs><path id="abcirc" d="M0,-86 a86,86 0 1,1 -0.1,0"/></defs><text><textPath href="#abcirc">Blokvane · ad blocker · Blokvane · ad blocker ·</textPath></text></svg>';
     const core = el('div', 'core', d);
-    el('div', 'num', core, big);
+    const n = el('div', 'num', core);
+    setBig(n, big, state === 'on');
     el('div', 'lbl', core, label);
     return d;
   }
+  // The dial's number. A short number's word ("46.9 ألف", "46,9 mil", "46.9 हज़ार") is set smaller than its figures,
+  // and the whole number is made smaller where it still would not fit its circle, in any language and on any screen.
+  let unitRe = null;
+  try { unitRe = [new RegExp('^(.*\\p{Nd})[\\s\\u00a0\\u202f]*([\\p{L}\\p{M}]{2,}\\.?)$', 'u'), new RegExp('^([\\p{L}\\p{M}]{2,}\\.?)[\\s\\u00a0\\u202f]*(\\p{Nd}.*)$', 'u')]; } catch (e) {}
+  function setBig(n, text, split) {
+    n.textContent = '';
+    const m = split && unitRe ? unitRe[0].exec(text) : null, h = split && unitRe && !m ? unitRe[1].exec(text) : null;
+    if (m) { n.append(m[1]); el('span', 'u', n, m[2]); } else if (h) { el('span', 'u first', n, h[1]); n.append(h[2]); } else n.textContent = text;
+    fitNum(n);
+  }
+  function fitNum(n) {
+    if (!n || !n.isConnected) return;
+    n.style.fontSize = '';
+    // (the number sits a little above the middle of the circle, where it is a bit narrower than across the middle)
+    const room = n.parentNode.clientWidth * .8, w = n.scrollWidth;
+    if (room > 0 && w > room) n.style.fontSize = Math.max(12, Math.floor(parseFloat(getComputedStyle(n).fontSize) * room / w)) + 'px';
+  }
+  addEventListener('resize', () => document.querySelectorAll('.dial .core .num').forEach(fitNum));
+  // a row of numbers; one with a key can be tapped, and says what it means (numSheet)
   function statRow(parent, list) {
     const s = el('div', 'stats', parent);
-    for (const [v, label, cls] of list) { const c = el('div', 'stat' + (cls ? ' ' + cls : ''), s); el('b', '', c, v); el('span', '', c, label); }
+    for (const [v, label, cls, key] of list) {
+      const c = el(key ? 'button' : 'div', 'stat' + (cls ? ' ' + cls : '') + (key ? ' tap' : ''), s);
+      el('b', '', c, v);
+      const l = el('span', '', c);
+      if (key) {
+        c.type = 'button'; c.setAttribute('aria-haspopup', 'dialog'); c.onclick = () => numSheet(key);
+        // (the arrow stays with the label's last word when the label takes two lines)
+        const k = label.lastIndexOf(' ');
+        if (k > 0) l.append(label.slice(0, k + 1));
+        const end = el('span', 'nb', l, k > 0 ? label.slice(k + 1) : label);
+        const i = icon('chev'); i.classList.add('chev'); end.appendChild(i);
+      } else l.textContent = label;
+    }
     return s;
   }
   // a headline with one part in the Lab's coral italics: T('Ads are *blocked.*')
@@ -973,11 +1011,12 @@
     el('div', 'eyebrow', v, T('This phone'));
     headline(v, T('Ads are *blocked.*'), true);
     el('p', 'lede', v, T('This phone asked Blokvane {when}. {n} ad and tracker servers are left out.', { when: ago(d.last_used), n: num(d.names) }));
-    dial(v, 'on', short(t.blocked + t.country), T('stopped today'));
-    statRow(v, [[num(t.asked), T('Lookups today')], [num(t.blocked + t.country), T('Stopped today'), 'pass'],
-      [num(S.stats.all.blocked + S.stats.all.country), T('Stopped in all'), 'pass'], [num(S.prefs.countries.length), T('Countries blocked')]]);
-    // (only with a server that can pause; in the minute after a pause ends, the bar that says it is turning on)
-    if (canPause()) pauseSpot(v);
+    const dl = dial(v, 'on', short(t.blocked + t.country), T('stopped today'));
+    statRow(v, [[num(t.asked), T('Lookups today'), '', 'asked'], [num(t.blocked + t.country), T('Stopped today'), 'pass', 'stopped'],
+      [num(S.stats.all.blocked + S.stats.all.country), T('Stopped in all'), 'pass', 'all'], [num(S.prefs.countries.length), T('Countries blocked'), '', 'countries']]);
+    // (only with a server that can pause; in the minute after a pause ends, the bar that says it is turning on, and the
+    // honeycomb above turning green with it)
+    if (canPause()) pauseSpot(v, dl);
     if (F.on) {
       const c = el('div', 'card', v);
       el('span', 'pill', c, T('Free day'));
@@ -1087,11 +1126,9 @@
     const a = [droid ? T('The pause covers the whole phone. Android never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.')
       : T('The pause covers the whole phone. An iPhone never tells a blocker which app is asking, so other apps can show ads too if you open them while it is paused.'),
     T('Trackers get through too. The websites you blocked and the countries you picked stay blocked.'),
-    T('When the time is up, blocking comes back by itself. It is fully on within a minute.'),
-    // (a phone keeps "this ad server is nowhere" five minutes: dnscore.BLOCK_TTL on the server)
-    T('A game or app that asked for an ad just before you paused can take up to five minutes to get one.')];
+    T('When the time is up, blocking comes back by itself. It is fully on within a minute.')];
     // (Chrome keeps every address it looks up for at least a minute, whatever Blokvane's answer says)
-    if (droid) a.push(T('Chrome keeps what it looked up for at least a minute, so in Chrome a pause can take a minute to end. Turning Wi-Fi off and on clears it at once.'));
+    if (droid) a.push(T('Chrome keeps what it looked up for a minute, so in Chrome a pause can take a minute to start and to end. Turning Wi-Fi off and on clears it at once.'));
     if (all) a.push(T('Resume now brings blocking back at once. An app or page that was open during the pause can keep showing ads until you close it and open it again.'));
     return a;
   }
@@ -1103,7 +1140,20 @@
     if (closeSheet) closeSheet();
     draw();
     try { scrollTo(0, 0); } catch (e) {}
-    toast(sec ? T('Ad blocking is paused.') : T('Ad blocking is turning on.'), sec ? '' : 'ok');
+    // (Resume now: the bar that says ad blocking is turning on is shown instead of the same words in a message)
+    if (sec || !showOn()) toast(sec ? T('Ad blocking is paused.') : T('Ad blocking is turning on.'), sec ? '' : 'ok');
+    return true;
+  }
+  // (Resume now, or the end of a pause seen on this page: the bar that says ad blocking is turning on comes into view,
+  // just above the menu at the bottom, with as much of the honeycomb above it as fits. False when there is no bar.)
+  function showOn() {
+    const bar = viewEl.querySelector('.pz-on');
+    if (!bar || closeSheet) return false;
+    const by = Math.round(bar.getBoundingClientRect().bottom - (innerHeight - navEl.offsetHeight - 16));
+    if (by <= 0) return true;
+    let still = false;
+    try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    try { scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' }); } catch (e) { scrollBy(0, by); }
     return true;
   }
   // the Shield page while paused: red, with the time that is left
@@ -1121,8 +1171,10 @@
         if (S && S.pause === P) S.pause = null;
         // (when the pause really ended: a phone that slept through it gets only the part of the minute that is left)
         resumedNow(Math.min(Date.now(), untilDate(P.until).getTime()));
+        const here = tab === 'home' && !closeSheet;
         if (tab === 'home') draw();
-        if (Date.now() - resumedAt < ON_MS) toast(T('Ad blocking is turning on.'), 'ok');
+        if (here) { try { scrollTo(0, 0); } catch (e) {} }
+        if (!(here && showOn()) && Date.now() - resumedAt < ON_MS) toast(T('Ad blocking is turning on.'), 'ok');
         refresh();
         return;
       }
@@ -1130,7 +1182,7 @@
       const f = Math.min(1, left / total);
       for (const c of cells) c.classList.toggle('left', +c.getAttribute('data-a') >= 1 - f);
       const t = clockText(left);
-      if (numEl.textContent !== t) { numEl.textContent = t; numEl.classList.toggle('long', t.length > 5); }
+      if (numEl.textContent !== t) { numEl.textContent = t; numEl.classList.toggle('long', t.length > 5); fitNum(numEl); }
     };
     tick();
     heldT = setInterval(tick, 1000);
@@ -1174,10 +1226,19 @@
   function pauseBtn(parent, back) {
     return btn(T('Pause ad blocking'), { icon: 'pause', cls: 'pz-open' + (back ? ' pz-back' : '') }, parent, () => pauseSheet(null));
   }
-  function pauseSpot(v) {
+  function pauseSpot(v, dl) {
     clearTimeout(onT); clearInterval(onTick); onT = onTick = 0;
     const since = Date.now() - resumedAt;
     if (!resumedAt || since < 0 || since >= ON_MS + DONE_MS) return pauseBtn(v);
+    // (the honeycomb above is red again, like during the pause, and turns green cell by cell and clockwise from the top
+    // as the bar fills: all of it at the end of the minute. A cell already past its moment is green from the start.)
+    const cells = dl && since < ON_MS ? Array.from(dl.querySelectorAll('.cell')) : [];
+    if (cells.length) dl.classList.add('rising');
+    const rise = lit => {
+      const p = (Date.now() - resumedAt) / ON_MS;
+      for (const c of cells) if (!c.classList.contains('up') && +c.getAttribute('data-a') < p) { c.classList.add('up'); if (lit) c.classList.add('lit'); }
+    };
+    rise(false);
     const bar = el('div', 'pz-on', v);
     bar.setAttribute('role', 'progressbar');
     bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
@@ -1210,15 +1271,18 @@
     const tick = () => {
       if (!bar.isConnected) { clearInterval(onTick); onTick = 0; return; }
       bar.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, Math.round((Date.now() - resumedAt) / ON_MS * 100)))));
+      rise(true);
     };
     tick();
     if (since >= ON_MS) fullyOn(bar, lbl, false);
-    else { onTick = setInterval(tick, 1000); onT = setTimeout(() => fullyOn(bar, lbl, true), ON_MS - since); }
+    else { onTick = setInterval(tick, cells.length ? 250 : 1000); onT = setTimeout(() => fullyOn(bar, lbl, true), ON_MS - since); }
     return bar;
   }
   function fullyOn(bar, lbl, pop) {
     clearInterval(onTick); onTick = 0;
     if (!bar.isConnected) return;
+    // (every cell of the honeycomb is green by now)
+    document.querySelectorAll('.dial.rising .cell:not(.up)').forEach(c => c.classList.add('up', 'lit'));
     // (a phone that slept through the end of the minute: straight back to the button)
     if (Date.now() - resumedAt >= ON_MS + DONE_MS) { const f = document.createDocumentFragment(); pauseBtn(f, true); bar.replaceWith(f); return; }
     bar.classList.add('done');
@@ -1334,7 +1398,7 @@
       el('h3', '', info, T('While it is paused'));
       bullets(info, pauseNotes(false));
       const goB = btn(T('Pause ad blocking'), { kind: 'go', icon: 'pause' }, sh, async () => { const sec = seconds(); if (sec) await setPause(sec); });
-      el('p', 'note', sh, T('To earn a reward in a game: pause for 10 minutes, watch the ad to the end, then tap Resume now.'));
+      el('p', 'note', sh, T('To earn a reward in a game: pause for a few minutes, watch the ad to the end, then tap Resume now.'));
       function seconds() {
         if (mode === 'until') { if (!until) return 0; const x = Math.round((until - Date.now()) / 1000); return x >= 60 && x <= MOST ? x : 0; }
         const m = mode === 'for' ? parts.d * 1440 + parts.h * 60 + parts.m : mins;
@@ -1496,8 +1560,8 @@
     headline(v, T('*{n}* stopped so far.', { n: num(stopped) }), true);
     const since = all.since ? dayOf(all.since).toLocaleDateString(loc(), { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
     el('p', 'lede', v, since ? T('Ads and trackers Blokvane kept away from this phone since {date}.', { date: since }) : T('Ads and trackers Blokvane kept away from this phone.'));
-    statRow(v, [[num(t.asked), T('Lookups today')], [num(t.blocked + t.country), T('Stopped today'), 'pass'],
-      [num(all.asked), T('Lookups in all')], [all.asked ? Math.round(100 * stopped / all.asked) + '%' : '0%', T('Of all lookups'), 'pass']]);
+    statRow(v, [[num(t.asked), T('Lookups today'), '', 'asked'], [num(t.blocked + t.country), T('Stopped today'), 'pass', 'stopped'],
+      [num(all.asked), T('Lookups in all'), '', 'askedAll'], [pct(stopped, all.asked), T('Of all lookups'), 'pass', 'share']]);
     const c = el('div', 'card', v);
     el('h2', '', c, T('The last 7 days'));
     const w = week(), max = Math.max(1, ...w.map(x => x.blocked + x.country));
@@ -1512,6 +1576,60 @@
     if (all.country) el('p', 'muted small', c, T('{n} of them were stopped because of the countries you picked.', { n: num(all.country) })).style.marginTop = '12px';
     if (stopped > 0) btn(T('Share my numbers'), { kind: 'go', icon: 'share' }, v, storySheet);
     el('p', 'note', v, T('How this is counted: each time this phone asks where a site lives, that is one lookup, and Blokvane counts it. One ad can ask more than once, and a phone remembers answers for a while, so "stopped" is lookups stopped, not the exact number of ads. Blokvane keeps these numbers per day for 90 days, and never the names. Days are counted in world time (UTC).'));
+  }
+  // ---------------------------------------------------------------- what a number means (a tap on one of the numbers)
+  // Each number opens a sheet that says in plain words what it counts, with an example, what it is on this phone right
+  // now, and a button to the page with more (none when that page is the one open).
+  function numSheet(key) {
+    if (!S || !S.stats) return;
+    const all = S.stats.all, t = today(), now1 = t.blocked + t.country, ever = all.blocked + all.country, cc = S.prefs.countries || [];
+    const since = all.since ? dayOf(all.since).toLocaleDateString(loc(), { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
+    const days = all.since ? Math.max(1, Math.round((dayOf(S.stats.today) - dayOf(all.since)) / 864e5) + 1) : 0;
+    const NEWS = T('Opening one news website can take dozens of lookups: the site itself, the places its pictures come from, and every ad and tracking company it works with.');
+    let names = '';
+    if (key === 'countries' && cc.length) {
+      const nameOf = {};
+      for (const [c, n] of countryNames()) nameOf[c] = n;
+      const list = cc.map(c => nameOf[c] || c);
+      try { names = new Intl.ListFormat(loc(), { style: 'long', type: 'conjunction' }).format(list); } catch (e) { names = list.join(', '); }
+    }
+    // [title, the number, its color, what it is, an example, what it is on this phone now, the page with more, its button]
+    const I = {
+      asked: [T('Lookups today'), num(t.asked), '', T('Before this phone opens a website or talks to an app\'s server, it asks where that server is on the internet. That question is a lookup, and while ad blocking is on, every lookup comes to Blokvane first.'),
+        NEWS, t.asked ? T('{p} of them were ads, trackers or blocked countries, and Blokvane stopped them.', { p: pct(now1, t.asked) }) : '', 'stats', T('See your numbers')],
+      stopped: [T('Stopped today'), num(now1), 'pass', T('These lookups asked for an ad or tracking server, or for a site in a country you blocked. Blokvane answered that the server does not exist, so the ad, the tracker or the site never loaded.'),
+        T('A free game asks an ad company for a banner. Blokvane answers that the ad company\'s server is nowhere, so the banner never shows and the game carries on.'),
+        t.asked ? T('That is {p} of everything this phone looked up today. One ad can ask more than once, so this counts lookups, not ads.', { p: pct(now1, t.asked) }) : '', 'stats', T('See the last 7 days')],
+      all: [T('Stopped in all'), num(ever), 'pass', T('Everything Blokvane has stopped on this phone since ad blocking started here, added up: ads, trackers and the countries you blocked.'),
+        T('Use a few apps with ads every day, and in a month this phone has kept thousands of ads and trackers away.'),
+        since ? T('Since {date}: about {n} a day.', { date: since, n: num(Math.round(ever / days)) }) : '', 'stats', T('See your numbers')],
+      countries: [T('Countries blocked'), num(cc.length), '', T('Sites and apps whose servers are in a country you picked do not open on this phone, and neither do addresses with that country\'s ending, like .ru for Russia.'),
+        T('Block a country you never deal with, and a scam link that leads to a site there will not open on this phone.'),
+        names ? T('Blocked now: {list}.', { list: names }) : T('No country is blocked yet.'), 'countries', T('Block countries')],
+      askedAll: [T('Lookups in all'), num(all.asked), '', T('Every lookup this phone has sent to Blokvane since ad blocking started here: the sites and apps you use, and the ads and trackers they call.'),
+        NEWS, since ? T('Counted since {date}.', { date: since }) : '', '', ''],
+      share: [T('Of all lookups'), pct(ever, all.asked), 'pass', T('The part of all this phone\'s lookups that Blokvane stopped: ads, trackers and the countries you blocked.'),
+        T('If this phone looked up 1,000 servers and 300 of them were ads or trackers, this shows 30%.'),
+        T('{a} stopped out of {b} lookups.', { a: num(ever), b: num(all.asked) }), '', '']
+    }[key];
+    if (!I) return;
+    const [title, big, cls, what, eg, fact, to, toText] = I;
+    sheet(title, sh => {
+      el('div', 'nfo-big' + (cls ? ' ' + cls : ''), sh, big);
+      el('p', 'nfo-what', sh, what);
+      const ex = el('div', 'nfo-eg', sh);
+      el('b', '', ex, T('For example'));
+      el('p', '', ex, eg);
+      if (fact) el('p', 'note', sh, fact);
+      if (to && to !== tab) {
+        const st = el('div', 'stack', sh); st.style.marginTop = '16px';
+        btn(toText, { kind: 'go', icon: to === 'countries' ? 'globe' : 'chart' }, st, () => {
+          // (the sheet's own step in the history goes first, so Back on the next page comes here and not to the sheet)
+          const c = closeSheet; if (c) c(true);
+          if (history.state && history.state.bvab === 'sheet') { addEventListener('popstate', () => go(to), { once: true }); history.back(); } else go(to);
+        });
+      }
+    });
   }
   // a picture of the numbers, made on this phone, to share or save (it holds the numbers and nothing else)
   function storySheet() {
@@ -1558,7 +1676,12 @@
       g.beginPath(); g.arc(cx, cy, 186, 0, 7); g.fillStyle = C.card; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
       g.textAlign = 'center'; g.fillStyle = C.ink;
       const big = short(stopped);
-      g.font = '800 ' + (big.length > 5 ? 96 : 124) + 'px ' + mono; g.fillText(big, cx, cy + 34);
+      // (as wide as the circle allows: a short number's word, like "ألف", takes more room in some languages)
+      let fs = big.length > 5 ? 96 : 124;
+      g.font = '800 ' + fs + 'px ' + mono;
+      const bw = g.measureText(big).width;
+      if (bw > 300) { fs = Math.max(40, Math.floor(fs * 300 / bw)); g.font = '800 ' + fs + 'px ' + mono; }
+      g.fillText(big, cx, cy + 34);
       g.font = '600 30px ' + mono; g.fillStyle = C.faint; g.fillText(T('stopped').toUpperCase(), cx, cy + 96);
       // the words
       g.fillStyle = '#ff5a4e'; g.font = '600 34px ' + mono; g.fillText('BLOKVANE AD BLOCKER', cx, 250);
@@ -1615,8 +1738,7 @@
         if (!r.ok) { toast(why(r), 'bad'); return; }
         S.prefs = { countries: r.data.countries || [], trusted: r.data.trusted || [] };
         draft = null;
-        // (the phone keeps a blocked answer five minutes: a site it was just told is nowhere opens once that runs out)
-        toast(T('Saved. A site that was just blocked can take up to five minutes to open.'), 'ok'); close(); draw();
+        toast(T('Saved. It works from now on.'), 'ok'); close(); draw();
       });
     });
   }
@@ -1685,6 +1807,10 @@
       const st = el('div', 'stack', sh); st.style.marginTop = '14px';
       const on = metaOn();
       btn(on ? T('Stop blocking ads from Meta') : T('Block ads from Meta on this phone'), on ? { icon: 'off' } : { kind: 'go', icon: 'game' }, st, async () => {
+        // (turning it on asks first: what it does, and what can stop)
+        if (!on && !(await confirmBox(T('Block ads from Meta?'), T('Blokvane will close Facebook\'s ad addresses on this phone whenever a game or another app asks for them.'), T('Good to know:'), [
+          T('A reward for watching an ad from Meta is not given, because the ad does not load.'),
+          T('If Facebook, or a game, app or website that logs in with Facebook, ever acts up, turn this off. Everything is back at once.')], 'game'))) return;
         // (the whole list is saved each time, like under Block a website)
         const list = (S.blocked || []).filter(x => x !== META);
         if (!on) list.push(META);
@@ -1695,22 +1821,50 @@
       });
     });
   }
+  // what can stop working with Strict blocking on (the sheet, and the question before it is turned on)
+  const STRICT_STOPS = () => [
+    T('The Instagram and Facebook apps, and Log in with Facebook'),
+    T('Some videos and online radio, and YouTube remembering what you watched'),
+    T('Links in emails (even Reset password) and links to shops in articles'),
+    T('Notifications and settings in some apps')
+  ];
+  // ---------------------------------------------------------------- "Turn it on?" before a switch that can stop things
+  // A small window over the sheet: what the switch does, in short, what can stop with it, and Confirm or Cancel. Nothing
+  // changes until Confirm is tapped. (Cancel, a tap beside it, Escape or Back: nothing changes.)
+  function confirmBox(title, lead, label, list, okIcon) {
+    return new Promise(done => {
+      if (closeAsk) closeAsk(false);
+      const shade = el('div', 'shade ask', document.body);
+      const box = el('div', 'askbox', shade);
+      box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title); box.tabIndex = -1;
+      el('h2', '', box, title);
+      el('p', '', box, lead);
+      if (label) el('p', 'muted', box, label);
+      if (list && list.length) bullets(box, list);
+      const st = el('div', 'stack', box);
+      const key = e => { if (e.key === 'Escape') { e.preventDefault(); end(false); } };
+      const end = ok => { if (closeAsk !== end) return; closeAsk = null; shade.remove(); removeEventListener('keydown', key); done(ok); };
+      closeAsk = end;
+      btn(T('Confirm'), { kind: 'go', icon: okIcon || 'check' }, st, () => end(true));
+      btn(T('Cancel'), {}, st, () => end(false));
+      shade.addEventListener('click', e => { if (e.target === shade) end(false); });
+      addEventListener('keydown', key);
+      try { box.focus({ preventScroll: true }); } catch (e) {}
+    });
+  }
   function strictSheet() {
     sheet(T('Strict blocking'), (sh, close) => {
       el('p', '', sh, T('A phone blocks by name. A few names are left open on purpose, because things people use come from them too.'));
       el('p', '', sh, T('Strict blocking stops them as well, on this phone only. The Ad Blocker Test then passes them.'));
       el('p', 'muted', sh, T('With Strict blocking on, these can stop working on this phone:'));
-      bullets(sh, [
-        T('The Instagram and Facebook apps, and Log in with Facebook'),
-        T('Some videos and online radio, and YouTube remembering what you watched'),
-        T('Links in emails (even Reset password) and links to shops in articles'),
-        T('Notifications and settings in some apps')
-      ]);
+      bullets(sh, STRICT_STOPS());
       el('p', 'muted', sh, T('If something you need stops, add its site under A site does not open?, or turn Strict blocking off.'));
       el('p', 'muted', sh, T('It does not remove the ads inside YouTube: they come from the same servers as the videos.'));
       const st = el('div', 'stack', sh); st.style.marginTop = '14px';
       const on = !!S.strict;
       btn(on ? T('Turn Strict blocking off') : T('Turn Strict blocking on'), on ? { icon: 'off' } : { kind: 'go', icon: 'lock' }, st, async () => {
+        // (turning it on asks first: what it does, and what can stop)
+        if (!on && !(await confirmBox(T('Turn on Strict blocking?'), T('Blokvane will also block the names it leaves open on purpose, on this phone only.'), T('With Strict blocking on, these can stop working on this phone:'), STRICT_STOPS(), 'lock'))) return;
         const r = await ask('/v1/phone/strict', { on: !on });
         if (!r.ok) { toast(why(r), 'bad'); return; }
         S.strict = r.data.strict === true;

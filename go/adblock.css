@@ -447,3 +447,55 @@ html[data-theme="light"] .pz-in { --pz-shine: rgba(255, 255, 255, .62); }
 }
 html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) :is(.pz-when, .pz-step label, .pz-ticks span, .pz-chip) { font-family: var(--sans); letter-spacing: 0; }
 html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) .pz-when { font-size: 13.5px; font-weight: 700; }
+
+/* ---- the honeycomb in the minute after a pause ends: red as during the pause, turning green cell by cell and clockwise
+   while the bar under it fills (pauseSpot in adblock.js). A cell lights up for a moment when its turn comes. */
+.dial.on.rising .cell { fill: var(--fail); }
+.dial.on.rising .cell.up { fill: var(--pass); }
+.dial.on.rising .cell.lit { animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) both, pz-lit .9s ease-out; animation-delay: calc(var(--d) * 1ms), 0s; }
+@keyframes pz-lit { 0% { fill: var(--fail); } 45% { fill: #7fe3b4; fill: color-mix(in srgb, var(--pass) 45%, #fff); } 100% { fill: var(--pass); } }
+
+/* ---- the dial's number: the word of a short number ("ألف", "mil") smaller than its figures, and never wider than its
+   circle (setBig and fitNum in adblock.js) */
+.dial .core .num { white-space: nowrap; }
+.dial .core .num .u { font: 700 .5em/1 var(--sans); letter-spacing: 0; margin-inline-start: .22em; }
+.dial .core .num .u.first { margin-inline-start: 0; margin-inline-end: .22em; }
+@supports not (margin-inline-start: 0) {
+  .dial .core .num .u { margin-left: .22em; }
+  html[dir="rtl"] .dial .core .num .u { margin-left: 0; margin-right: .22em; }
+  .dial .core .num .u.first { margin: 0 .22em 0 0; }
+  html[dir="rtl"] .dial .core .num .u.first { margin: 0 0 0 .22em; }
+}
+
+/* ---- a number that can be tapped, and the sheet that says what it means (numSheet in adblock.js) */
+button.stat { -webkit-appearance: none; appearance: none; background: none; color: inherit; font: inherit; text-align: start; margin: 0; border-top: 0; border-inline-start: 0;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s; }
+@supports not (border-inline-start: 0) {
+  button.stat { border-left: 0; }
+  html[dir="rtl"] button.stat { border-right: 0; }
+}
+button.stat:active { background: var(--wait); }
+@media (hover: hover) { button.stat:hover { background: var(--paper2); } }
+button.stat:focus-visible { outline: 2.5px solid var(--accent); outline-offset: -4px; }
+.stat .nb { white-space: nowrap; }
+.stat .chev { width: 12px; height: 12px; stroke-width: 2.6; vertical-align: -1.5px; margin-inline-start: 4px; color: var(--faint); transform: scaleX(var(--flip, 1)); }
+@supports not (margin-inline-start: 0) {
+  .stat .chev { margin-left: 4px; }
+  html[dir="rtl"] .stat .chev { margin-left: 0; margin-right: 4px; }
+}
+.nfo-big { font: 800 44px/1.05 var(--mono); letter-spacing: -1.5px; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.nfo-big.pass { color: var(--pass); }
+.nfo-what { margin: 0 0 14px; }
+.nfo-eg { background: var(--card); border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.nfo-eg b { display: block; font: 700 11px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
+.nfo-eg p { margin: 0; }
+html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) .nfo-eg b { font: 700 13px var(--sans); letter-spacing: 0; }
+
+/* ---- "Turn it on?": a small window over the sheet, before a switch that can stop things (confirmBox in adblock.js) */
+.shade.ask { z-index: 50; align-items: center; padding: 18px; }
+.askbox { background: var(--paper2); border: 1.5px solid var(--ink); border-radius: 22px; padding: 20px 20px 18px; width: 100%; max-width: 440px; max-height: 88vh; max-height: 88dvh; overflow: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35); animation: pz-ask .22s cubic-bezier(.2, .9, .3, 1); outline: 0; }
+.askbox h2 { font-size: 22px; margin: 0 0 8px; }
+.askbox ul { margin: 6px 0 16px; }
+@keyframes pz-ask { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .askbox { animation: none; } }
