@@ -551,7 +551,12 @@ html.no-flexgap[dir="rtl"] .nx-top > * + * { margin-left: 0; margin-right: 10px;
 @keyframes nx-press { 0%, 4% { transform: none; } 9% { transform: scale(.88); } 15%, 100% { transform: none; } }
 @keyframes nx-ripple { 0%, 6% { opacity: 0; transform: scale(1); } 9% { opacity: .8; } 28%, 100% { opacity: 0; transform: scale(2.8); } }
 .nx-how { font-size: 13px; line-height: 1.45; color: var(--faint); margin: 0 0 12px; }
-.pz-next .nx-ok { display: flex; margin-inline-start: auto; }
+.pz-next .nx-ok { display: flex; margin-inline-start: auto; position: relative; }
+/* (the orange line around "Got it": it goes all the way round in 22 seconds, then the card goes by itself) */
+.nx-ring { position: absolute; top: -1.5px; left: -1.5px; width: calc(100% + 3px); height: calc(100% + 3px); pointer-events: none; overflow: visible; }
+.nx-ring path { fill: none; stroke: var(--orange); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.pz-next.counting .nx-ring path { animation: nx-count var(--nx-ms, 22s) linear var(--nx-at, 0s) both; }
+@keyframes nx-count { to { stroke-dashoffset: 0; } }
 @supports not (margin-inline-start: 0) {
   .pz-next .nx-ok { margin-left: auto; }
   html[dir="rtl"] .pz-next .nx-ok { margin-left: 0; margin-right: auto; }
@@ -568,5 +573,7 @@ html.no-flexgap[dir="rtl"] .nx-top > * + * { margin-left: 0; margin-right: 10px;
 @media (prefers-reduced-motion: reduce) {
   .pz-next, .pz-next *, .pz-next *::before { animation: none !important; }
   .nx-art .sw { stroke-dashoffset: 34; }
+  /* (the orange line still goes round: it says how long the card stays, it is not a show) */
+  .pz-next.counting .nx-ring path { animation: nx-count var(--nx-ms, 22s) linear var(--nx-at, 0s) both !important; }
 }
 html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) .nx-t { font-weight: 700; }

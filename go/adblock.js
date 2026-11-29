@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '16';
+  const V = '17';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -1282,12 +1282,21 @@
   // ---------------------------------------------------------------- "Want to test it?": after "fully on"
   // When the bar has said "Ad blocking is fully on", a card under the Pause button shows how to see it in an app that
   // was open during the pause: close it fully, wait about 10 seconds, open it again. Three small pictures play the steps
-  // one after the other. It stays for ten minutes, until "Got it", and comes back after the next pause only.
+  // one after the other. It can show up for ten minutes after "fully on", and once it is on the screen it stays 22
+  // seconds: an orange line goes round "Got it" in that time, and when it has gone all the way round the card goes by
+  // itself. "Got it" closes it at once. Either way it comes back after the next pause only. Its 22 seconds start when
+  // the card is really seen (not while the app is in the background), and a redraw goes on where the line was. Once
+  // it was seen, it never shows again after the app is closed and opened again, not even within its 22 seconds.
   // fresh: it arrives now (the bar just turned back into the button), with its own little entrance.
-  const TIP_MS = 10 * 60e3;
+  const TIP_MS = 10 * 60e3, TIP_SHOW = 22e3;
+  let tipHere = 0;          // (the pause whose card was seen since this app was opened: a redraw goes on with it)
   function testTip(parent, fresh) {
     const since = Date.now() - resumedAt;
     if (!resumedAt || since < ON_MS || since > ON_MS + DONE_MS + TIP_MS || +own.get('tipDone', 0) === resumedAt) return null;
+    const shown = own.get('tipShown', null);
+    let at = shown && shown.r === resumedAt ? +shown.at || 0 : 0;
+    // (seen before this app was opened, or its 22 seconds are over: it is done)
+    if (at && (tipHere !== resumedAt || Date.now() - at >= TIP_SHOW)) { own.set('tipDone', resumedAt); return null; }
     const c = el('section', 'pz-next' + (fresh ? ' fresh' : ''), parent);
     c.setAttribute('aria-label', T('Want to test it?'));
     if (fresh) c.setAttribute('aria-live', 'polite');
@@ -1308,12 +1317,41 @@
       el('span', 'nx-t', li, t);
     }
     el('p', 'nx-how', c, plat() === 'android' ? T('On Android: open your recent apps, then swipe the app away.') : T('On iPhone: swipe up from the bottom and hold, then swipe the app away.'));
-    const done = btn(T('Got it'), { cls: 'sm' }, c, () => {
+    let t = 0;
+    const away = () => {
+      clearTimeout(t); removeEventListener('resize', ring);
       own.set('tipDone', resumedAt);
       c.classList.add('bye');
       setTimeout(() => c.remove(), 280);
-    });
+    };
+    const done = btn(T('Got it'), { cls: 'sm' }, c, away);
     done.classList.add('nx-ok');
+    // (the orange line around "Got it": the button's own outline, measured, so the line runs evenly all the way round,
+    // from the top, the way a clock goes)
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'nx-ring'); svg.setAttribute('aria-hidden', 'true');
+    const line = document.createElementNS(NS, 'path'); line.setAttribute('pathLength', '100'); svg.appendChild(line); done.appendChild(svg);
+    function ring() {
+      if (!done.isConnected) { removeEventListener('resize', ring); return; }
+      const w = done.offsetWidth, h = done.offsetHeight;
+      if (!w || !h) return;
+      const e = .75, r = (h - 2 * e) / 2, m = w / 2;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      line.setAttribute('d', 'M' + m + ' ' + e + 'H' + (w - e - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (w - e - r) + ' ' + (h - e) + 'H' + (e + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (e + r) + ' ' + e + 'Z');
+    }
+    // (its 22 seconds start when the card can be seen)
+    const start = () => {
+      if (!c.isConnected) return;
+      if (!at) { at = Date.now(); own.set('tipShown', { r: resumedAt, at }); tipHere = resumedAt; }
+      const gone = Math.min(TIP_SHOW, Date.now() - at);
+      ring(); addEventListener('resize', ring);
+      c.style.setProperty('--nx-ms', TIP_SHOW + 'ms');
+      c.style.setProperty('--nx-at', -gone + 'ms');
+      c.classList.add('counting');
+      t = setTimeout(() => { if (c.isConnected) away(); }, TIP_SHOW - gone);
+    };
+    if (!document.hidden) requestAnimationFrame(start);
+    else document.addEventListener('visibilitychange', function seen() { if (!document.hidden) { document.removeEventListener('visibilitychange', seen); start(); } });
     return c;
   }
   function fullyOn(bar, lbl, pop) {
