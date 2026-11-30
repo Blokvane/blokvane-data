@@ -128,6 +128,10 @@ html.no-flexgap[dir="rtl"] .row > * + * { margin-left: 0; margin-right: calc(1.4
 body.rtl .row .bar { top: 0; right: 0; bottom: 0; left: auto; inset: 0 0 0 auto; }
 .row img { width: calc(5 * var(--u)); height: calc(5 * var(--u)); border-radius: 50%; object-fit: cover; position: relative; flex: none; background: var(--panel2); }
 .row b { position: relative; font-size: calc(2.6 * var(--u)); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (a name reads in its own direction, so a long one is cut at its own end ("Omar Abdull..." on an Arabic screen, not
+   "...ar Abdullah"), and still stands on the row's side) */
+.row b, .tq-p b { text-align: left; }
+[dir="rtl"] .row b, [dir="rtl"] .tq-p b { text-align: right; }
 .row .pts { position: relative; font-size: calc(3 * var(--u)); font-weight: 900; }
 .row .hearts { position: relative; font-size: calc(2 * var(--u)); letter-spacing: .1em; }
 .row.out { opacity: .4; }
@@ -475,6 +479,8 @@ html.no-flexgap[dir="rtl"] .spot-b div > * + * { margin-left: 0; margin-right: c
 .spot.s3 .spot-b { display: none; }
 .spot.s4 .spot-ic { width: calc(8 * var(--u)); height: calc(8 * var(--u)); font-size: calc(4 * var(--u)); }
 .spot.s4 .spot-t b { font-size: calc(3.6 * var(--u)); }
+.spot.s5 .spot-t p { display: none; }
+.lob.crowd .lob-l > .s6 { display: none; }
 /* (the host picked a mode: one short reveal, then it stays still) */
 .spot.fresh { animation: spotIn .65s cubic-bezier(.2, 1.15, .3, 1) both; }
 .spot.fresh .spot-ic { animation: medal .8s cubic-bezier(.2, 1.6, .4, 1) .1s both; }
@@ -611,14 +617,45 @@ body:has(.cover.win, .wv-host, .bw-host.bw-win, .emo-host[data-screen="win"], .i
 .slots.fit { flex: 1 1 0; min-height: 0; overflow: hidden; grid-template-columns: repeat(4, 1fr); justify-content: start; align-content: start; }
 .seat[hidden] { display: none !important; }
 .lob .slots.fit .seat { aspect-ratio: auto; min-height: 0; grid-gap: calc(var(--ss, 100px) * .06); gap: calc(var(--ss, 100px) * .06); padding: calc(var(--ss, 100px) * .07) calc(var(--ss, 100px) * .05); border-radius: calc(var(--ss, 100px) * .16); border-radius: min(calc(2.6 * var(--u)), calc(var(--ss, 100px) * .16)); }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit .seat { border-radius: calc(var(--ss, 100px) * .16); }
+}
 .lob .slots.fit .seat .av { width: auto; height: 56%; max-width: 74%; }
 .lob .slots.fit .seat b { font-size: calc(calc(var(--ss, 100px) * .15)); font-size: min(calc(2.5 * var(--u)), max(calc(1.3 * var(--u)), calc(var(--ss, 100px) * .15))); }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit .seat b { font-size: calc(var(--ss, 100px) * .15); }
+}
 .lob .slots.fit .seat .ok { font-size: calc(var(--ss, 100px) * .13); box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) #1d1440; box-shadow: 0 0 0 max(2px, calc(var(--ss, 100px) * .025)) #1d1440; }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit .seat .ok { box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) #1d1440; }
+}
 .lob .slots.fit .seat .team { font-size: calc(calc(var(--ss, 100px) * .11)); font-size: min(calc(1.8 * var(--u)), max(calc(1.1 * var(--u)), calc(var(--ss, 100px) * .11))); margin-top: 0; }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit .seat .team { font-size: calc(var(--ss, 100px) * .11); }
+}
 .lob .slots.fit .seat.empty span { font-size: calc(calc(var(--ss, 100px) * .14)); font-size: min(calc(2.4 * var(--u)), max(calc(1.3 * var(--u)), calc(var(--ss, 100px) * .14))); }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit .seat.empty span { font-size: calc(var(--ss, 100px) * .14); }
+}
 /* (a player whose phone shows the questions in their own language: its two letters on their seat) */
 .seat .lg { position: absolute; left: -10%; top: -6%; padding: .25em .5em; border-radius: 99px; background: var(--violet); color: #fff; font: 800 calc(var(--ss, 100px) * .095)/1 var(--round); font: 800 max(calc(1 * var(--u)), calc(var(--ss, 100px) * .095))/1 var(--round); letter-spacing: .04em; box-shadow: 0 0 0 calc(var(--ss, 100px) * .02) #1d1440; box-shadow: 0 0 0 max(2px, calc(var(--ss, 100px) * .02)) #1d1440; }
+@supports not (width: min(1px, 2px)) {
+  .seat .lg { font: 800 calc(var(--ss, 100px) * .095)/1 var(--round); }
+}
+@supports not (width: min(1px, 2px)) {
+  .seat .lg { box-shadow: 0 0 0 calc(var(--ss, 100px) * .02) #1d1440; }
+}
 [dir="rtl"] .seat .lg { left: auto; right: -10%; }
+/* ---------- the join card when it is narrow (fitJoin in play.js): the code under the QR code and step 1, which wraps;
+   in every game's own look too, so the code never covers the QR code ---------- */
+.lob .join.narrow { flex-wrap: wrap; grid-row-gap: calc(1.8 * var(--u)); row-gap: calc(1.8 * var(--u)); }
+.lob .join.narrow > .jt { flex: 1 1 0; min-width: 0; }
+.lob .join.narrow > .codetiles { flex: 0 0 100%; width: 100%; justify-content: center; }
+html.no-flexgap .lob .join.narrow > .codetiles { margin: calc(1.8 * var(--u)) 0 0 !important; }
+.lob .join.narrow .jt .stp b, .lob .join.narrow .jt .or { white-space: normal; word-wrap: break-word; overflow-wrap: break-word; }
+/* (a name in a seat reads in its own direction: an English name on an Arabic screen is cut at its end; in a chip it
+   stays next to its face) */
+[dir="rtl"] .lob .slots.fit.chips .seat b { text-align: right; }
 /* ---------- the join code again, on top of a game (the host shows it from their phone) ---------- */
 .join-ov { position: fixed; z-index: 30; inset-inline-end: calc(2.5 * var(--uw)); top: 50%; transform: translateY(-50%); width: calc(36 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.4 * var(--u));
   border-radius: calc(3.2 * var(--u)); border: calc(.25 * var(--u)) solid transparent; display: flex; flex-direction: column; align-items: center; grid-gap: calc(1.3 * var(--u)); gap: calc(1.3 * var(--u)); text-align: center;
@@ -677,7 +714,13 @@ html.no-flexgap[dir="rtl"] .fs > * + * { margin-left: 0; margin-right: calc(.8 *
 .lob .slots.fit.chips .seat { flex-direction: row; justify-content: flex-start; grid-gap: calc(var(--ch, 40px) * .26); gap: calc(var(--ch, 40px) * .26); padding: 0 calc(var(--ch, 40px) * .32) 0 calc(var(--ch, 40px) * .1); border-radius: 99px; border-color: var(--tc, rgba(255, 255, 255, .08)); }
 [dir="rtl"] .lob .slots.fit.chips .seat { padding: 0 calc(var(--ch, 40px) * .1) 0 calc(var(--ch, 40px) * .32); }
 .lob .slots.fit.chips .seat .av { height: calc(var(--ch, 40px) * .8); width: calc(var(--ch, 40px) * .8); max-width: none; flex: none; box-shadow: 0 0 0 calc(var(--ch, 40px) * .05) var(--pc, transparent); box-shadow: 0 0 0 max(2px, calc(var(--ch, 40px) * .05)) var(--pc, transparent); }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit.chips .seat .av { box-shadow: 0 0 0 calc(var(--ch, 40px) * .05) var(--pc, transparent); }
+}
 .lob .slots.fit.chips .seat b { flex: 1; font-size: calc(var(--ch, 40px) * .37); font-size: max(calc(1.3 * var(--u)), calc(var(--ch, 40px) * .37)); text-align: start; min-width: 0; }
+@supports not (width: min(1px, 2px)) {
+  .lob .slots.fit.chips .seat b { font-size: calc(var(--ch, 40px) * .37); }
+}
 .lob .slots.fit.chips .seat .ok { width: 46%; height: 46%; font-size: calc(var(--ch, 40px) * .2); right: -12%; bottom: -12%; }
 .lob .slots.fit.chips .seat .team { display: none; }
 .lob .slots.fit.chips .seat .lg { font-size: calc(var(--ch, 40px) * .2); left: -14%; top: -14%; }
@@ -703,6 +746,9 @@ html.no-flexgap[dir="rtl"] .fs > * + * { margin-left: 0; margin-right: calc(.8 *
 .leave-card { position: relative; width: calc(88 * var(--uw)); width: min(calc(76 * var(--u)), calc(88 * var(--uw))); padding: calc(10 * var(--u)) calc(5 * var(--u)) calc(4.6 * var(--u)); border-radius: calc(4 * var(--u)); text-align: center;
   background: linear-gradient(180deg, #2e2169 0%, #1d1548 100%); border: calc(.2 * var(--u)) solid rgba(255, 255, 255, .14); box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, .6), inset 0 calc(.2 * var(--u)) 0 rgba(255, 255, 255, .08);
   animation: leaveIn .38s cubic-bezier(.2, .9, .3, 1.15) both; }
+@supports not (width: min(1px, 2px)) {
+  .leave-card { width: calc(88 * var(--uw)); }
+}
 .leave-boo { position: absolute; left: 50%; top: calc(-9 * var(--u)); width: calc(17 * var(--u)); height: calc(17 * var(--u)); margin-left: calc(-8.5 * var(--u)); filter: drop-shadow(0 calc(1.2 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, .55)); animation: leaveFloat 3.6s ease-in-out infinite; }
 .leave-card h2 { margin: 0 0 calc(1.4 * var(--u)); font: 700 calc(6.2 * var(--u))/1.1 var(--fun); color: #fff; }
 .leave-card p { margin: 0 auto calc(3.6 * var(--u)); max-width: calc(62 * var(--u)); font: 600 calc(3 * var(--u))/1.4 var(--round); color: var(--dim); }

@@ -480,7 +480,7 @@
       setT(r, 'sc', K.num(x.score));
       if (surv && !x.team) { const hs = document.createElement('span'); hs.className = 'emo-hearts'; hs.textContent = x.out ? '💀' : '❤️'.repeat(Math.max(0, x.lives)); $1(r, 'sc').before(hs); if (x.out) r.classList.add('emo-outp'); }
       if (h !== 76) {
-        r.style.height = h + 'px'; r.style.gap = Math.round(16 * k) + 'px'; r.style.padding = '0 ' + Math.round(20 * k) + 'px';
+        r.style.height = h + 'px'; r.style.gap = Math.round(16 * k) + 'px'; r.style.padding = '0 ' + Math.round(20 * k) + 'px'; r.style.setProperty('--emk', k.toFixed(3));
         const av = $1(r, 'av'); if (av) { av.style.width = av.style.height = Math.round(52 * k) + 'px'; }
         const nm = $1(r, 'nm'); if (nm) nm.style.fontSize = Math.round(28 * Math.max(.8, k)) + 'px';
         const sc = $1(r, 'sc'); if (sc) sc.style.fontSize = Math.round(34 * Math.max(.8, k)) + 'px';

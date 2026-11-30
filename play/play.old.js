@@ -1755,7 +1755,7 @@ var BVPLAY = (() => {
         }
       }
       const body = el("div", "body lob", page);
-      const crowd = list().length > 8;
+      const crowd = list().length > (g && g.crowdAt || 8);
       body.classList.toggle("crowd", crowd);
       const left = el("div", "col lob-l", body);
       const jc = el("div", "card join", left);
@@ -1808,7 +1808,7 @@ var BVPLAY = (() => {
           const lg = el("span", "lg", av, p.lang.toUpperCase());
           lg.title = (I18N.LANGS.find((x) => x[0] === p.lang) || [0, ""])[1];
         }
-        el("b", "", c2, p.name);
+        el("b", "", c2, p.name).dir = "auto";
         if (p.team && teamsOn()) {
           const tm = P.TEAMS.find((x) => x[0] === p.team);
           if (tm) {
@@ -1959,6 +1959,8 @@ var BVPLAY = (() => {
   function fitLobby() {
     const grid = stage.querySelector(".slots.fit");
     if (!grid || !grid.isConnected || phase === "play") return;
+    fitJoin();
+    fitFoot();
     if (stage.querySelector(".body.lob.crowd")) return fitCrowd(grid);
     const card = stage.querySelector(".spot");
     const seats = [...grid.children], n = seats.filter((s2) => !s2.classList.contains("empty")).length;
@@ -1992,11 +1994,12 @@ var BVPLAY = (() => {
       e.hidden = i >= free;
       e.classList.toggle("r2", n + i >= best.c);
     });
+    seatWords(grid, u, Math.min(2.5 * u, Math.max(1.3 * u, s * 0.15)), Math.min(2.4 * u, Math.max(1.3 * u, s * 0.14)), Math.min(1.8 * u, Math.max(1.1 * u, s * 0.11)));
     seated(grid);
   }
   function fitCrowd(grid) {
     const card = stage.querySelector(".lob-l > .spot, .lob-l > .lob-x");
-    const LV = ["s1", "s2", "s3", "s4"];
+    const LV = ["s1", "s2", "s3", "s4", "s5", "s6"];
     if (card) {
       card.classList.remove(...LV);
       const col = card.parentElement;
@@ -2018,9 +2021,10 @@ var BVPLAY = (() => {
       const r = Math.ceil(want / c), cw = (W - (c - 1) * gap) / c, ch = (H - (r - 1) * gap) / r, sz = Math.min(cw, ch / ratio);
       if (!best || sz > best.s + 0.5) best = { c, r, s: sz, ch };
     }
-    let cols, rowH, free;
+    let cols, rowH, free, words;
     if (best.s >= 11 * u) {
       const sz = Math.floor(best.s);
+      words = [Math.min(2.5 * u, Math.max(1.3 * u, sz * 0.15)), Math.min(2.4 * u, Math.max(1.3 * u, sz * 0.14)), Math.min(1.8 * u, Math.max(1.1 * u, sz * 0.11))];
       grid.style.setProperty("--ss", sz + "px");
       cols = "repeat(" + best.c + ", " + sz + "px)";
       rowH = Math.floor(Math.min(best.ch, sz * ratio));
@@ -2034,6 +2038,7 @@ var BVPLAY = (() => {
       }
       grid.classList.add("chips");
       grid.style.setProperty("--ch", Math.floor(pick.h) + "px");
+      words = [Math.max(1.3 * u, Math.floor(pick.h) * 0.37), Math.floor(pick.h) * 0.32, 0];
       cols = "repeat(" + pick.c + ", minmax(0, 1fr))";
       rowH = Math.floor(pick.h);
       free = Math.min(1, 40 - n);
@@ -2044,7 +2049,54 @@ var BVPLAY = (() => {
     empties.forEach((e, i) => {
       e.hidden = i >= free;
     });
+    seatWords(grid, u, words[0], words[1], words[2]);
     seated(grid);
+  }
+  function fitJoin() {
+    const jc = stage.querySelector(".lob .join");
+    const qr = jc && jc.querySelector(".qr"), jt = jc && jc.querySelector(".jt"), ct = jc && jc.querySelector(".codetiles");
+    if (!qr || !jt || !ct) return;
+    jc.classList.remove("narrow");
+    if (ct.parentNode !== jt) jt.appendChild(ct);
+    if (!joinClash(jc, qr, jt, ct)) return;
+    jc.classList.add("narrow");
+    jc.appendChild(ct);
+  }
+  function fitFoot() {
+    const ft = stage.querySelector(".lob-foot"), lf = ft && ft.querySelector(".lf"), sm = ft && [...ft.children].find((e) => e.tagName === "SMALL");
+    if (!lf || !sm) return;
+    sm.style.maxWidth = "";
+    const oneLine = () => {
+      const kids = [...lf.children].filter((k) => !k.hidden && k.getBoundingClientRect().width > 0);
+      if (kids.length < 2) return true;
+      const r0 = kids[0].getBoundingClientRect();
+      return kids.every((k) => k.getBoundingClientRect().top < r0.bottom);
+    };
+    for (const w of [40, 32, 26, 21, 18]) {
+      if (oneLine()) return;
+      sm.style.maxWidth = w + "%";
+    }
+  }
+  function joinClash(jc, qr, jt, ct) {
+    const R2 = (e) => e.getBoundingClientRect(), c = R2(jc), q = R2(qr);
+    const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const out = (a) => a.left < c.left - 1 || a.right > c.right + 1 || a.top < c.top - 1 || a.bottom > c.bottom + 1;
+    for (const e of [...jt.querySelectorAll(".stp > *, .or"), ...ct.children]) {
+      const r = R2(e);
+      if (r.width && (over(r, q) || out(r))) return true;
+    }
+    return ct.scrollWidth > ct.clientWidth + 1;
+  }
+  function seatWords(grid, u, nf, jf, tf) {
+    const fix = (e, want) => {
+      e.style.fontSize = "";
+      if (!want || !e.isConnected || !e.parentElement) return;
+      const now = parseFloat(getComputedStyle(e).fontSize) || 0, around = parseFloat(getComputedStyle(e.parentElement).fontSize) || 0;
+      if (Math.abs(now - around) < 0.5 || now < Math.min(want * 0.6, 1.2 * u)) e.style.fontSize = Math.round(want * 10) / 10 + "px";
+    };
+    for (const b of grid.querySelectorAll(".seat:not(.empty) b")) fix(b, nf);
+    for (const s of grid.querySelectorAll(".seat.empty > span")) fix(s, jf);
+    for (const t of grid.querySelectorAll(".seat .team")) fix(t, tf);
   }
   function seated(grid) {
     if (game && game.seated) {
@@ -2121,6 +2173,7 @@ var BVPLAY = (() => {
           const im = el("img", "", r);
           im.alt = "";
           const nm = el("b", "", r);
+          nm.dir = "auto";
           const h = el("span", "hearts", r);
           const pts = el("span", "pts", r);
           r._bar = bar;
@@ -2499,7 +2552,7 @@ var BVPLAY = (() => {
       confettiRain(cv);
       const box2 = el("div", "win-box", cv);
       el("div", "win-k caps", box2, k);
-      el("h1", "win-n", box2, w ? w.name : "...");
+      el("h1", "win-n", box2, w ? w.name : "...").dir = "auto";
       const pod = el("div", "podium2", box2);
       [[ps[1], 2, "two"], [ps[0], 1, "one"], [ps[2], 3, "three"]].forEach(([p, place, cls]) => {
         const col = el("div", "pc " + cls + (p ? "" : " empty"), pod);
@@ -2510,12 +2563,30 @@ var BVPLAY = (() => {
           const im = el("img", "", av);
           im.src = avatarUrl(p);
           im.alt = "";
-          el("div", "nm", who, p.name);
+          el("div", "nm", who, p.name).dir = "auto";
           el("div", "sc", who, P.f(...line(p)));
         }
         el("div", "blk", col, String(place));
       });
-      el("p", "win-foot", cv, foot);
+      const ft = el("p", "win-foot", cv, foot);
+      const clearFoot = () => {
+        if (!ft.isConnected) {
+          removeEventListener("resize", clearFoot);
+          return;
+        }
+        ft.style.maxWidth = "";
+        const rtl = document.documentElement.dir === "rtl", f = ft.getBoundingClientRect(), gap = parseFloat(getComputedStyle(ft).fontSize) || 0;
+        let edge = null;
+        for (const b of pod.querySelectorAll(".blk")) {
+          const r = b.getBoundingClientRect();
+          if (r.width > 0) edge = edge === null ? rtl ? r.right : r.left : rtl ? Math.max(edge, r.right) : Math.min(edge, r.left);
+        }
+        if (edge === null || !f.width || (rtl ? f.right <= edge : f.left >= edge)) return;
+        const room = rtl ? f.right - edge - gap : edge - f.left - gap;
+        if (f.width > room) ft.style.maxWidth = Math.round(Math.max(room, 6 * gap)) + "px";
+      };
+      requestAnimationFrame(clearFoot);
+      addEventListener("resize", clearFoot);
       if (game.winDeco) {
         try {
           game.winDeco(cv, el);

@@ -356,6 +356,17 @@ var __async = (__this, __arguments, generator) => {
         mk("span", "bw-j", seat, kit.textContent);
       } else if (!kit && !seat.querySelector(".bw-ic")) mk("span", "bw-ic", seat, L.icon);
     }
+    clearDeco(grid);
+  }
+  function clearDeco(grid) {
+    fitDeco();
+    const words = [...grid.querySelectorAll(".seat b, .seat .bw-j")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    for (const e of document.querySelectorAll(".bw-deco.front > .bw-dcv > *")) {
+      e.style.visibility = "";
+      if (e.offsetWidth >= 1900) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && words.some((w) => w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)) e.style.visibility = "hidden";
+    }
   }
   let hostEl = null;
   function fitNow() {
@@ -589,7 +600,7 @@ var __async = (__this, __arguments, generator) => {
       if (q.more > 0) mk("span", "bw-more", dock, ctx.tx("more", { n: K.num(q.more) }));
       v.dock = /* @__PURE__ */ new Map();
       for (const p of q.voters) {
-        const i = mk("i", p.photo ? "" : "boo", dock);
+        const i = mk("i", p.photo ? "" : "bw-nb", dock);
         i.style.backgroundImage = 'url("' + K.avatarUrl(p) + '")';
         i.style.setProperty("--c", ctx.colorOf(p.id));
         i.title = p.name;

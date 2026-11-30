@@ -105,6 +105,9 @@ body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat { box-sizing: border
 body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat:not(.still):not(.empty) { animation: popIn .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat.empty { padding: 0; }
 body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat .av { box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) var(--pc, #fff); box-shadow: 0 0 0 max(2px, calc(var(--ss, 100px) * .025)) var(--pc, #fff); background: rgba(255, 255, 255, .14); }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat .av { box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) var(--pc, #fff); }
+}
 body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat b { max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat.open { display: flex; flex-direction: column; align-items: center; justify-content: center; grid-gap: calc(var(--ss, 100px) * .04); gap: calc(var(--ss, 100px) * .04); }
 html.no-flexgap body[data-game="boowho"][data-bwlook] .lob .slots.fit .seat.open > * + * { margin-top: calc(var(--ss, 100px) * .04); }
@@ -139,6 +142,9 @@ body[data-game="boowho"][data-bwlook] .boo { display: none; }
 /* ==================== each lobby's own seats (the parts the designs show only empty) ==================== */
 body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat b { color: #ffd27a; }
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat .av { box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) #14101f; box-shadow: 0 0 0 max(2px, calc(var(--ss, 100px) * .025)) #14101f; }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat .av { box-shadow: 0 0 0 calc(var(--ss, 100px) * .025) #14101f; }
+}
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat.empty:not(.open) .bw-ic { font-family: 'BW Bangers', var(--bf); }
 body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat b { color: #ffc93c; }
 body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat b { color: #ffb3d1; }
@@ -187,7 +193,13 @@ body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat { box-sizin
 body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat:not(.empty), body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat.open { border-radius: calc(2.0371 * var(--u)); background: radial-gradient(circle at 50% 30%, rgba(255, 230, 170, 0.22), rgba(20, 8, 6, 0.6)); border: calc(0.2778 * var(--u)) solid rgba(255, 210, 122, 0.55); height: auto; grid-gap: calc(0.7408 * var(--u)); gap: calc(0.7408 * var(--u)); }
 body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat.empty:not(.open) { border-radius: calc(2.0371 * var(--u)); border: calc(0.2778 * var(--u)) dashed rgba(255, 255, 255, 0.12); background: rgba(20, 8, 6, 0.45); height: auto; }
 body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat.open .bw-j { letter-spacing: normal; font-family: var(--bf); font-weight: 600; color: rgb(255, 210, 122); font-size: calc(calc(var(--ss, 100px) * .16)); font-size: min(calc(2.5926 * var(--u)), max(calc(1.2038 * var(--u)), calc(var(--ss, 100px) * .16))); line-height: 1.15; }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat.open .bw-j { font-size: calc(var(--ss, 100px) * .16); }
+}
 body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat .bw-ic { font-weight: 400; letter-spacing: normal; color: inherit; opacity: 0.25; font-size: calc(var(--ss, 100px) * 0.1818); font-size: min(calc(3.1482 * var(--u)), calc(var(--ss, 100px) * 0.1818)); }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="comedy"] .lob .slots.fit .seat .bw-ic { font-size: calc(var(--ss, 100px) * 0.1818); }
+}
 body[data-game="boowho"][data-bwlook="comedy"] .lob-x { grid-gap: calc(0.926 * var(--u)); gap: calc(0.926 * var(--u)); display: flex; flex-direction: column; margin-top: auto; }
 html.no-flexgap body[data-game="boowho"][data-bwlook="comedy"] .lob-x > * + * { margin-top: calc(0.926 * var(--u)); }
 body[data-game="boowho"][data-bwlook="comedy"] .lob-x .lbl { font-size: calc(1.8519 * var(--u)); font-weight: 900; letter-spacing: 0.25em; color: rgb(255, 210, 122); margin: 0; }
@@ -253,7 +265,13 @@ body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat { box-sizing
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat:not(.empty), body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat.open { border-radius: calc(1.8519 * var(--u)); background: rgb(255, 255, 255); border: calc(0.3704 * var(--u)) solid rgb(20, 16, 31); box-shadow: rgb(20, 16, 31) calc(0.5556 * var(--u)) calc(0.5556 * var(--u)) 0; height: auto; grid-gap: calc(0.7408 * var(--u)); gap: calc(0.7408 * var(--u)); }
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat.empty:not(.open) { border-radius: calc(1.8519 * var(--u)); border: calc(0.3704 * var(--u)) dashed rgba(20, 16, 31, 0.3); background: rgba(255, 255, 255, 0.35); height: auto; }
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat.open .bw-j { letter-spacing: normal; font-family: 'BW Bangers', var(--bf); font-weight: 600; color: rgb(255, 59, 92); font-size: calc(calc(var(--ss, 100px) * .16)); font-size: min(calc(3.1482 * var(--u)), max(calc(1.2038 * var(--u)), calc(var(--ss, 100px) * .16))); line-height: 1.15; }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat.open .bw-j { font-size: calc(var(--ss, 100px) * .16); }
+}
 body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat .bw-ic { font-weight: 400; letter-spacing: normal; font-family: 'BW Bangers', var(--bf); color: rgba(20, 16, 31, 0.2); font-size: calc(var(--ss, 100px) * 0.3235); font-size: min(calc(5.5556 * var(--u)), calc(var(--ss, 100px) * 0.3235)); }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="comic"] .lob .slots.fit .seat .bw-ic { font-size: calc(var(--ss, 100px) * 0.3235); }
+}
 body[data-game="boowho"][data-bwlook="comic"] .lob-x { grid-gap: calc(1.1112 * var(--u)); gap: calc(1.1112 * var(--u)); display: flex; flex-direction: column; margin-top: auto; }
 html.no-flexgap body[data-game="boowho"][data-bwlook="comic"] .lob-x > * + * { margin-top: calc(1.1112 * var(--u)); }
 body[data-game="boowho"][data-bwlook="comic"] .lob-x .lbl { font-size: calc(1.8519 * var(--u)); font-weight: 900; letter-spacing: 0.25em; color: rgb(255, 59, 92); margin: 0; }
@@ -318,7 +336,13 @@ body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat { box-siz
 body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat:not(.empty), body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat.open { border-radius: calc(2.0371 * var(--u)); background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)); border: calc(0.2778 * var(--u)) solid rgba(255, 201, 60, 0.6); box-shadow: rgba(255, 201, 60, 0.2) 0 0 calc(2.2223 * var(--u)); height: auto; grid-gap: calc(0.7408 * var(--u)); gap: calc(0.7408 * var(--u)); }
 body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat.empty:not(.open) { border-radius: calc(2.0371 * var(--u)); border: calc(0.2778 * var(--u)) dashed rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.03); height: auto; }
 body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat.open .bw-j { letter-spacing: normal; font-family: var(--bf); font-weight: 600; color: rgb(255, 201, 60); font-size: calc(calc(var(--ss, 100px) * .16)); font-size: min(calc(2.5926 * var(--u)), max(calc(1.2038 * var(--u)), calc(var(--ss, 100px) * .16))); line-height: 1.15; }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat.open .bw-j { font-size: calc(var(--ss, 100px) * .16); }
+}
 body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat .bw-ic { font-weight: 400; letter-spacing: normal; color: inherit; opacity: 0.2; font-size: calc(var(--ss, 100px) * 0.2156); font-size: min(calc(3.7038 * var(--u)), calc(var(--ss, 100px) * 0.2156)); }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="election"] .lob .slots.fit .seat .bw-ic { font-size: calc(var(--ss, 100px) * 0.2156); }
+}
 body[data-game="boowho"][data-bwlook="election"] .lob-x { grid-gap: calc(1.1112 * var(--u)); gap: calc(1.1112 * var(--u)); display: flex; flex-direction: column; margin-top: auto; }
 html.no-flexgap body[data-game="boowho"][data-bwlook="election"] .lob-x > * + * { margin-top: calc(1.1112 * var(--u)); }
 body[data-game="boowho"][data-bwlook="election"] .lob-x .lbl { font-size: calc(1.8519 * var(--u)); font-weight: 900; letter-spacing: 0.25em; color: rgb(255, 201, 60); margin: 0; }
@@ -383,7 +407,13 @@ body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat { box-si
 body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat:not(.empty), body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat.open { border-radius: calc(3.7038 * var(--u)); background: linear-gradient(rgba(255, 179, 209, 0.2), rgba(138, 180, 255, 0.12)); border: calc(0.2778 * var(--u)) dashed rgba(255, 179, 209, 0.6); height: auto; grid-gap: calc(0.7408 * var(--u)); gap: calc(0.7408 * var(--u)); }
 body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat.empty:not(.open) { border-radius: calc(3.7038 * var(--u)); border: calc(0.2778 * var(--u)) dashed rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); height: auto; }
 body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat.open .bw-j { letter-spacing: normal; font-family: var(--bf); font-weight: 600; color: rgb(255, 179, 209); font-size: calc(calc(var(--ss, 100px) * .16)); font-size: min(calc(2.5926 * var(--u)), max(calc(1.2038 * var(--u)), calc(var(--ss, 100px) * .16))); line-height: 1.15; }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat b, body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat.open .bw-j { font-size: calc(var(--ss, 100px) * .16); }
+}
 body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat .bw-ic { font-weight: 400; letter-spacing: normal; color: inherit; opacity: 0.25; font-size: calc(var(--ss, 100px) * 0.1818); font-size: min(calc(3.1482 * var(--u)), calc(var(--ss, 100px) * 0.1818)); }
+@supports not (width: min(1px, 2px)) {
+  body[data-game="boowho"][data-bwlook="sleepover"] .lob .slots.fit .seat .bw-ic { font-size: calc(var(--ss, 100px) * 0.1818); }
+}
 body[data-game="boowho"][data-bwlook="sleepover"] .lob-x { grid-gap: calc(0.926 * var(--u)); gap: calc(0.926 * var(--u)); display: flex; flex-direction: column; margin-top: auto; }
 html.no-flexgap body[data-game="boowho"][data-bwlook="sleepover"] .lob-x > * + * { margin-top: calc(0.926 * var(--u)); }
 body[data-game="boowho"][data-bwlook="sleepover"] .lob-x .lbl { font-size: calc(1.8519 * var(--u)); font-weight: 900; letter-spacing: 0.25em; color: rgb(255, 179, 209); margin: 0; }
@@ -444,7 +474,7 @@ html.no-flexgap .bw-cv .bw-dock > * { margin: 0 8px 8px 0; }
 .bw-cv .bw-dock.top { position: absolute; right: 70px; top: 140px; z-index: 6; }
 .bw-cv .bw-dock i { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #2a1d5a center / cover no-repeat; opacity: .38; filter: grayscale(1);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, .28); transition: opacity .3s, filter .3s, box-shadow .3s; }
-.bw-cv .bw-dock i.boo { background-size: 82%; }
+.bw-cv .bw-dock i.bw-nb { background-size: 82%; }
 .bw-cv .bw-dock i.on { opacity: 1; filter: none; box-shadow: 0 0 0 3px var(--c, #34d399), 0 0 14px var(--c, #34d399); animation: bwk-dockIn .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 .bw-cv .bw-dock i.on::after { content: '\2713'; position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; background: #34d399; color: #fff;
   font: 900 13px/20px 'BW Nunito', sans-serif; text-align: center; font-style: normal; box-shadow: 0 0 0 2px #1a1033; }

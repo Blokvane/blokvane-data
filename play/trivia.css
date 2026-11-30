@@ -111,6 +111,9 @@ body[data-game="trivia"][data-tlook] .spot-b div { grid-gap: calc(0.5 * var(--u)
 html.no-flexgap body[data-game="trivia"][data-tlook] .spot-b div > * + * { margin-left: calc(0.5 * var(--u)); }
 html.no-flexgap[dir="rtl"] body[data-game="trivia"][data-tlook] .spot-b div > * + * { margin-left: 0; margin-right: calc(0.5 * var(--u)); }
 body[data-game="trivia"][data-tlook] .spot-b i { width: auto; font-size: calc(2.1297 * var(--u)); line-height: var(--lh); }
+/* (the most compact card, when the room is tight: a smaller medal and title, in every look) */
+body[data-game="trivia"][data-tlook] .spot.s4 .spot-ic { width: calc(7.4 * var(--u)); height: calc(7.4 * var(--u)); font-size: calc(4.2 * var(--u)); }
+body[data-game="trivia"][data-tlook] .spot.s4 .spot-t b { font-size: calc(3.6 * var(--u)); }
 /* the bottom line */
 body[data-game="trivia"][data-tlook] .lob-foot { align-items: center; }
 body[data-game="trivia"][data-tlook] .lob-foot .lf { grid-gap: calc(1.4815 * var(--u)); gap: calc(1.4815 * var(--u)); flex-wrap: nowrap; }
@@ -240,7 +243,8 @@ body[data-game="trivia"][data-tlook="chalk"] .lob .slots.fit .seat.open, body[da
 body[data-game="trivia"][data-tlook="chalk"] .lob .slots.fit .seat.empty span { display: flex; flex-direction: column; align-items: center; grid-gap: calc(0.1852 * var(--u)); gap: calc(0.1852 * var(--u)); font: 700 calc(3.7038 * var(--u))/var(--lh) var(--tc); color: #f4f1e6; }
 html.no-flexgap body[data-game="trivia"][data-tlook="chalk"] .lob .slots.fit .seat.empty span > * + * { margin-top: calc(0.1852 * var(--u)); }
 body[data-game="trivia"][data-tlook="chalk"] .lob .slots.fit .seat.empty span::before { content: '✏️'; font: calc(3.7038 * var(--u))/var(--lh) sans-serif; }
-body[data-game="trivia"][data-tlook="chalk"] .seat b { font-family: var(--tc); color: #f4f1e6; }
+body[data-game="trivia"][data-tlook="chalk"] .seat b { font-family: var(--tc); color: #f4f1e6; padding: 0 .16em; box-sizing: border-box; }
+/* (the chalk letters lean past their own width: a little room on each side, so a name's last letter isn't cut) */
 body[data-game="trivia"][data-tlook="chalk"] .seat .av { box-shadow: 0 0 0 calc(0.3704 * var(--u)) #f4f1e6; }
 body[data-game="trivia"][data-tlook="chalk"] .spot { position: relative; overflow: visible; border: 0; border-radius: calc(0.5556 * var(--u)); transform: rotate(.6deg); box-shadow: 0 calc(1.8519 * var(--u)) calc(3.7038 * var(--u)) rgba(0, 0, 0, .4); background-color: #fffdf4;
   background-image: repeating-linear-gradient(180deg, transparent 0 calc(3.6112 * var(--u)), #c8dcf0 calc(3.6112 * var(--u)) calc(3.7963 * var(--u))), linear-gradient(90deg, transparent calc(6.4815 * var(--u)), #ff9aa8 calc(6.4815 * var(--u)) calc(6.6667 * var(--u)), transparent calc(6.6667 * var(--u))); }

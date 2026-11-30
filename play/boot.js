@@ -18,12 +18,12 @@
     'sound.js?v=21',
     'packs.js?v=19',
     'map.js?v=18',
-    'play.js?v=33',
+    'play.js?v=34',
     'q/index.js?v=12',
     'wheel.js?v=15',
-    'games.js?v=21',
+    'games.js?v=22',
     'boowho-tpl.js?v=18',
-    'boowho-game.js?v=20',
+    'boowho-game.js?v=21',
     'world-tpl.js?v=17',
     'world-game.js?v=20',
     'gir-game.js?v=18',
@@ -31,9 +31,9 @@
     'imp-words.js?v=14',
     'imp-game.js?v=18',
     'emoji-tpl.js?v=16',
-    'emoji-game.js?v=18',
+    'emoji-game.js?v=19',
     'dom-core.js?v=8',
-    'dom-game.js?v=6',
+    'dom-game.js?v=7',
     'cfa-game.js?v=1'];
   for (var i = 0; i < list.length; i++) {
     var src = list[i], name = src.split('?')[0].split('/').pop().replace(/\.js$/, '');

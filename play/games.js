@@ -255,7 +255,7 @@
       av.style.setProperty('--pc', color);
       const im = K.el('img', '', av); im.src = K.avatarUrl(p); im.alt = '';
       K.el('i', 'ok', av, '✓');
-      K.el('b', '', r, p.name);
+      K.el('b', '', r, p.name).dir = 'auto';
       if (few) { const bar = K.el('span', 'bar', r); r._fill = K.el('i', '', bar); r._fill.style.background = color; }
       r._h = K.el('span', 'hearts', r);
       if (few) r._st = K.el('span', 'st', r);

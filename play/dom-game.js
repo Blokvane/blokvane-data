@@ -320,6 +320,9 @@
     lobbyDone: (stage, el, s) => { try { lobbyDress(stage, s); } catch (e) { console.warn('Blokvane play', e); } },
     seated: grid => seatDress(grid),
     get seatGap() { return document.body.dataset.dlook ? 20 / 10.8 : 1.6; },
+    // (its game mode card is tall: with more than 5 in the room, the seats would get too small to read from the sofa,
+    // so the lobby takes its full-room shape: the card under the QR code, the whole right side for the players)
+    crowdAt: 5,
     get seatRatioCard() { return document.body.dataset.dlook ? 186 / 194 : 0.92; },
     langPrep: () => { try { D.words(); } catch (e) {} },
     // (the lobby's top wears three tiles instead of the letters)
@@ -596,6 +599,8 @@
         }
         const cnt = g.hands[p].length;
         const label = txt(h('span', (row ? 'margin-left:10px;' : 'margin-top:6px;text-align:center;max-width:' + (SW - 8) + 'px;') + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' + (row ? ';max-width:190px' : ''), who, S.name(p)));
+        // (a name reads in its own direction, so a long one is cut at its own end: "Omar Abdu..." on an Arabic screen)
+        label.style.direction = ''; label.dir = 'auto';
         if (gone) label.style.opacity = '.6';
         // (how many tiles they hold, as a number too: easy to read from the sofa)
         if (playing() && !V.dealing) h('span', (row ? 'margin-left:8px;' : 'margin-top:5px;') + 'flex:none;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:' + (on ? INK : CREAM) + ';background:' + (on ? GOLD : 'rgba(0,0,0,.4)') + ';box-shadow:inset 0 0 0 1px ' + (on ? GOLD : 'rgba(243,234,214,.3)'), who, String(cnt));

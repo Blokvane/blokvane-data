@@ -316,7 +316,7 @@ var __async = (__this, __arguments, generator) => {
         im.src = K.avatarUrl(p);
         im.alt = "";
         K.el("i", "ok", av, "✓");
-        K.el("b", "", r, p.name);
+        K.el("b", "", r, p.name).dir = "auto";
         if (few) {
           const bar = K.el("span", "bar", r);
           r._fill = K.el("i", "", bar);

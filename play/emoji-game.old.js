@@ -668,6 +668,7 @@ var __async = (__this, __arguments, generator) => {
         r.style.height = h + "px";
         r.style.gap = Math.round(16 * k) + "px";
         r.style.padding = "0 " + Math.round(20 * k) + "px";
+        r.style.setProperty("--emk", k.toFixed(3));
         const av = $1(r, "av");
         if (av) {
           av.style.width = av.style.height = Math.round(52 * k) + "px";

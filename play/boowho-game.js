@@ -251,6 +251,19 @@
         mk('span', 'bw-j', seat, kit.textContent);
       } else if (!kit && !seat.querySelector('.bw-ic')) mk('span', 'bw-ic', seat, L.icon);
     }
+    clearDeco(grid);
+  }
+  // (a decoration in front of the lobby never sits on a name or a "join": on a screen wider than the design, like a
+  // 21:9 TV, the seats reach under the places the design gave its stickers. The ones that would cover words wait.)
+  function clearDeco(grid) {
+    fitDeco();
+    const words = [...grid.querySelectorAll('.seat b, .seat .bw-j')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+    for (const e of document.querySelectorAll('.bw-deco.front > .bw-dcv > *')) {
+      e.style.visibility = '';
+      if (e.offsetWidth >= 1900) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && words.some(w => w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)) e.style.visibility = 'hidden';
+    }
   }
 
   // ---------- a design on the screen: its 1920 x 1080 canvas, scaled to fit (and centered on) whatever the TV is ----------
@@ -425,7 +438,8 @@
     if (q.more > 0) mk('span', 'bw-more', dock, ctx.tx('more', { n: K.num(q.more) }));
     v.dock = new Map();
     for (const p of q.voters) {
-      const i = mk('i', p.photo ? '' : 'boo', dock);
+      // (a face without a photo is a Boo drawing: its own class, not the TV's Boo, whose place on the screen it took)
+      const i = mk('i', p.photo ? '' : 'bw-nb', dock);
       i.style.backgroundImage = 'url("' + K.avatarUrl(p) + '")';
       i.style.setProperty('--c', ctx.colorOf(p.id));
       i.title = p.name;

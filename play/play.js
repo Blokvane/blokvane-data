@@ -1094,8 +1094,9 @@ var BVPLAY = (() => {
     // (a game can dress the top in its own design: Who's the Imposter?'s signs and its title's neon word)
     if (g && g.lobbyTop) { try { g.lobbyTop(t, el); } catch (e) {} }
     const body = el('div', 'body lob', page);
-    // (a full room: the QR code and the game mode share the left side, and all of the right is for the players)
-    const crowd = list().length > 8;
+    // (a full room: the QR code and the game mode share the left side, and all of the right is for the players. More
+    // than 8, or sooner for a game whose own lobby has less room for the seats: Dominoes 151's tall game mode card)
+    const crowd = list().length > ((g && g.crowdAt) || 8);
     body.classList.toggle('crowd', crowd);
     // left: the steps
     const left = el('div', 'col lob-l', body);
@@ -1134,7 +1135,7 @@ var BVPLAY = (() => {
       if (p.ready || p.id === host) { el('span', 'ok', av).innerHTML = OK_MARK; c.classList.add('rd'); }
       // (a player whose phone shows the questions in their own language)
       if (p.lang && g && g.mlang) { const lg = el('span', 'lg', av, p.lang.toUpperCase()); lg.title = (I18N.LANGS.find(x => x[0] === p.lang) || [0, ''])[1]; }
-      el('b', '', c, p.name);
+      el('b', '', c, p.name).dir = 'auto';
       if (p.team && teamsOn()) { const tm = P.TEAMS.find(x => x[0] === p.team); if (tm) { const tb = el('small', 'team', c, await T(tm[1])); tb.style.color = tm[2]; c.style.setProperty('--tc', tm[2]); c.classList.add('tm'); } }
     }
     // (empty seats finish the last row; the first ones invite people in)
@@ -1240,6 +1241,8 @@ var BVPLAY = (() => {
   function fitLobby() {
     const grid = stage.querySelector('.slots.fit');
     if (!grid || !grid.isConnected || phase === 'play') return;
+    fitJoin();
+    fitFoot();
     if (stage.querySelector('.body.lob.crowd')) return fitCrowd(grid);
     const card = stage.querySelector('.spot');
     const seats = [...grid.children], n = seats.filter(s => !s.classList.contains('empty')).length;
@@ -1275,6 +1278,7 @@ var BVPLAY = (() => {
     // (the empty seats finish the last row)
     const free = Math.max(0, best.c * Math.ceil(want / best.c) - n);
     empties.forEach((e, i) => { e.hidden = i >= free; e.classList.toggle('r2', n + i >= best.c); });
+    seatWords(grid, u, Math.min(2.5 * u, Math.max(1.3 * u, s * .15)), Math.min(2.4 * u, Math.max(1.3 * u, s * .14)), Math.min(1.8 * u, Math.max(1.1 * u, s * .11)));
     seated(grid);
   }
   // A full room (more than 8): the game mode card sits under the QR code (more compact if it has to be), and the players
@@ -1282,7 +1286,9 @@ var BVPLAY = (() => {
   // and a name) in a few columns, which keep the names big.
   function fitCrowd(grid) {
     const card = stage.querySelector('.lob-l > .spot, .lob-l > .lob-x');
-    const LV = ['s1', 's2', 's3', 's4'];
+    // (when even the most compact card doesn't fit under a tall join card, its words go, and then the card itself: a
+    // card cut in half reads worse than none)
+    const LV = ['s1', 's2', 's3', 's4', 's5', 's6'];
     if (card) {
       card.classList.remove(...LV);
       const col = card.parentElement;
@@ -1301,9 +1307,10 @@ var BVPLAY = (() => {
       const r = Math.ceil(want / c), cw = (W - (c - 1) * gap) / c, ch = (H - (r - 1) * gap) / r, sz = Math.min(cw, ch / ratio);
       if (!best || sz > best.s + 0.5) best = { c, r, s: sz, ch };
     }
-    let cols, rowH, free;
+    let cols, rowH, free, words;
     if (best.s >= 11 * u) {
       const sz = Math.floor(best.s);
+      words = [Math.min(2.5 * u, Math.max(1.3 * u, sz * .15)), Math.min(2.4 * u, Math.max(1.3 * u, sz * .14)), Math.min(1.8 * u, Math.max(1.1 * u, sz * .11))];
       grid.style.setProperty('--ss', sz + 'px');
       cols = 'repeat(' + best.c + ', ' + sz + 'px)';
       rowH = Math.floor(Math.min(best.ch, sz * ratio));
@@ -1318,6 +1325,7 @@ var BVPLAY = (() => {
       }
       grid.classList.add('chips');
       grid.style.setProperty('--ch', Math.floor(pick.h) + 'px');
+      words = [Math.max(1.3 * u, Math.floor(pick.h) * .37), Math.floor(pick.h) * .32, 0];
       cols = 'repeat(' + pick.c + ', minmax(0, 1fr))';
       rowH = Math.floor(pick.h);
       free = Math.min(1, 40 - n);
@@ -1326,7 +1334,54 @@ var BVPLAY = (() => {
     grid.style.gridAutoRows = Math.max(3 * u, rowH) + 'px';
     grid.style.gap = gap + 'px';
     empties.forEach((e, i) => { e.hidden = i >= free; });
+    seatWords(grid, u, words[0], words[1], words[2]);
     seated(grid);
+  }
+  // The join card: the QR code, step 1 and the code. Where the card is narrow (a full room gives the players more of
+  // the screen; a long language; a bigger screen size from A+), the code moves under the QR code and step 1's words
+  // wrap, so the code never covers the QR code (a phone couldn't scan it) and nothing spills out of the card.
+  function fitJoin() {
+    const jc = stage.querySelector('.lob .join');
+    const qr = jc && jc.querySelector('.qr'), jt = jc && jc.querySelector('.jt'), ct = jc && jc.querySelector('.codetiles');
+    if (!qr || !jt || !ct) return;
+    jc.classList.remove('narrow');
+    if (ct.parentNode !== jt) jt.appendChild(ct);
+    if (!joinClash(jc, qr, jt, ct)) return;
+    jc.classList.add('narrow');
+    jc.appendChild(ct);
+  }
+  // The bottom line: a long credit (Car Fighting Arena's sounds) takes less of the width, down to about a fifth of it,
+  // before the buttons next to it wrap onto a second line.
+  function fitFoot() {
+    const ft = stage.querySelector('.lob-foot'), lf = ft && ft.querySelector('.lf'), sm = ft && [...ft.children].find(e => e.tagName === 'SMALL');
+    if (!lf || !sm) return;
+    sm.style.maxWidth = '';
+    const oneLine = () => { const kids = [...lf.children].filter(k => !k.hidden && k.getBoundingClientRect().width > 0); if (kids.length < 2) return true; const r0 = kids[0].getBoundingClientRect(); return kids.every(k => k.getBoundingClientRect().top < r0.bottom); };
+    for (const w of [40, 32, 26, 21, 18]) { if (oneLine()) return; sm.style.maxWidth = w + '%'; }
+  }
+  // (anything of step 1 or the code that touches the QR code, or reaches past the card's edge)
+  function joinClash(jc, qr, jt, ct) {
+    const R = e => e.getBoundingClientRect(), c = R(jc), q = R(qr);
+    const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const out = a => a.left < c.left - 1 || a.right > c.right + 1 || a.top < c.top - 1 || a.bottom > c.bottom + 1;
+    for (const e of [...jt.querySelectorAll('.stp > *, .or'), ...ct.children]) { const r = R(e); if (r.width && (over(r, q) || out(r))) return true; }
+    return ct.scrollWidth > ct.clientWidth + 1;
+  }
+  // The words in the seats (the names, "join", the teams): some TV browsers lose their sizes somewhere in the style
+  // sheets (one that can't read min() in a size made from the screen's units gives up on that size altogether) and
+  // draw the names tiny. Each one is checked once the seats have their size: a word that came out the same size as
+  // the seat around it (none of its own sizes took) or tiny gets its size in pixels. A game's own design that makes
+  // them a little smaller stays as it is.
+  function seatWords(grid, u, nf, jf, tf) {
+    const fix = (e, want) => {
+      e.style.fontSize = '';
+      if (!want || !e.isConnected || !e.parentElement) return;
+      const now = parseFloat(getComputedStyle(e).fontSize) || 0, around = parseFloat(getComputedStyle(e.parentElement).fontSize) || 0;
+      if (Math.abs(now - around) < .5 || now < Math.min(want * .6, 1.2 * u)) e.style.fontSize = Math.round(want * 10) / 10 + 'px';
+    };
+    for (const b of grid.querySelectorAll('.seat:not(.empty) b')) fix(b, nf);
+    for (const s of grid.querySelectorAll('.seat.empty > span')) fix(s, jf);
+    for (const t of grid.querySelectorAll('.seat .team')) fix(t, tf);
   }
   // (a game can dress the seats once they have their places: Emoji Riddles' rows of theater seats)
   function seated(grid) { if (game && game.seated) { try { game.seated(grid); } catch (e) {} } }
@@ -1374,7 +1429,7 @@ var BVPLAY = (() => {
       const max = Math.max(1, ...ps.map(p => p.score));
       ps.forEach((p, i) => {
         let r = rows.get(p.id);
-        if (!r) { r = el('div', 'row', b); const bar = el('i', 'bar', r); const im = el('img', '', r); im.alt = ''; const nm = el('b', '', r); const h = el('span', 'hearts', r); const pts = el('span', 'pts', r); r._bar = bar; r._pts = pts; r._h = h; r._im = im; r._nm = nm; rows.set(p.id, r); }
+        if (!r) { r = el('div', 'row', b); const bar = el('i', 'bar', r); const im = el('img', '', r); im.alt = ''; const nm = el('b', '', r); nm.dir = 'auto'; const h = el('span', 'hearts', r); const pts = el('span', 'pts', r); r._bar = bar; r._pts = pts; r._h = h; r._im = im; r._nm = nm; rows.set(p.id, r); }
         // (a new picture or name from a phone in the middle of the game shows here too)
         const pic = avatarUrl(p); if (r._pic !== pic) { r._pic = pic; r._im.src = pic; }
         if (r._nm.textContent !== p.name) r._nm.textContent = p.name;
@@ -1630,7 +1685,7 @@ var BVPLAY = (() => {
     confettiRain(cv);
     const box2 = el('div', 'win-box', cv);
     el('div', 'win-k caps', box2, k);
-    el('h1', 'win-n', box2, w ? w.name : '...');
+    el('h1', 'win-n', box2, w ? w.name : '...').dir = 'auto';
     const pod = el('div', 'podium2', box2);
     [[ps[1], 2, 'two'], [ps[0], 1, 'one'], [ps[2], 3, 'three']].forEach(([p, place, cls]) => {
       const col = el('div', 'pc ' + cls + (p ? '' : ' empty'), pod);
@@ -1638,12 +1693,27 @@ var BVPLAY = (() => {
       if (p) {
         if (place === 1) el('div', 'crown', who, '👑').setAttribute('aria-hidden', 'true');
         const av = el('div', 'av', who); const im = el('img', '', av); im.src = avatarUrl(p); im.alt = '';
-        el('div', 'nm', who, p.name);
+        el('div', 'nm', who, p.name).dir = 'auto';
         el('div', 'sc', who, P.f(...line(p)));
       }
       el('div', 'blk', col, String(place));
     });
-    el('p', 'win-foot', cv, foot);
+    const ft = el('p', 'win-foot', cv, foot);
+    // (the line at the bottom keeps clear of the podium: in a long language on a 16:9 screen it ran into the second
+    // place. The blocks only rise up and down, so where they stand across the screen is known from the start.)
+    const clearFoot = () => {
+      if (!ft.isConnected) { removeEventListener('resize', clearFoot); return; }
+      ft.style.maxWidth = '';
+      const rtl = document.documentElement.dir === 'rtl', f = ft.getBoundingClientRect(), gap = parseFloat(getComputedStyle(ft).fontSize) || 0;
+      let edge = null;
+      for (const b of pod.querySelectorAll('.blk')) { const r = b.getBoundingClientRect(); if (r.width > 0) edge = edge === null ? (rtl ? r.right : r.left) : rtl ? Math.max(edge, r.right) : Math.min(edge, r.left); }
+      // (only a line that starts beside the podium: a line placed anywhere else is left as it is)
+      if (edge === null || !f.width || (rtl ? f.right <= edge : f.left >= edge)) return;
+      const room = rtl ? f.right - edge - gap : edge - f.left - gap;
+      if (f.width > room) ft.style.maxWidth = Math.round(Math.max(room, 6 * gap)) + 'px';
+    };
+    requestAnimationFrame(clearFoot);
+    addEventListener('resize', clearFoot);
     if (game.winDeco) { try { game.winDeco(cv, el); } catch (e) {} }
     boo('happy');
     // (the winner's fanfare, then the lobby tune again: the room never goes quiet)

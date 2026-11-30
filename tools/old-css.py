@@ -2,7 +2,9 @@
 # newer browsers do. Run it after changing a stylesheet:   python3 tools/old-css.py play/play.css play/imp.css play/gir.css play/world.css go/go.css
 #  - inset, inset-inline/block, margin-inline/block and padding-inline/block with one value, place-items/content/self:
 #    the old physical properties written just before (the newer one, after them, still wins where it's known)
-#  - min(), max(), clamp() in a normal property: a plain value just before (the last argument: the scaled one)
+#  - min(), max(), clamp() in a normal property: a plain value just before (the last argument: the scaled one); and
+#    when the value has var() in it, the same plain value in a rule just after, for browsers without min() (@supports
+#    not): those would otherwise lose the property, since they can't tell the value is wrong until they use it
 #  - 100dvh/svh/lvh: the same in vh just before
 #  - color-mix(): the color it is mostly made of, just before
 #  - gap, row-gap, column-gap: grid-gap and the like just before (what grids had before gap, Chrome 57 to 65)
@@ -40,8 +42,18 @@ def plain(v):
             j += 1
         args = split_top(v[i:j - 1], ',')
         pick = args[1] if m.group(1) == 'clamp' and len(args) == 3 else args[-1]
-        if not pick.startswith('calc(') and re.search(r'[*/+-]\s', pick): pick = 'calc(' + pick + ')'
+        # (another min() or max() inside: the next turn of the loop takes its last argument; no calc() around it yet)
+        if not pick.startswith('calc(') and not re.match(r'(min|max|clamp)\(', pick) and re.search(r'[*/+-]\s', pick): pick = 'calc(' + pick + ')'
         v = v[:m.start()] + pick + v[j:]
+    return v
+
+def same(v):
+    # a declaration or rule, written the same way every time: no spaces, and calc(calc(x)) the same as calc(x)
+    v = re.sub(r'\s+', '', v)
+    for _ in range(6):
+        w = re.sub(r'calc\(calc\(([^()]*(?:\([^()]*\)[^()]*)*)\)\)', r'calc(\1)', v)
+        if w == v: break
+        v = w
     return v
 
 def unmix(v):
@@ -125,16 +137,21 @@ def fix_decls(body, sel, after, stats):
             after.append(('@supports not (' + prop + ': 0)', f'{sel} {{ {lt}: {unmix(plain(val))}{imp}; }}\n  html[dir="rtl"] {rtl_sel(sel)} {{ {rt}: {unmix(plain(val))}{imp}; }}'))
         if re.search(r'\b(min|max|clamp)\(', val) and prop not in FOUR and prop not in SYM and prop not in PLACE:
             add.append(f'{prop}: {plain(val)}{imp}')
+            # (with var() in it, a browser that can't read min() takes the value anyway, finds out only when it uses it,
+            # and the property is lost: it goes back to the parent's, so a name drawn at the page's size comes out tiny.
+            # The plain value just before never comes back, so it also goes in a rule just after, for those browsers only)
+            if 'var(' in val:
+                after.append(('@supports not (width: min(1px, 2px))', f'{sel} {{ {prop}: {unmix(plain(val))}{imp}; }}'))
         if re.search(r'\b\d*\.?\d+[dsl]vh\b', val):
             add.append(f'{prop}: {re.sub(r"(\d*\.?\d+)[dsl]vh", r"\1vh", plain(val))}{imp}')
         if 'color-mix(' in val and prop not in FOUR and prop not in SYM and prop not in PLACE:
             add.append(f'{prop}: {unmix(re.sub(r"(\d*\.?\d+)[dsl]vh", r"\1vh", plain(val)))}{imp}')
         if prop in ('gap', 'row-gap', 'column-gap'):
             add.append(f'grid-{prop}: {re.sub(r"(\d*\.?\d+)[dsl]vh", r"\1vh", plain(val))}{imp}')
-        # (already there from an earlier run: the declarations just before it)
+        # (already there from an earlier run: the declarations just before it; calc(calc(x)) is the same as calc(x))
         if add:
-            near = [x.strip().replace(' ', '') for x in out[-(len(add) + 3):]]
-            add = [a for a in add if a.replace(' ', '') not in near]
+            near = [same(x) for x in out[-(len(add) + 3):]]
+            add = [a for a in add if same(a) not in near]
         for a in add:
             out.append(lead + a); stats['in'] += 1
             lead = ' ' if lead.strip() == '' and '\n' not in lead else lead
@@ -236,7 +253,7 @@ def process(css):
             for cond, rules in after:
                 txt = ('\n' + cond + ' {\n  ' + rules + '\n}') if cond else ('\n' + rules)
                 # (already there from an earlier run)
-                if txt.strip() in s[k:k + 4000]: continue
+                if same(txt) in same(s[k:k + 4000]): continue
                 res.append(txt); stats['after'] += 1
             i = k
         return ''.join(res), i
