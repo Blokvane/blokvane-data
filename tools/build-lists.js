@@ -42,6 +42,8 @@ const DEFAULTS = {
   guardRank: 500000, guardMonths: 12,
   // what the list teaches (see crowded): an address counts when at least this many listed scam sites sit under it
   hintsMin: 300, hintsMax: 300,
+  // (see baits: a word counts when the addresses of at least this many reported scam sites carry it)
+  baitsMin: 12, baitsMax: 100,
   maxAdRules: 28000,          // what the extension can load (MAX_LIST_RULES in background.js)
   shrink: 0.7, grow: 3,       // against the count published last time
   baseDays: 7, baseChurn: 0.15,
@@ -225,6 +227,30 @@ function crowded(domains, all, never, o) {
   keep = keep.filter(([e]) => { for (let i = e.indexOf('.'); i >= 0; i = e.indexOf('.', i + 1)) if (kept.has(e.slice(i + 1))) return false; return true; });
   return keep.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, o.hintsMax).map(x => x[0]).sort();
 }
+// What the reported addresses teach, every day: the words scam pages put in their addresses this month ("signin",
+// "invoice", "docusign" ...). A word counts when the addresses of many different reported sites carry it, and it is
+// not a word every website uses. "Check a link or message" treats such a word in a link as a small sign, only on a
+// site it doesn't know and only next to another sign (lib/scamrules.js: setHints). Never a block.
+const PLAIN_PATH = new Set(('index html home page pages main default content includes include admin images image assets static public files file data user users view post posts blog news about contact search category product products shop store cart item items info help docs media uploads upload themes theme plugins plugin wordpress language lang mobile site sites http https aspx json apps temp test redirect link links click track share download downloads style styles script scripts fonts font icons icon favicon feed tags tag archive archives article articles forum topic thread comment comments video videos photo photos gallery event events service services portal online web www').split(' '));
+function baitWords(text, into) {
+  for (const line of text.split('\n')) {
+    const c = line.split(',');
+    if (c.length !== 6 || c[2] !== 'url' || !/#(phishing|scam)\b/i.test(c[4])) continue;
+    const m = /^https?:\/\/([^\/?#]+)(\/[^?#]*)/.exec(c[3].trim().toLowerCase().replace(/^hxxp/, 'http').replace(/\[\.\]/g, '.'));
+    if (!m) continue;
+    const host = m[1].split('@').pop().split(':')[0];
+    for (const w of new Set(m[2].split(/[^a-z]+/))) {
+      if (w.length < 4 || w.length > 24 || PLAIN_PATH.has(w)) continue;
+      let s = into.get(w);
+      if (!s) into.set(w, s = new Set());
+      s.add(host);
+    }
+  }
+  return into;
+}
+function baits(words, o) {
+  return [...words].filter(([w, s]) => s.size >= o.baitsMin && /^[a-z]{4,24}$/.test(w)).sort((a, b) => b[1].size - a[1].size || (a[0] < b[0] ? -1 : 1)).slice(0, o.baitsMax).map(x => x[0]).sort();
+}
 // (the same reading of each list as the extension's own, background2.js: updateSecurity)
 function readSecurity(text, fmt, src) {
   if (fmt === 'json') {                                               // site names in one of the lists of a JSON file
@@ -253,7 +279,7 @@ function readSecurity(text, fmt, src) {
 async function buildSecurity(o, sources, never, warnings) {
   const platform = new Set(never.platform), official = new Set([...never.official, ...(never.companies || [])]), shapes = (never.shapes || []).map(x => new RegExp(x));
   const isOfficial = d => { for (let x = d; x;) { if (official.has(x)) return true; const i = x.indexOf('.'); if (i < 0) return false; x = x.slice(i + 1); } return false; };
-  const byKind = { malware: new Set(), phishing: new Set() }, from = [];
+  const byKind = { malware: new Set(), phishing: new Set() }, from = [], learned = new Map();
   const guard = sources.find(s => s.part === 'guard');
   const pop = guard && sources.some(s => s.part === 'security' && s.guard) ? await popularSites(o, guard, warnings) : { set: new Set(), all: null };
   const popular = pop.set;
@@ -264,6 +290,7 @@ async function buildSecurity(o, sources, never, warnings) {
       const text = await fetchText(src.url, o.from);
       if (!looksLikeAList(text, o.floors.listBytes)) throw new Error('came back too small or is not a list');
       names = readSecurity(text, src.format, src);
+      if (src.format === 'reported') baitWords(text, learned);
     } catch (e) {
       // (a small extra list that is missing must not stop the whole list from updating)
       if (!src.optional) throw new Error(src.name + ': ' + e.message);
@@ -318,7 +345,7 @@ async function buildSecurity(o, sources, never, warnings) {
   }
   const deltaText = JSON.stringify({ format: 1, base: base.id, v, add: delta.add, del: delta.del });
   return { baseText, deltaText, v, base: base.id, baseMade, count, malware: full.malware.length, phishing: full.phishing.length, from, spared,
-    changes: delta.add.malware.length + delta.add.phishing.length + delta.del.length, domains: new Set([...full.malware, ...full.phishing]), popularAll: pop.all,
+    changes: delta.add.malware.length + delta.add.phishing.length + delta.del.length, domains: new Set([...full.malware, ...full.phishing]), popularAll: pop.all, baits: baits(learned, o),
     popular: guard ? popular : null };
 }
 
@@ -584,7 +611,11 @@ async function build(opts) {
     meta.security = { v: s.v, base: s.base, baseSha256: sha(s.baseText), baseMade: s.baseMade, deltaSha256: sha(s.deltaText), deltaBytes: Buffer.byteLength(s.deltaText),
       count: s.count, malware: s.malware, phishing: s.phishing, from: s.from, made: same ? o.prevMeta.security.made : stamp };
     // (what the list teaches. Without this month's most-visited list it can't be worked out safely: last time's is kept.)
-    if (s.popularAll) { const c = res.crowded = crowded(s.domains, s.popularAll, never, o); meta.hints = { v: sha(c.join('\n')).slice(0, 16), crowded: c }; }
+    if (s.popularAll) {
+      const c = res.crowded = crowded(s.domains, s.popularAll, never, o), b = res.baits = s.baits || [];
+      meta.hints = { v: sha(c.join('\n') + (b.length ? '|' + b.join('\n') : '')).slice(0, 16), crowded: c };
+      if (b.length) meta.hints.baits = b;
+    }
     else if (o.prevMeta.hints) meta.hints = o.prevMeta.hints;
   } catch (e) {
     errors.push('Malware and phishing: ' + e.message);
@@ -656,4 +687,4 @@ if (require.main === module && process.argv.includes('--save-popular')) {
     process.exit(r.ok ? 0 : 1);
   }).catch(e => { console.error(e); process.exit(2); });
 }
-module.exports = { build, readSecurity, readReported, crowded, popupNames, namePattern, namePatterns, phonePart, DEFAULTS, NEVER_ENDINGS, SHARED, MUST_WORK };
+module.exports = { build, readSecurity, readReported, crowded, baitWords, baits, popupNames, namePattern, namePatterns, phonePart, DEFAULTS, NEVER_ENDINGS, SHARED, MUST_WORK };

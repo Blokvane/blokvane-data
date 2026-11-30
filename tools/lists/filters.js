@@ -337,6 +337,9 @@ function bvListCheckMeta(m) {
   // and uses them as a warning sign, never as a block)
   const h = m.hints;
   if (h && typeof h === 'object' && Array.isArray(h.crowded)) out.hints = { crowded: h.crowded.filter(x => typeof x === 'string' && x.length <= 80 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)).slice(0, 400) };
+  // (and the words that many freshly reported scam addresses carry: plain lower-case words only, a small sign for
+  // "Check a link or message", never a block)
+  if (out.hints && Array.isArray(h.baits)) { const b = h.baits.filter(x => typeof x === 'string' && /^[a-z]{4,24}$/.test(x)).slice(0, 200); if (b.length) out.hints.baits = b; }
   return out;
 }
 async function bvListGet(url, max) {
