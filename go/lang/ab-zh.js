@@ -500,5 +500,7 @@ BVAB.add('zh', {
   "Check in Chrome": "在 Chrome 中检查",
   "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "点按下方的“在 Chrome 中检查”。Chrome 会打开片刻进行检查，然后回到这里。",
   "Checking this browser...": "正在检查这个浏览器...",
-  "Checked. Go back to the Blokvane app.": "已检查。请回到 Blokvane 应用。"
+  "Checked. Go back to the Blokvane app.": "已检查。请回到 Blokvane 应用。",
+  "Run the test in Chrome": "在 Chrome 中运行测试",
+  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "这部手机的广告拦截是在 Chrome 中设置的，所以它在 Chrome 中拦截，测试也只有在那里才准确。在这里运行会显示 0%。"
 });

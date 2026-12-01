@@ -500,5 +500,7 @@ BVAB.add('bn', {
   "Check in Chrome": "Chrome-এ পরীক্ষা করুন",
   "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "নিচে \"Chrome-এ পরীক্ষা করুন\" ট্যাপ করুন। Chrome এক মুহূর্তের জন্য খুলে পরীক্ষা করে, তারপর ফিরে আসুন।",
   "Checking this browser...": "এই ব্রাউজার পরীক্ষা করা হচ্ছে...",
-  "Checked. Go back to the Blokvane app.": "পরীক্ষা হয়েছে। Blokvane অ্যাপে ফিরে যান।"
+  "Checked. Go back to the Blokvane app.": "পরীক্ষা হয়েছে। Blokvane অ্যাপে ফিরে যান।",
+  "Run the test in Chrome": "Chrome-এ পরীক্ষা চালান",
+  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "এই ফোনে বিজ্ঞাপন ব্লকিং Chrome-এ সেট করা হয়েছিল, তাই এটি Chrome-এই আটকায় এবং পরীক্ষা সেখানেই সত্যি বলে। এখানে চালালে 0% দেখাবে।"
 });

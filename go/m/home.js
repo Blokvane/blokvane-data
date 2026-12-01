@@ -102,7 +102,7 @@ GO.def('home', (pair) => {
     // (the computer stopped answering: start the connection over; or connect again with a new code from the computer)
     btn('Reconnect to ' + pc.name, { kind: 'ghost', full: true, icon: 'refresh' }, more, () => { toast('Reconnecting...'); GO.reconnect(); }).style.marginTop = '10px';
     btn('Connect again with a new code', { kind: 'ghost', full: true, icon: 'phone' }, more, () => againSheet()).style.marginTop = '10px';
-    btn('Join a game with a code', { kind: 'ghost', full: true, icon: 'game' }, more, async () => (await GO.need('party'))('code', [])).style.marginTop = '10px';
+    if (!/\bBlokvaneApp\//.test(navigator.userAgent)) btn('Join a game with a code', { kind: 'ghost', full: true, icon: 'game' }, more, async () => (await GO.need('party'))('code', [])).style.marginTop = '10px';
     btn('What each button does', { kind: 'ghost', full: true, icon: 'help' }, more, () => helpSheet()).style.marginTop = '10px';
     // (inside the Blokvane app for Android there is one More, the app's own)
     if (!/\bBlokvaneApp\//.test(navigator.userAgent)) btn('More: apps, look, tell a friend', { kind: 'ghost', full: true, icon: 'dots' }, more, () => GO.moreScreen({ back: home })).style.marginTop = '10px';

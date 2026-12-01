@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '51';
+  const VERSION = '53';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -819,6 +819,8 @@
     // (what this phone does by itself, with or without a computer: ad blocking, its account and licenses, a video for the TV)
     const ownCard = () => { thisPhone(v.body); appsCard(v.body, ['ads', 'games']); };
     const gameCard = () => {
+      // (inside the Blokvane app for Android joining a game is the Games tab's)
+      if (NATIVE) return;
       const c = el('div', 'card', v.body);
       el('h2', '', c, 'Joining a game or a poll?');
       el('p', '', c, 'Scan the QR code on the TV with your phone\'s camera. No app needed. Or find the TV on this Wi-Fi, or type the code under it:');
@@ -826,7 +828,7 @@
     };
     if (!list.length) {
       backCard(v.body);
-      hero(v.body, 'Blokvane on your phone', 'The remote for your computer and TV. Ad blocking and party games are here too.');
+      hero(v.body, NATIVE ? 'Your phone is the remote' : 'Blokvane on your phone', NATIVE ? 'For your computer and your TV: pause, volume, skip and more.' : 'The remote for your computer and TV. Ad blocking and party games are here too.');
       startCard(v.body);
       ownCard();
       gameCard();
@@ -1171,6 +1173,8 @@
   // signing in to host: Boo with his golden host ticket. Two steps: the email, then the code Blokvane emails to it (no
   // password to make up or forget). A phone that is signed in but whose email has no plan yet sees how to get one.
   async function signInScreen(o = {}) {
+    // (inside the Blokvane app for Android every sign-in is done in one place: the app's More)
+    if (NATIVE && window.BvNative && BvNative.postMessage) { try { BvNative.postMessage(JSON.stringify({ k: 'signin' })); if (GAMES) gamesHome(); return; } catch (e) {} }
     try { (await need('party'))('css'); } catch (e) {}
     const v = view('Blokvane Games', { tint: 'mint', night: true, app: true, back: o.back || null, step: true });
     const art = el('div', 'si-art', v.body);
@@ -1679,6 +1683,41 @@
       if (!GAMES || !/^[a-z]{2}$/.test(String(code)) || store.get('games:lang', '') === code) return;
       store.set('games:lang', code);
       await gamesLang(code); appDir();
+    },
+    // The app's own More signs in right there, with these: signStart(email) has the code emailed, signFinish(code)
+    // signs in with it, signState() says again where a sign-in stands (the app was left to read the email, say).
+    // What was started is kept for the 15 minutes its code works, so it is still there when the app comes back.
+    signStart: async email => {
+      if (typeof BVPASS === 'undefined') return;
+      const r = await BVPASS.start(String(email || ''));
+      if (r.error) { tellApp({ k: 'sign', step: 'error', at: 'email', text: gt(r.error) }); return; }
+      store.set('games:signing', { id: r.id, poll: r.poll, email: r.email, at: Date.now() });
+      tellApp({ k: 'sign', step: 'code', email: r.email });
+    },
+    signState: () => {
+      const st = store.get('games:signing', null), a = pass.get();
+      if (a) tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || '') });
+      else if (st && typeof st.id === 'string' && Date.now() - (+st.at || 0) < 15 * 60000) tellApp({ k: 'sign', step: 'code', email: String(st.email || '') });
+      else tellApp({ k: 'sign', step: 'none' });
+    },
+    signFinish: async code => {
+      const st = store.get('games:signing', null);
+      if (typeof BVPASS === 'undefined' || !st || typeof st.id !== 'string') { tellApp({ k: 'sign', step: 'error', at: 'email', text: gt('That didn\'t work. Try again in a minute.') }); return; }
+      const r = await BVPASS.finish(st.id, st.poll, String(code || ''), pass.device());
+      if (r.error) {
+        const over = /^(too_many_tries|expired_code|claimed|not_found)$/.test(r.code || '');
+        if (over) store.del('games:signing');
+        tellApp({ k: 'sign', step: 'error', at: over ? 'email' : 'code', text: gt(r.error) });
+        return;
+      }
+      store.del('games:signing');
+      const acct = { email: r.email || st.email, session: r.session, plan: '', at: Date.now() };
+      pass.set(acct);
+      const plan = await pass.check();
+      if (plan === null) { acct.plan = 'pro'; pass.set(acct); }
+      const a = pass.get() || acct;
+      tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || '') });
+      if (GAMES && !L.parse(location.hash)) gamesHome();
     },
     open: async (what, id) => {
       if (!GAMES) return false;

@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '24';
+  const V = '29';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -434,6 +434,8 @@
 
   // ---------------------------------------------------------------- signing in: an email, then the code sent to it
   function signIn(after) {
+    // (inside the Blokvane app for Android every sign-in is done in one place: the app's More)
+    if (NATIVE) { try { BvNative.postMessage(JSON.stringify({ k: 'signin' })); return; } catch (e) {} }
     sheet(T('Sign in'), (sh, close) => {
       const body = el('div', '', sh);
       function emailStep(keep) {
@@ -1087,6 +1089,12 @@
     // (only with a server that closes Meta's ad name the smart way: an older one would close it for good, Facebook too)
     if ((S.smart || []).includes('meta')) onOff(row(ls, 'game', T('Ads from Meta in games'), metaOn() ? T('On: blocked on this phone') : T('Off: they can still show'), metaSheet), metaOn());
     onOff(row(ls, 'lock', T('Strict blocking'), S.strict ? T('On: it blocks even what phones leave open') : T('Off. See what it does'), strictSheet), S.strict);
+    // (inside the Blokvane app for Android this page has no More of its own: what it had about this phone is here)
+    if (NATIVE) {
+      row(ls, 'refresh', T('Show the steps again'), '', () => sheet(T('Show the steps again'), sh => { setup(sh); }));
+      row(ls, 'off', T('Switch it off and remove it'), T('Two steps on the phone, then it is as it was before'), offSheet);
+      row(ls, 'info', T('Good to know'), T('What it can do, what it cannot, and a few warnings'), goodToKnow);
+    }
     limits(v);
     installCard(v);
   }
@@ -1600,6 +1608,8 @@
     });
   }
   function installCard(parent) {
+    // (inside the Blokvane app for Android this page is in an app already)
+    if (NATIVE) return null;
     if (!canOfferInstall() || own.get('hideAdd', 0) > Date.now()) return null;
     const c = el('div', 'card soft install', parent); c.style.marginTop = '18px';
     const r = el('div', 'verdict', c);
@@ -1619,6 +1629,17 @@
   // looked up for a minute. It says so. When the last pause ended is kept on this phone: see resumedNow.)
   let labMade = false, resumedAt = +own.get('resumed', 0) || 0;
   function test(v) {
+    // Inside the Blokvane app for Android the test cannot run here: ad blocking was set up in Chrome, and what this
+    // app itself looks up does not pass through Chrome. Run here, the test would say "nothing blocked" however well
+    // it works. So it is run in Chrome, one tap away.
+    if (NATIVE) {
+      labEl.hidden = true;
+      const c = el('div', 'card', v); c.style.marginTop = '8px';
+      el('h3', '', c, T('Run the test in Chrome'));
+      el('p', 'muted', c, T('Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.'));
+      btn(T('Run the test in Chrome'), { kind: 'go', icon: 'hex' }, c, () => { try { BvNative.postMessage(JSON.stringify({ k: 'chrome', url: APP_URL.split('#')[0] + '#test' })); } catch (e) {} }).style.marginTop = '12px';
+      return;
+    }
     // (the test brings its own big words: here only one line that says what it is)
     el('p', 'muted small', v, T('The same test as on blokvane.com, run from this phone. Run it once before you switch ad blocking on, and once after.')).style.margin = '2px 0 8px';
     const since = Date.now() - resumedAt;
@@ -2239,8 +2260,11 @@
     const a = acct(), L = a && S ? S.license : null, F = a && S ? S.free_day : null;
     // (the license facts: is this phone on one, how many there are, how many are in use and free, and whether
     // this person pays for a plan of their own. The app's More makes its lines and its next step from them.)
-    const n = x => Math.max(0, Math.min(9999, Math.round(+x || 0)));
-    const msg = JSON.stringify({ k: 'acct', email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
+    const n = x => Math.max(0, Math.min(99999999, Math.round(+x || 0)));
+    // (and whether ad blocking is on for this phone, with what it stopped today: the app's Home shows it)
+    let stopped = 0;
+    try { const d = a && S && S.stats ? (S.stats.days || []).find(x => x.d === S.stats.today) : null; stopped = d ? n((+d.blocked || 0) + (+d.country || 0)) : 0; } catch (e) {}
+    const msg = JSON.stringify({ k: 'acct', ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
     if (!NATIVE || msg === toldApp) return;
     toldApp = msg;
     try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}

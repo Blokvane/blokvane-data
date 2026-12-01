@@ -500,5 +500,7 @@ BVAB.add('es', {
   "Check in Chrome": "Comprobar en Chrome",
   "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "Toca \"Comprobar en Chrome\" abajo. Chrome se abre un momento y comprueba; luego vuelve.",
   "Checking this browser...": "Comprobando este navegador...",
-  "Checked. Go back to the Blokvane app.": "Comprobado. Vuelve a la app Blokvane."
+  "Checked. Go back to the Blokvane app.": "Comprobado. Vuelve a la app Blokvane.",
+  "Run the test in Chrome": "Hacer la prueba en Chrome",
+  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "El bloqueo de anuncios de este teléfono se configuró en Chrome, así que es en Chrome donde bloquea y donde la prueba dice la verdad. Hecha aquí, mostraría 0%."
 });
