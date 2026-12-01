@@ -21,7 +21,11 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '18';
+  const V = '19';
+  // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
+  // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
+  // look, the language and the help. What is only here stays: the account, and "Good to know".
+  const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -2145,6 +2149,11 @@
       }
       row(ls, 'off', T('Switch it off and remove it'), T('Two steps on the phone, then it is as it was before'), offSheet);
     }
+    if (NATIVE) {
+      ls = el('div', 'list', v);
+      row(ls, 'info', T('Good to know'), T('What it can do, what it cannot, and a few warnings'), goodToKnow);
+      return;
+    }
     // the other apps
     el('div', 'sec', v, T("Blokvane's other apps"));
     ls = el('div', 'list', v);
@@ -2180,6 +2189,12 @@
   const TABS = [['home', 'shield', 'Shield'], ['test', 'hex', 'Test'], ['stats', 'chart', 'Numbers'], ['countries', 'globe', 'Countries'], ['more', 'dots', 'More']];
   T('Shield'); T('Test'); T('Numbers'); T('Countries'); T('More');
   function go(t) { if (t === tab) { draw(); try { scrollTo(0, 0); } catch (e) {} return; } location.hash = t === 'home' ? '' : '#' + t; }
+  // what the Blokvane app for Android may ask this page: open one of its parts, use a language, use a look
+  if (NATIVE) window.bvApp = {
+    go: t => { if (TABS.some(x => x[0] === t)) go(t); },
+    lang: async code => { if (!LANGS.some(l => l[0] === code) || code === lang) return; own.set('lang', code); await setLang(code); labMade = false; labEl.textContent = ''; draw(); },
+    look: t => { if (window.BVTHEME && ['auto', 'light', 'dark'].includes(t)) { BVTHEME.set(t); draw(); } }
+  };
   function readHash() { const h = location.hash.replace(/^#/, '').split(/[.?&]/)[0]; tab = TABS.some(t => t[0] === h) ? h : 'home'; }
   // The four parts of the page are made once and stay: the top, the page itself, the test's own part (so its frame
   // is loaded one time only, and a test that is running keeps running while you look at another page), and the menu.
@@ -2208,6 +2223,7 @@
     navEl.setAttribute('aria-label', T('Menu'));
     const nd = el('div', '', navEl);
     for (const [id, ic, name] of TABS) {
+      if (NATIVE && id === 'more') continue;   // (the app has the one More; the account is opened from there)
       const b = el('button', '', nd); b.type = 'button';
       b.appendChild(icon(ic)); el('span', '', b, T(name));
       if (id === tab) b.setAttribute('aria-current', 'page');

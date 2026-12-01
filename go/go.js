@@ -11,7 +11,10 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '48';
+  const VERSION = '50';
+  // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
+  // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
+  const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
   const $ = id => document.getElementById(id);
   const app = $('app');
 
@@ -559,7 +562,7 @@
   const myApp = () => (window.BVAPPS ? BVAPPS.me : 'remote');
   const haveApp = k => !!(window.BVAPPS && BVAPPS.has(k));
   // may this page offer its own app? On a phone, in the browser, and the app is not on this phone yet
-  const canGet = () => plat() !== 'desktop' && !standalone() && !haveApp(myApp());
+  const canGet = () => !NATIVE && plat() !== 'desktop' && !standalone() && !haveApp(myApp());
   const MY = () => (GAMES ? ['games-192.png', 'BV Games'] : ['icon-192.png', 'BV Remote']);
   function appHead(parent, text) {
     const r = el('div', 'get-head', parent);
@@ -861,7 +864,8 @@
   }
   // the "More" button at the top of an app's first page
   function moreBtn(top, fn) {
-    const b = el('button', 'morebtn', top); b.type = 'button';
+    // (inside the Blokvane app for Android there is one More, the app's own: this button is made but not shown)
+    const b = el('button', 'morebtn', NATIVE ? null : top); b.type = 'button';
     b.appendChild(icon('dots'));
     el('span', '', b, GAMES ? gt('More') : 'More');
     b.onclick = () => { buzz('tap'); fn(); };
@@ -913,6 +917,8 @@
       row(ls, 'globe', 'violet', gt('Language'), (window.BVI18N && (BVI18N.LANGS.find(l => l[0] === gl) || [])[1]) || 'English', () => langSheet());
     }
     // Blokvane's other apps
+    // (inside the Blokvane app for Android the app's own More has the rest: help, privacy, writing to Blokvane)
+    if (NATIVE) return;
     const apps = appsCard(v.body, GAMES ? ['ads', 'remote'] : ['ads', 'games'], GAMES ? { words: gt } : {});
     row(apps.querySelector('.list'), 'laptop', 'coral', w('Blokvane for your computer'), w('The ad blocker for Chrome and Edge. It takes the ads out of YouTube too.'), null, SITE + 'download').classList.add('pc-row');
     // this app
@@ -995,6 +1001,7 @@
     remote: ['icon-192.png', 'BV Remote', 'Your phone as the remote for your computer and TV', 'index.html']
   };
   function appsCard(parent, which, o = {}) {
+    if (NATIVE) { const none = document.createElement('div'); el('div', 'list', none); return none; }   // (never shown: nothing is added to the page)
     const w = t => (o.words ? o.words(t) : t);
     const c = el('div', 'card apps', parent);
     el('h2', '', c, w(o.title || 'More from Blokvane'));
@@ -1467,18 +1474,20 @@
       location.hash = '#game.' + bk.s + '.' + bk.tv + (typeof bk.lg === 'string' && /^[a-z]{2}$/.test(bk.lg) ? '.' + bk.lg : '');
       return;
     }
+    // (in the Blokvane app for Android this home is the app's own games store: the app is told to show it)
+    appHome();
     // (the games' own look, the same as in a game)
     try { (await need('party'))('css'); } catch (e) {}
     const v = view('Blokvane Games', { tint: 'mint', night: true, app: true, get: false });
     // (the language, at the top: one tap to change it)
-    const lb = el('button', 'sw-langbtn', v.top);
+    const lb = el('button', 'sw-langbtn', NATIVE ? null : v.top);
     lb.type = 'button';
     lb.setAttribute('aria-label', gt('Language'));
     lb.innerHTML = SW_ICONS.globe;
     el('span', '', lb, (window.BVI18N && (BVI18N.LANGS.find(l => l[0] === gl) || [])[1]) || 'English');
     lb.onclick = () => langSheet();
     // (and everything else, the look too: More)
-    const mb = el('button', 'sw-lookbtn sw-morebtn', v.top); mb.type = 'button'; mb.setAttribute('aria-label', gt('More'));
+    const mb = el('button', 'sw-lookbtn sw-morebtn', NATIVE ? null : v.top); mb.type = 'button'; mb.setAttribute('aria-label', gt('More'));
     mb.appendChild(icon('dots'));
     mb.onclick = () => { buzz('tap'); moreScreen({ back: gamesHome }); };
     backCard(v.body);
@@ -1523,14 +1532,14 @@
     }
     // (Blokvane's other two apps)
     appsCard(v.body, ['ads', 'remote'], { words: gt });
-    if (canGet() && !store.get('gamesAdded', 0)) {
+    if (!NATIVE && canGet() && !store.get('gamesAdded', 0)) {
       const ic = el('div', 'card install', v.body);
       const r = el('div', 'install-row', ic);
       const im = el('img', 'install-ic', r); im.src = 'games-192.png'; im.alt = '';
       const t = el('div', '', r); el('b', '', t, gt('Make it an app')); el('p', 'muted small', t, gt('Blokvane Games on your home screen: one tap for every game night.'));
       btn(gt('Add to home screen'), { kind: 'ghost', icon: 'addbox', full: true }, ic, () => getSheet()).style.marginTop = '12px';
     }
-    btn(gt('More: look, language, tell a friend'), { kind: 'ghost', icon: 'dots', full: true }, v.body, () => moreScreen({ back: gamesHome })).style.marginTop = '14px';
+    if (!NATIVE) btn(gt('More: look, language, tell a friend'), { kind: 'ghost', icon: 'dots', full: true }, v.body, () => moreScreen({ back: gamesHome })).style.marginTop = '14px';
     if (!standalone() && store.get('games:how', '')) {
       const ch = el('p', 'muted small center', v.body);
       ch.append(store.get('games:how', '') === 'app' ? gt('When you scan a game\'s code: the app.') : gt('When you scan a game\'s code: the browser.'));
@@ -1542,6 +1551,9 @@
   // the camera, right in the app: it reads the game's QR code on the TV. Android's Chrome reads QR codes by itself
   // (BarcodeDetector); on iPhones (and other browsers) jsQR reads them (vendor/jsQR.min.js, loaded only then).
   async function scanScreen() {
+    // (the Blokvane app for Android scans with the phone's own camera, which can use every lens: the app asks for
+    // the scan and hands back what it read through bvApp.scanned)
+    if (NATIVE && window.BvNative && BvNative.postMessage) { try { BvNative.postMessage('scan'); return; } catch (e) {} }
     let stream = null, stopped = false;
     const stop = () => { stopped = true; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
     const v = view(gt('Scan the QR code'), { tint: 'mint', night: true, app: true, step: true, back: () => { stop(); gamesHome(); } });
@@ -1650,6 +1662,35 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { once: true });
   }
   // a game's QR code: the part after the # that this page goes to (from any page of Blokvane's: games or the app)
+  // What the Blokvane app for Android hands back after a scan. Says whether it was a Blokvane game's code.
+  // The Blokvane app for Android shows its own games store over this page's home, and asks this page for the rest:
+  // scanned(text) is what its camera read (says whether it was a Blokvane game's code), open(what, id) goes to a
+  // part of this page ('code', 'start' with a game's id, 'back' into the last game, 'signin', 'signout', 'duo': the
+  // game and this player together on this phone, 'home'), look(t) and lang(code) are the app's look and language.
+  const tellApp = o => { try { if (NATIVE && window.BvNative && BvNative.postMessage) BvNative.postMessage(JSON.stringify(o)); } catch (e) {} };
+  const appBack = () => { const b = store.get('party:back', null); return b && typeof b.s === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(b.s) && L.okId(b.tv) && Date.now() - (+b.at || 0) < 3 * 3600e3 ? b : null; };
+  const appHome = () => { const a = pass.get(), b = appBack(); tellApp({ k: 'home', email: a ? String(a.email).slice(0, 120) : '', plan: a ? String(a.plan || '') : '', back: b ? (typeof b.name === 'string' && b.name ? L.clean(b.name, 40) : '1') : '' }); };
+  if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
+    scanned: text => { const hh = gameHash(String(text || '')); if (!hh) return false; buzz('ok'); location.hash = hh; return true; },
+    look: t => { if (window.BVTHEME && /^(auto|light|dark)$/.test(t) && BVTHEME.get() !== t) BVTHEME.set(t); },
+    lang: async code => {
+      if (!GAMES || !/^[a-z]{2}$/.test(String(code)) || store.get('games:lang', '') === code) return;
+      store.set('games:lang', code);
+      await gamesLang(code); appDir();
+    },
+    open: async (what, id) => {
+      if (!GAMES) return false;
+      if (what === 'code') (await need('party'))('code', []);
+      else if (what === 'start') { if (typeof id === 'string' && /^[a-z]{2,12}$/.test(id)) store.set('party:last', id); (await need('party'))('start', [], { back: gamesHome }); }
+      else if (what === 'back') { const b = appBack(); if (!b) return false; location.hash = '#game.' + b.s + '.' + b.tv + (typeof b.lg === 'string' && /^[a-z]{2}$/.test(b.lg) ? '.' + b.lg : ''); }
+      else if (what === 'signin') signInScreen({ after: gamesHome, back: gamesHome });
+      else if (what === 'signout') { pass.clear(); gamesHome(); }
+      else if (what === 'duo') location.href = L.PLAY + 'duo.html#.' + (gl && gl !== 'en' ? gl : '');
+      else if (what === 'home') gamesHome();
+      else return false;
+      return true;
+    }
+  });
   function gameHash(text) {
     try { const u = new URL(String(text)); if (/^#game\.[A-Za-z0-9_-]{16,64}\.[A-Za-z0-9_-]{4,80}(\.[a-z]{2})?$/.test(u.hash)) return u.hash; } catch (e) {}
     return '';
