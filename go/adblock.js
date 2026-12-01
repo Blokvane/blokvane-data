@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '19';
+  const V = '20';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2199,7 +2199,10 @@
   // The four parts of the page are made once and stay: the top, the page itself, the test's own part (so its frame
   // is loaded one time only, and a test that is running keeps running while you look at another page), and the menu.
   root.textContent = '';
-  const topEl = el('header', 'top', root), viewEl = el('main', '', root), labEl = el('section', '', root), navEl = el('nav', 'tabs', root);
+  // (inside the Blokvane app for Android the app's own bar is at the bottom, so this page's parts are a switch at the
+  // top instead: one bar at the bottom of the screen, never two)
+  if (NATIVE) document.documentElement.classList.add('in-app');
+  const topEl = el('header', 'top', root), navTop = NATIVE ? el('nav', 'tabs', root) : null, viewEl = el('main', '', root), labEl = el('section', '', root), navEl = navTop || el('nav', 'tabs', root);
   labEl.hidden = true;
   let drawn = '';
   function draw() {

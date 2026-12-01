@@ -584,3 +584,16 @@ html.no-flexgap[dir="rtl"] .nx-top > * + * { margin-left: 0; margin-right: 10px;
   .pz-next.counting .nx-ring path { animation: nx-count var(--nx-ms, 22s) linear var(--nx-at, 0s) both !important; }
 }
 html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) .nx-t { font-weight: 700; }
+
+/* ---- inside the Blokvane app for Android: the parts of this page are a switch under its name, at the top. The part
+   you are on is the dark pill with its sign; the others are their names. (The app has the bar at the bottom.) ---- */
+html.in-app { --bar: 0px; }
+html.in-app .tabs { position: sticky; top: 8px; left: auto; right: auto; bottom: auto; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; padding: 0; margin: 0 0 16px; }
+html.in-app .tabs div { display: flex; grid-gap: 2px; gap: 2px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 3px 0 var(--ink); }
+html.in-app .tabs button { flex: 1 1 auto; flex-direction: row; height: 40px; grid-gap: 6px; gap: 6px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; color: var(--ink2); transition: background-color .18s, color .18s; }
+html.in-app.no-flexgap .tabs button > * + * { margin-top: 0; margin-inline-start: 6px; }
+html.in-app .tabs button svg { display: none; width: 17px; height: 17px; }
+html.in-app .tabs button[aria-current="page"] { background: var(--ink); color: var(--paper); }
+html.in-app .tabs button[aria-current="page"] svg { display: block; stroke: var(--accent); }
+@media (prefers-reduced-motion: reduce) { html.in-app .tabs button { transition: none; } }
