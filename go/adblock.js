@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '29';
+  const V = '30';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2322,7 +2322,8 @@
     await setLang(pickLang());
     // The check the Blokvane app for Android asks Chrome to do: this browser looks up one made-up name, and Blokvane
     // sees whether the question came in through the phone's own address. Nothing else happens on this page.
-    const pm = !NATIVE && /^#probe\.([0-9a-f]{24})\.(dnscheck\.[a-z0-9.-]{3,80})$/.exec(location.hash);
+    // (only a made-up name under Blokvane's own check address is ever looked up: a link cannot point this at any other site)
+    const pm = !NATIVE && /^#probe\.([0-9a-f]{24})\.(dnscheck\.(?:[a-z0-9-]{1,40}\.)?blokvane\.(?:com|test))$/.exec(location.hash);
     if (pm) {
       root.textContent = '';
       const box = el('div', 'card', root); box.style.marginTop = '22vh'; box.style.textAlign = 'center';
