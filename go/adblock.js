@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '30';
+  const V = '32';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2251,6 +2251,32 @@
     signIn: () => { if (!acct()) signIn(); else go('more'); },
     redraw: () => { drawn = ''; draw(); },
     goodToKnow: () => goodToKnow(),
+    // (buying a license from the app's More: the one-time link that opens blokvane.com with this person signed in.
+    // 'account' is the plan page, anything else the prices. The app is told the link, or '' when there is none.)
+    siteLink: async to => {
+      const where = to === 'account' ? 'account' : 'pricing';
+      let url = '';
+      if (acct()) { const r = await ask('/v1/auth/site', { to: where }); if (r.ok && typeof r.data.url === 'string' && r.data.url.indexOf(SITE + '/') === 0) url = r.data.url; }
+      if (url) wantLicense = Date.now() + 40 * 60000;
+      try { BvNative.postMessage(JSON.stringify({ k: 'site', url, to: where })); } catch (e) {}
+    },
+    // The app's More shows the devices itself: devices() sends it the list, removeDevice(id) takes one off its
+    // license and sends the list again. (What is sent: each device's name, kind, when it was last used, in words.)
+    devices: async () => {
+      const say = o => { try { BvNative.postMessage(JSON.stringify(Object.assign({ k: 'devices' }, o))); } catch (e) {} };
+      if (!acct()) { say({ ok: false, text: T('Sign in') }); return; }
+      const r = await ask('/v1/license/devices');
+      if (!r.ok) { say({ ok: false, text: why(r) }); return; }
+      const M = r.data, list = (M.devices || []).slice(0, 60);
+      say({ ok: true, used: Math.max(0, +M.in_use || 0), total: Math.max(0, +M.licenses || 0),
+        list: list.map(d => ({ id: d.id, name: String(d.name || '').slice(0, 60), phone: d.browser === 'phone', here: !!d.this, used: T('Used {when}', { when: ago(d.last_seen) }) })) });
+    },
+    removeDevice: async id => {
+      const x = await ask('/v1/license/devices/remove', { id: id });
+      if (!x.ok) { try { BvNative.postMessage(JSON.stringify({ k: 'devices', ok: false, text: why(x), keep: true })); } catch (e) {} return; }
+      await load(true); draw();
+      window.bvApp.devices();
+    },
     // (More in the app has the license lines too: a tap opens the same sheets as here)
     license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'buy') licenseSheet(L && L.has_own ? 'account' : ''); else if (which === 'put') go('home'); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
   };

@@ -1036,12 +1036,16 @@ html.bv-day:not(.pt-night):not([data-games]) .toast:not(.ok):not(.bad) { backgro
    thing to press is the bright pill, as in the app. (The party games keep their own look.) ---- */
 html.in-app:not([data-games]):not(.pt-night), html.in-app:not([data-games]):not(.pt-night) body { background: #080c18; }
 html.in-app.bv-day:not([data-games]):not(.pt-night), html.in-app.bv-day:not([data-games]):not(.pt-night) body { background: #eef1fa; }
+/* (the very ground of the app's Games and More tabs: the same four lights in the same places, blue, teal, violet
+   and a little coral, full and solid, so going from tab to tab the ground does not change) */
 html.in-app:not([data-games]):not(.pt-night) body::before { content: ""; position: fixed; z-index: 0; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none;
-  background: radial-gradient(62% 34% at 96% 4%, rgba(61, 123, 255, .50), rgba(61, 123, 255, 0)), radial-gradient(60% 30% at 0% 40%, rgba(122, 77, 255, .40), rgba(122, 77, 255, 0)),
-    radial-gradient(54% 26% at 100% 74%, rgba(25, 199, 176, .34), rgba(25, 199, 176, 0)), radial-gradient(46% 22% at 22% 100%, rgba(61, 123, 255, .26), rgba(61, 123, 255, 0)); }
+  background: radial-gradient(60vw 60vw at 90% 8%, rgba(255, 107, 87, .26), rgba(255, 107, 87, 0) 70%), radial-gradient(86vw 86vw at 0% 56%, rgba(47, 107, 255, .78), rgba(47, 107, 255, 0) 70%),
+    radial-gradient(70vw 70vw at 100% 92%, rgba(25, 199, 176, .62), rgba(25, 199, 176, 0) 70%), radial-gradient(60vw 60vw at 38% 104%, rgba(122, 77, 255, .56), rgba(122, 77, 255, 0) 70%),
+    radial-gradient(60% 30% at 0% 42%, rgba(47, 107, 255, .5), rgba(47, 107, 255, 0)), radial-gradient(50% 25% at 100% 75%, rgba(25, 199, 176, .4), rgba(25, 199, 176, 0)); }
 html.in-app.bv-day:not([data-games]):not(.pt-night) body::before {
-  background: radial-gradient(62% 34% at 96% 4%, rgba(61, 123, 255, .30), rgba(61, 123, 255, 0)), radial-gradient(60% 30% at 0% 40%, rgba(122, 77, 255, .22), rgba(122, 77, 255, 0)),
-    radial-gradient(54% 26% at 100% 74%, rgba(25, 199, 176, .24), rgba(25, 199, 176, 0)), radial-gradient(46% 22% at 22% 100%, rgba(61, 123, 255, .16), rgba(61, 123, 255, 0)); }
+  background: radial-gradient(60vw 60vw at 90% 8%, rgba(255, 107, 87, .12), rgba(255, 107, 87, 0) 70%), radial-gradient(86vw 86vw at 0% 56%, rgba(47, 107, 255, .42), rgba(47, 107, 255, 0) 70%),
+    radial-gradient(70vw 70vw at 100% 92%, rgba(25, 199, 176, .34), rgba(25, 199, 176, 0) 70%), radial-gradient(60vw 60vw at 38% 104%, rgba(122, 77, 255, .30), rgba(122, 77, 255, 0) 70%),
+    radial-gradient(60% 30% at 0% 42%, rgba(47, 107, 255, .27), rgba(47, 107, 255, 0)), radial-gradient(50% 25% at 100% 75%, rgba(25, 199, 176, .22), rgba(25, 199, 176, 0)); }
 html.in-app:not([data-games]):not(.pt-night) .app { position: relative; z-index: 1; }
 html.in-app:not([data-games]):not(.pt-night) { --panel: rgba(255, 255, 255, .08); --raise: rgba(255, 255, 255, .10); --raise2: rgba(255, 255, 255, .16); --line: rgba(255, 255, 255, .14); }
 html.in-app.bv-day:not([data-games]):not(.pt-night) { --panel: rgba(255, 255, 255, .68); --raise: rgba(11, 16, 32, .06); --raise2: rgba(11, 16, 32, .10); --line: rgba(11, 16, 32, .12); }
