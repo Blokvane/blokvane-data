@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '20';
+  const V = '21';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2193,7 +2193,27 @@
   if (NATIVE) window.bvApp = {
     go: t => { if (TABS.some(x => x[0] === t)) go(t); },
     lang: async code => { if (!LANGS.some(l => l[0] === code) || code === lang) return; own.set('lang', code); await setLang(code); labMade = false; labEl.textContent = ''; draw(); },
-    look: t => { if (window.BVTHEME && ['auto', 'light', 'dark'].includes(t)) { BVTHEME.set(t); draw(); } }
+    look: t => { if (window.BVTHEME && ['auto', 'light', 'dark'].includes(t)) { BVTHEME.set(t); draw(); } },
+    // (the app's own More has "Sign in" and "Sign out": they are done here, where the account lives)
+    signIn: () => { if (!acct()) signIn(); else go('more'); },
+    redraw: () => { drawn = ''; draw(); },
+    // (More in the app has the license lines too: a tap opens the same sheets as here)
+    license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'plan') licenseSheet(L && L.has_own ? 'account' : ''); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
+  };
+  // the app is told who is signed in, each time that changes (its More shows it)
+  let toldApp = null;
+  const tellApp = () => {
+    const a = acct(), L = a && S ? S.license : null, F = a && S ? S.free_day : null;
+    // (the two license lines, in this page's words: this phone, and the plan or getting one)
+    const lines = !L ? [] : [
+      L.on ? T('This phone is on a license') : F && F.on ? T('Free day: {left} left', { left: leftText(F.ends - now()) }) : T('This phone has no license'),
+      L.on ? (L.source === 'org' ? T('From {name}', { name: L.from }) : L.source === 'given' ? T('Given to you by {name}', { name: L.from }) : L.source === 'gift' ? T('A gift from Blokvane') : T('Your own license'))
+        : L.total > 0 ? T('{used} of {total} licenses in use', { used: num(L.in_use), total: num(L.total) }) : T('No license on this email yet'),
+      L.has_own ? T('Your plan on blokvane.com') : T('Get a license'), L.has_own ? T('Change it, cancel it, see your invoices') : T('Keeps ads blocked on this phone')];
+    const msg = JSON.stringify({ k: 'acct', email: a ? String(a.email).slice(0, 120) : '', on: !!(L && L.on), lines });
+    if (!NATIVE || msg === toldApp) return;
+    toldApp = msg;
+    try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}
   };
   function readHash() { const h = location.hash.replace(/^#/, '').split(/[.?&]/)[0]; tab = TABS.some(t => t[0] === h) ? h : 'home'; }
   // The four parts of the page are made once and stay: the top, the page itself, the test's own part (so its frame
@@ -2213,11 +2233,14 @@
     const act = document.activeElement;
     if (drawn === tab && act && /^(INPUT|TEXTAREA)$/.test(act.tagName) && viewEl.contains(act) && act.value) return;
     shown = sig();
+    tellApp();
     topEl.textContent = '';
     const im = el('img', '', topEl); im.src = 'ads-192.png'; im.alt = '';
     const br = el('div', 'brand', topEl); br.append('Blokvane '); el('span', '', br, 'Ad Blocker');
     const a = acct();
-    if (a) { const w = el('button', 'who', topEl, (a.email[0] || '?')); w.type = 'button'; w.setAttribute('aria-label', T('Account')); w.onclick = () => go('more'); }
+    // (inside the Blokvane app for Android the account is under the app's More: no round letter up here)
+    if (a && NATIVE) { /* nothing */ }
+    else if (a) { const w = el('button', 'who', topEl, (a.email[0] || '?')); w.type = 'button'; w.setAttribute('aria-label', T('Account')); w.onclick = () => go('more'); }
     else if (plat() !== 'desktop') { const w = el('button', 'who txt', topEl, T('Sign in')); w.type = 'button'; w.onclick = () => signIn(); }
     viewEl.textContent = '';
     labEl.hidden = tab !== 'test';

@@ -11,10 +11,12 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '50';
+  const VERSION = '51';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
+  // (inside the app the Remote gets the app's own soft lights behind it: go.css, html.in-app)
+  if (NATIVE) document.documentElement.classList.add('in-app');
   const $ = id => document.getElementById(id);
   const app = $('app');
 

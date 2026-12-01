@@ -1029,3 +1029,14 @@ html.bv-day:not(.pt-night):not([data-games]) .pad .p-mid svg { color: var(--text
 html.bv-day:not(.pt-night):not([data-games]) .tile.party .ic { background: rgba(19, 26, 38, .06); box-shadow: inset 0 0 0 1px rgba(19, 26, 38, .12); }
 html.bv-day:not(.pt-night):not([data-games]) .get-head img, html.bv-day:not(.pt-night):not([data-games]) .item.own-row .app-ic { box-shadow: 0 4px 12px rgba(30, 45, 80, .18); }
 html.bv-day:not(.pt-night):not([data-games]) .toast:not(.ok):not(.bad) { background: #131a26; color: #f3f5fa; }
+
+/* ---- inside the Blokvane app for Android: the Remote stands on the app's own ground, soft lights on night ink
+   (or on pale paper in the light look). The lights stay in the upper part, so the foot of the page is plain and
+   meets the app's bar without a seam. (The party games keep their own look.) ---- */
+html.in-app:not([data-games]):not(.pt-night) body { background-color: #0b0f17; background-repeat: no-repeat; background-size: 100% 900px;
+  background-image: radial-gradient(70% 34% at 100% 0%, rgba(61, 123, 255, .42), rgba(61, 123, 255, 0)), radial-gradient(64% 30% at 0% 16%, rgba(25, 199, 176, .26), rgba(25, 199, 176, 0)), radial-gradient(60% 28% at 88% 46%, rgba(122, 77, 255, .22), rgba(122, 77, 255, 0)); }
+html.in-app.bv-day:not([data-games]):not(.pt-night) body { background-color: #f4f6fb;
+  background-image: radial-gradient(70% 34% at 100% 0%, rgba(61, 123, 255, .26), rgba(61, 123, 255, 0)), radial-gradient(64% 30% at 0% 16%, rgba(25, 199, 176, .20), rgba(25, 199, 176, 0)), radial-gradient(60% 28% at 88% 46%, rgba(122, 77, 255, .14), rgba(122, 77, 255, 0)); }
+html.in-app:not([data-games]):not(.pt-night) { background: #0b0f17; }
+html.in-app.bv-day:not([data-games]):not(.pt-night) { background: #f4f6fb; }
+html.in-app *, html.in-app *::before, html.in-app *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
