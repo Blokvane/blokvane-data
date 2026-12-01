@@ -496,5 +496,9 @@ BVAB.add('bn', {
   "Wait about 10 seconds": "প্রায় ১০ সেকেন্ড অপেক্ষা করুন",
   "Open it again": "আবার খুলুন",
   "On Android: open your recent apps, then swipe the app away.": "Android-এ: সাম্প্রতিক অ্যাপগুলো খুলুন, তারপর অ্যাপটি সোয়াইপ করে সরিয়ে দিন।",
-  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "iPhone-এ: স্ক্রিনের নিচ থেকে উপরে সোয়াইপ করে আঙুল ধরে রাখুন, তারপর অ্যাপটি উপরে সোয়াইপ করে সরিয়ে দিন।"
+  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "iPhone-এ: স্ক্রিনের নিচ থেকে উপরে সোয়াইপ করে আঙুল ধরে রাখুন, তারপর অ্যাপটি উপরে সোয়াইপ করে সরিয়ে দিন।",
+  "Check in Chrome": "Chrome-এ পরীক্ষা করুন",
+  "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "নিচে \"Chrome-এ পরীক্ষা করুন\" ট্যাপ করুন। Chrome এক মুহূর্তের জন্য খুলে পরীক্ষা করে, তারপর ফিরে আসুন।",
+  "Checking this browser...": "এই ব্রাউজার পরীক্ষা করা হচ্ছে...",
+  "Checked. Go back to the Blokvane app.": "পরীক্ষা হয়েছে। Blokvane অ্যাপে ফিরে যান।"
 });

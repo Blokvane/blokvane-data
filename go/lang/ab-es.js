@@ -496,5 +496,9 @@ BVAB.add('es', {
   "Wait about 10 seconds": "Espera unos 10 segundos",
   "Open it again": "Ábrela de nuevo",
   "On Android: open your recent apps, then swipe the app away.": "En Android: abre tus apps recientes y desliza la app para quitarla.",
-  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "En iPhone: desliza hacia arriba desde el borde inferior y mantén el dedo, luego desliza la app hacia arriba para cerrarla."
+  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "En iPhone: desliza hacia arriba desde el borde inferior y mantén el dedo, luego desliza la app hacia arriba para cerrarla.",
+  "Check in Chrome": "Comprobar en Chrome",
+  "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "Toca \"Comprobar en Chrome\" abajo. Chrome se abre un momento y comprueba; luego vuelve.",
+  "Checking this browser...": "Comprobando este navegador...",
+  "Checked. Go back to the Blokvane app.": "Comprobado. Vuelve a la app Blokvane."
 });

@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '21';
+  const V = '24';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -326,8 +326,39 @@
   // Does this phone really ask Blokvane right now? 'unknown' until tested, then 'yes' or 'no'. Tested when the app
   // opens, when it comes back to the front, after the setup steps, and whenever the person asks ("Test this phone").
   let live = 'unknown', liveAt = 0, liveBusy = null, liveOther = false;
-  function verify(tries) {
+  // Inside the Blokvane app for Android this page cannot ask the test question itself: the app's lookups do not
+  // pass through Chrome's "Use secure DNS", where the phone's address was pasted. So the question is asked in
+  // Chrome: the app opens Chrome on this page's small check (#probe, at the bottom of this file) for a moment, and
+  // this page then asks Blokvane whether it came through. That is only done when a button asks for it (byHand);
+  // by itself the page goes by when Blokvane last heard from this phone.
+  function verify(tries, byHand) {
     if (liveBusy) return liveBusy;
+    if (NATIVE && !byHand) {
+      const heard = S && S.dns && S.dns.last_used > 0 && now() - S.dns.last_used < 1200;
+      if (heard) { live = 'yes'; liveAt = Date.now(); }
+      else if (live === 'unknown') { live = 'no'; liveAt = Date.now(); }
+      return Promise.resolve(live);
+    }
+    if (NATIVE) {
+      if (!acct() || !S || !S.check || !/^dnscheck\.[a-z0-9.-]+$/.test(S.check)) return Promise.resolve(live);
+      liveBusy = (async () => {
+        const nonce = hex(12);
+        let got = 'no';
+        liveOther = false;
+        try { BvNative.postMessage(JSON.stringify({ k: 'chrome', url: APP_URL.split('#')[0] + '#probe.' + nonce + '.' + S.check })); } catch (e) {}
+        for (let i = 0; i < 14 && got === 'no' && !liveOther; i++) {
+          await new Promise(r => setTimeout(r, 2000));
+          const r = await ask('/v1/phone/probe', { nonce });
+          const p = r.ok ? r.data : null;
+          if (p && p.seen && p.mine && p.this) got = 'yes';
+          else if (p && p.seen && p.mine && p.device && await adopt(p.device, true)) got = 'yes';
+          else if (p && p.seen && !p.mine) liveOther = true;
+        }
+        live = got; liveAt = Date.now(); liveBusy = null;
+        return got;
+      })();
+      return liveBusy;
+    }
     liveBusy = (async () => {
       let got = 'no';
       liveOther = false;
@@ -686,7 +717,7 @@
       [T('Copy the address above'), T("It is this phone's own. Don't share it.")],
       [T("Open Chrome's settings"), T('In the Chrome app, tap the three dots at the top, then Settings, then "Privacy and security".')],
       [T('Tap "Use secure DNS"'), T('Pick "Choose another provider". In the list pick "Custom", then paste the address.')],
-      [T('Come back here'), T('This page notices by itself. It takes a few seconds.')]
+      NATIVE ? [T('Come back here'), T('Tap "Check in Chrome" below. Chrome opens for a moment and checks, then come back.')] : [T('Come back here'), T('This page notices by itself. It takes a few seconds.')]
     ]);
   }
   // what it can and cannot do, said plainly
@@ -930,7 +961,8 @@
       // address when the app still has it; a new one otherwise).
       const before = d.last_used > 0, here = urls();
       const check = async () => {
-        const got = await verify(2);
+        if (NATIVE) toast(T('Checking this browser...'));
+        const got = await verify(2, true);
         await load(true);
         draw();
         if (got === 'yes') toast(T('Ad blocking is on.'), 'ok');
@@ -948,12 +980,12 @@
           // installs the profile. Nothing new is made, so nothing else stops working)
           el('div', 'label', v, T('Set it up again'));
           setup(el('div', 'card', v));
-          btn(T('Test again'), { icon: 'refresh' }, st, check);
+          btn(NATIVE ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
           v.appendChild(st);
         } else {
           btn(T('Set it up again'), { kind: 'go', icon: 'shield' }, st, () => make());
           el('p', 'under', v, T('This makes a new address for this phone. The old one stops blocking, so the steps have to be done again.'));
-          btn(T('Test again'), { icon: 'refresh' }, st, check);
+          btn(NATIVE ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
           if (p === 'android' && !CHROME && /^https:\/\//.test(APP_URL)) btn(T('Open this page in Chrome'), { href: 'intent://' + APP_URL.slice(8) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(APP_URL) + ';end' }, st);
         }
         el('div', 'label', v, T('The usual reasons')).style.marginTop = '18px';
@@ -2197,20 +2229,18 @@
     // (the app's own More has "Sign in" and "Sign out": they are done here, where the account lives)
     signIn: () => { if (!acct()) signIn(); else go('more'); },
     redraw: () => { drawn = ''; draw(); },
+    goodToKnow: () => goodToKnow(),
     // (More in the app has the license lines too: a tap opens the same sheets as here)
-    license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'plan') licenseSheet(L && L.has_own ? 'account' : ''); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
+    license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'buy') licenseSheet(L && L.has_own ? 'account' : ''); else if (which === 'put') go('home'); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
   };
   // the app is told who is signed in, each time that changes (its More shows it)
   let toldApp = null;
   const tellApp = () => {
     const a = acct(), L = a && S ? S.license : null, F = a && S ? S.free_day : null;
-    // (the two license lines, in this page's words: this phone, and the plan or getting one)
-    const lines = !L ? [] : [
-      L.on ? T('This phone is on a license') : F && F.on ? T('Free day: {left} left', { left: leftText(F.ends - now()) }) : T('This phone has no license'),
-      L.on ? (L.source === 'org' ? T('From {name}', { name: L.from }) : L.source === 'given' ? T('Given to you by {name}', { name: L.from }) : L.source === 'gift' ? T('A gift from Blokvane') : T('Your own license'))
-        : L.total > 0 ? T('{used} of {total} licenses in use', { used: num(L.in_use), total: num(L.total) }) : T('No license on this email yet'),
-      L.has_own ? T('Your plan on blokvane.com') : T('Get a license'), L.has_own ? T('Change it, cancel it, see your invoices') : T('Keeps ads blocked on this phone')];
-    const msg = JSON.stringify({ k: 'acct', email: a ? String(a.email).slice(0, 120) : '', on: !!(L && L.on), lines });
+    // (the license facts: is this phone on one, how many there are, how many are in use and free, and whether
+    // this person pays for a plan of their own. The app's More makes its lines and its next step from them.)
+    const n = x => Math.max(0, Math.min(9999, Math.round(+x || 0)));
+    const msg = JSON.stringify({ k: 'acct', email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
     if (!NATIVE || msg === toldApp) return;
     toldApp = msg;
     try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}
@@ -2266,6 +2296,17 @@
   // ---------------------------------------------------------------- start
   (async () => {
     await setLang(pickLang());
+    // The check the Blokvane app for Android asks Chrome to do: this browser looks up one made-up name, and Blokvane
+    // sees whether the question came in through the phone's own address. Nothing else happens on this page.
+    const pm = !NATIVE && /^#probe\.([0-9a-f]{24})\.(dnscheck\.[a-z0-9.-]{3,80})$/.exec(location.hash);
+    if (pm) {
+      root.textContent = '';
+      const box = el('div', 'card', root); box.style.marginTop = '22vh'; box.style.textAlign = 'center';
+      const h = el('h2', '', box, T('Checking this browser...'));
+      try { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3500); await fetch('https://' + pm[1] + '.' + pm[2] + '/', { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal }).catch(() => {}); clearTimeout(t); } catch (e) {}
+      h.textContent = T('Checked. Go back to the Blokvane app.');
+      return;
+    }
     readHash();
     draw();
     try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}

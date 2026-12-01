@@ -496,5 +496,9 @@ BVAB.add('zh', {
   "Wait about 10 seconds": "等大约 10 秒",
   "Open it again": "再次打开",
   "On Android: open your recent apps, then swipe the app away.": "在 Android 上：打开最近使用的应用，然后把这个应用划走。",
-  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "在 iPhone 上：从屏幕底部向上轻扫并停住，然后把这个应用向上划走。"
+  "On iPhone: swipe up from the bottom and hold, then swipe the app away.": "在 iPhone 上：从屏幕底部向上轻扫并停住，然后把这个应用向上划走。",
+  "Check in Chrome": "在 Chrome 中检查",
+  "Tap \"Check in Chrome\" below. Chrome opens for a moment and checks, then come back.": "点按下方的“在 Chrome 中检查”。Chrome 会打开片刻进行检查，然后回到这里。",
+  "Checking this browser...": "正在检查这个浏览器...",
+  "Checked. Go back to the Blokvane app.": "已检查。请回到 Blokvane 应用。"
 });
