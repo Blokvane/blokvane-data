@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '53';
+  const VERSION = '54';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -1683,6 +1683,16 @@
       if (!GAMES || !/^[a-z]{2}$/.test(String(code)) || store.get('games:lang', '') === code) return;
       store.set('games:lang', code);
       await gamesLang(code); appDir();
+    },
+    // The app's own TV screens page asks the paired computer through this page, which holds the connection:
+    // tv(op, arg, id) does one of the few asks that page needs and sends the answer back under the same id.
+    // (none: no computer is connected right now; paired: whether one was ever paired with this phone.)
+    tv: async (op, arg, id) => {
+      const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere'].includes(op)) out.error = 'no';
+      else if (!pc || !pc.ask) { out.none = true; try { out.paired = pairs().length > 0; } catch (e) { out.paired = false; } }
+      else { try { out.data = await pc.ask(op, arg && typeof arg === 'object' ? arg : {}); } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); } }
+      tellApp(out);
     },
     // The app's own More signs in right there, with these: signStart(email) has the code emailed, signFinish(code)
     // signs in with it, signState() says again where a sign-in stands (the app was left to read the email, say).
