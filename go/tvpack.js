@@ -20,8 +20,9 @@ var BVTVPACK = (function () {
   const startedAt = Date.now();
 
   // what is remembered between openings: whether a copy is kept, what it has, and what was changed here meanwhile
-  let meta = { on: false, at: 0, pc: '', bytes: 0, tags: {}, pending: {} };
-  try { const m = JSON.parse(localStorage.getItem(LS) || 'null'); if (m && typeof m === 'object') meta = Object.assign(meta, m, { tags: m.tags && typeof m.tags === 'object' ? m.tags : {}, pending: m.pending && typeof m.pending === 'object' ? m.pending : {} }); } catch (e) {}
+  // (added: TVs set up here while the computer was off, each with the spare link it was given, until the computer knows)
+  let meta = { on: false, at: 0, pc: '', bytes: 0, tags: {}, pending: {}, added: [] };
+  try { const m = JSON.parse(localStorage.getItem(LS) || 'null'); if (m && typeof m === 'object') meta = Object.assign(meta, m, { tags: m.tags && typeof m.tags === 'object' ? m.tags : {}, pending: m.pending && typeof m.pending === 'object' ? m.pending : {}, added: Array.isArray(m.added) ? m.added.filter(x => x && x.screen && okId(x.screen.id) && typeof x.s === 'string') : [] }); } catch (e) {}
   const keep = () => { try { localStorage.setItem(LS, JSON.stringify(meta)); } catch (e) {} };
 
   let manifest = null, job = null, hosting = false, sentCfg = '', hostP = null;
@@ -65,6 +66,7 @@ var BVTVPACK = (function () {
       meta.bytes = Object.values(m.files).reduce((n, x) => n + (Array.isArray(x) ? +x[1] || 0 : 0), 0);
       meta.tags = Object.fromEntries(Object.entries(m.files).map(([p, x]) => [p, Array.isArray(x) ? x[0] : x]));
       // (the computer has the last word on everything it was told: what is still waiting here stays on top)
+      meta.added = meta.added.filter(a => !m.screens.some(sc => sc && sc.id === a.screen.id));
       keep();
       await compose();
       return;
@@ -75,6 +77,12 @@ var BVTVPACK = (function () {
     meta.tags[path] = String(f.meta.tag || '').slice(0, 80);
     keep();
   }
+
+  // the screens and their links: the computer's, and the TVs set up here that the computer does not know yet
+  const screensNow = () => [...manifest.screens.filter(sc => sc && okId(sc.id)), ...meta.added.filter(a => !manifest.screens.some(sc => sc && sc.id === a.screen.id)).map(a => a.screen)];
+  const linkOf = id => { const a = meta.added.find(x => x.screen.id === id); return manifest.links[id] || (a ? { s: a.s, pass: a.pass || '', locked: '' } : null); };
+  // spare links nobody has yet (the computer made one for each free place on the plan)
+  const sparesLeft = () => (Array.isArray(manifest.spares) ? manifest.spares : []).filter(sp => sp && typeof sp.s === 'string' && sp.pass && !meta.added.some(a => a.s === sp.s) && !Object.values(manifest.links).some(l => l && l.s === sp.s));
 
   // ---------- a screen's file, made here the way the computer makes it ----------
   // (a screen as it should play now: what was changed on this phone and not told to the computer yet is on top)
@@ -89,8 +97,8 @@ var BVTVPACK = (function () {
     const cache = await box();
     const prev = (await readJson(cache, 'index.json')) || {};
     const ix = { player: { hash: manifest.player.hash, files: Object.fromEntries(Object.entries(manifest.player.files).map(([p, n]) => [p, [n]])) }, screens: {}, media: manifest.media };
-    for (const sc0 of manifest.screens) {
-      if (!sc0 || !okId(sc0.id) || !manifest.links[sc0.id]) continue;
+    for (const sc0 of screensNow()) {
+      if (!linkOf(sc0.id)) continue;
       const sc = effective(sc0);
       const parts = [];
       for (const sh of showsOf(sc)) { const w = await readJson(cache, 'w/' + sh.id + '.json'); if (w && w.store && w.store.bvSignage) parts.push([sh, w]); }
@@ -130,11 +138,11 @@ var BVTVPACK = (function () {
       document.head.appendChild(s);
     }));
   }
-  const canHost = () => !!(meta.on && manifest && manifest.owner && Object.keys(manifest.links).length && window.RTCPeerConnection);
+  const canHost = () => !!(meta.on && manifest && manifest.owner && screensNow().some(sc => linkOf(sc.id)) && window.RTCPeerConnection);
   async function hostOn() {
     if (!canHost() || !(await loadHost())) return;
     const links = [];
-    for (const sc of manifest.screens) { const l = sc && manifest.links[sc.id]; if (l && typeof l.s === 'string') links.push({ id: sc.id, s: l.s, code: String(sc.code || ''), pass: l.pass || '', locked: l.locked || '' }); }
+    for (const sc of screensNow()) { const l = linkOf(sc.id); if (l && typeof l.s === 'string') links.push({ id: sc.id, s: l.s, code: String(sc.code || ''), pass: l.pass || '', locked: l.locked || '' }); }
     const cfg = JSON.stringify(links);
     if (hosting && cfg === sentCfg) return;
     hosting = true; sentCfg = cfg;
@@ -149,9 +157,18 @@ var BVTVPACK = (function () {
   // ---------- with the computer: getting the copy, and telling it what was changed here ----------
   let replaying = false, wasHere = false;
   async function replay(pc) {
-    if (replaying || !Object.keys(meta.pending).length) return;
+    if (replaying || (!Object.keys(meta.pending).length && !meta.added.length)) return;
     replaying = true;
     try {
+      // the TVs set up here first: they become the computer's screens, with the link their TV already has
+      for (const a of meta.added.slice()) {
+        const sc = effective(a.screen);
+        try { await pc.ask('screenAdopt', { id: sc.id, s: a.s, name: sc.name, show: sc.show }, { timeout: 20000 }); }
+        catch (e) { if (!pc.here()) return; }
+        meta.added = meta.added.filter(x => x !== a);
+        delete meta.pending[sc.id];
+        keep();
+      }
       for (const [id, p] of Object.entries(meta.pending)) {
         try { await pc.ask('screenPlay', p.schedule ? { id, schedule: true } : { id, show: p.show }, { timeout: 15000 }); }
         catch (e) { if (!pc.here()) return; }      // (not there after all: kept for the next time. Refused: let go, the computer knows better)
@@ -181,7 +198,7 @@ var BVTVPACK = (function () {
     if (!meta.on) { hostOff(); return; }
     if (here) {
       hostOff();
-      if (!wasHere || Object.keys(meta.pending).length) { await replay(pc); }
+      if (!wasHere || Object.keys(meta.pending).length || meta.added.length) { const had = meta.added.length; await replay(pc); if (had && !meta.added.length) lastRefresh = 0; }
       // (a fresh copy when the computer comes back, and now and then while it stays)
       if (!wasHere || Date.now() - lastRefresh > 15 * 60000) { lastRefresh = Date.now(); refresh(pc); }
     } else if (Date.now() - startedAt > 15000) {
@@ -199,18 +216,18 @@ var BVTVPACK = (function () {
     arg = arg && typeof arg === 'object' ? arg : {};
     if (op === 'screens') {
       const t = Date.now();
-      return manifest.screens.filter(sc => sc && okId(sc.id)).slice(0, 60).map(sc0 => {
+      return screensNow().slice(0, 60).map(sc0 => {
         const sc = effective(sc0), sh = sc.mode === 'schedule' ? null : manifest.shows.find(x => x.id === sc.show);
         return { id: sc.id, code: String(sc.code || ''), name: String(sc.name || sc.code || '').slice(0, 40), mode: sc.mode === 'schedule' ? 'schedule' : 'show', pick: String(sc.show || ''),
-          on: t - (seenAt[sc.id] || 0) < 120000 ? 1 : 0, show: sh ? sh.name : '', slide: 0, slides: sh ? sh.slides : 0, linked: !!manifest.links[sc.id] };
+          on: t - (seenAt[sc.id] || 0) < 120000 ? 1 : 0, show: sh ? sh.name : '', slide: 0, slides: sh ? sh.slides : 0, linked: !!linkOf(sc.id) };
       });
     }
     if (op === 'screenShows') return { shows: manifest.shows.map(s => ({ id: s.id, name: s.name, slides: s.slides })), schedule: manifest.shows.some(s => s.scheduled) };
     if (op === 'screenPreview') return { img: '' };
     if (op === 'screenPlay') {
-      const sc = manifest.screens.find(x => x && x.id === arg.id);
+      const sc = screensNow().find(x => x.id === arg.id);
       if (!sc) throw new Error('That screen is gone.');
-      if (!manifest.links[sc.id]) throw Object.assign(new Error('needs the computer'), { needsPc: true });
+      if (!linkOf(sc.id)) throw Object.assign(new Error('needs the computer'), { needsPc: true });
       const sh = arg.schedule ? null : manifest.shows.find(x => x.id === arg.show);
       if (!arg.schedule && !sh) throw new Error('That slideshow is gone.');
       if (arg.schedule && !manifest.shows.some(x => x.scheduled)) throw new Error('No slideshow has a schedule yet.');
@@ -220,17 +237,74 @@ var BVTVPACK = (function () {
       await hostOn();
       return { show: sh ? sh.name : '', mode: sh ? 'show' : 'schedule', sent: hosting ? true : null };
     }
+    if (op === 'screenAdd') return addStart(arg);
+    if (op === 'screenAddState') { const j = addJobs.get(String(arg.job || '')); return j ? { state: j.state, id: j.id, error: j.error } : { state: 'failed', id: '', error: 'This phone lost track of that. Try again.' }; }
     throw Object.assign(new Error('needs the computer'), { needsPc: true });
+  }
+
+  // ---------- a TV set up from here, with the 6 letters it shows (the same steps as on the computer) ----------
+  const addJobs = new Map();
+  const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  function codeFrom(name, taken) {
+    let base = String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '');
+    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(base)) base = 'tv';
+    if (!taken.includes(base) && base !== 'tv' && base !== 'here') return base;
+    for (let i = 2; i < 1000; i++) if (!taken.includes(base + i)) return base + i;
+    return 'tv' + Date.now().toString(36).slice(-4);
+  }
+  async function addStart(arg) {
+    const L = window.BVLIVE, C = window.BVWT_CORE;
+    if (!L || !C || !manifest.owner) throw Object.assign(new Error('needs the computer'), { needsPc: true });
+    const code = String(arg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) throw new Error('The TV shows 6 letters. Type all 6.');
+    if ([...addJobs.values()].some(j => j.state === 'looking' || j.state === 'sending')) throw new Error('Still setting up the last TV. Wait a moment, then try again.');
+    let id = String(arg.id || '');
+    if (id) {
+      if (!screensNow().some(x => x.id === id)) throw new Error('That screen is gone.');
+      if (!linkOf(id)) throw Object.assign(new Error('needs the computer'), { needsPc: true });
+    } else {
+      const name = String(arg.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!name) throw new Error('Give the new screen a name, like Lobby TV.');
+      const sp = sparesLeft()[0];
+      // (no spare link: the plan has no free place, or the computer could not get a pass for one)
+      if (!sp) throw Object.assign(new Error(manifest.free === 0 ? 'no free place' : 'needs the computer'), manifest.free === 0 ? { full: true } : { needsPc: true });
+      const first = manifest.shows[0];
+      const sc = { id: uid(), code: codeFrom(name, screensNow().map(x => x.code)), name, mode: 'show', show: first ? first.id : '', fallback: '', rotate: 0, sound: false, cursor: false, identify: 0, reload: 0, sync: 0, added: Date.now() };
+      meta.added.push({ screen: sc, s: sp.s, pass: sp.pass, at: Date.now() });
+      keep();
+      id = sc.id;
+    }
+    const job = C.hex(C.rand(6));
+    const J = { state: 'looking', id, error: '' };
+    addJobs.set(job, J);
+    (async () => {
+      let R = null;
+      try {
+        const hash = '#s1.' + linkOf(id).s + '.' + (await C.newMember(manifest.owner)).id;
+        let ok = false;
+        R = await L.room({ secret: await L.codeSecret(code, 'tvpair'), label: 'bvtvpair', me: await C.newMember(), name: 'Slideshows', role: 'host', open: true, owner: '', onMsg: m => { if (m && m.k === 'tv-ok') ok = true; } });
+        for (let n = 0; n < 20 && !ok; n++) { await R.send({ k: 'tv-link', hash }); await new Promise(r => setTimeout(r, 1500)); }
+        if (!ok) throw new Error('No TV answered. Check the 6 letters, and that the TV still shows them (they change every 10 minutes).');
+        J.state = 'sending';
+        await compose();
+        sentCfg = '';
+        await hostOn();
+        J.state = 'done';
+      } catch (e) { J.state = 'failed'; J.error = String(e && e.message || e).slice(0, 200); }
+      finally { if (R) { try { R.close(); } catch (e) {} } }
+    })();
+    return { job, id };
   }
 
   // ---------- the switch: keep a copy, or not ----------
   const state = () => ({ on: !!meta.on, saved: !!manifest, at: meta.at || 0, pc: meta.pc || '', bytes: meta.bytes || 0, busy: !!(job && (job.state === 'building' || job.state === 'sending')),
-    done: job ? job.done : 0, total: job ? job.total : 0, failed: !!(job && job.state === 'failed'), hosting, waiting: Object.keys(meta.pending).length });
+    done: job ? job.done : 0, total: job ? job.total : 0, failed: !!(job && job.state === 'failed'), hosting, waiting: Object.keys(meta.pending).length + meta.added.length,
+    spares: manifest ? sparesLeft().length : 0, full: !!(manifest && manifest.free === 0) });
   async function save(pc) { meta.on = true; keep(); lastRefresh = Date.now(); refresh(pc); return state(); }
   async function size(pc) { const r = await pc.ask('tvPack', { dry: true, have: meta.on ? meta.tags : {} }, { timeout: 30000 }); return { bytes: +r.all || 0, need: +r.bytes || 0 }; }
   async function drop() {
     hostOff();
-    meta = { on: false, at: 0, pc: '', bytes: 0, tags: {}, pending: {} };
+    meta = { on: false, at: 0, pc: '', bytes: 0, tags: {}, pending: {}, added: [] };
     manifest = null; job = null;
     keep();
     try { await caches.delete(STORE); } catch (e) {}
@@ -239,5 +313,5 @@ var BVTVPACK = (function () {
 
   // (something was changed on the computer from this phone: the copy is made fresh at the next look)
   const touch = () => { lastRefresh = 0; wasHere = false; };
-  return { fileIn, tick, touch, has, local, state, save, size, drop, ready };
+  return { hasJob: id => addJobs.has(String(id || '')), fileIn, tick, touch, has, local, state, save, size, drop, ready };
 })();

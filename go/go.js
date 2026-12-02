@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '57';
+  const VERSION = '58';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -1724,7 +1724,8 @@
           } else {
             out.pc = String(c.name || '').slice(0, 40);
             // (the computer is not answering and this phone keeps a copy: the phone answers by itself)
-            const alone = PACK && PACK.has() && !c.here() && Date.now() - tvSince > 6000;
+            // (or it asks about a TV this phone is setting up itself)
+            const alone = PACK && PACK.has() && ((!c.here() && Date.now() - tvSince > 6000) || (op === 'screenAddState' && PACK.hasJob(arg.job)));
             if (!alone) {
               try { out.data = await c.ask(op, arg, { timeout: 8000 }); out.src = 'pc'; if (PACK && (op === 'screenPlay' || op === 'screenAddState')) PACK.touch(); }
               catch (e) { if (c.here() || !(PACK && PACK.has())) { out.error = String((e && e.message) || e).slice(0, 200); out.off = !c.here(); } }
@@ -1733,7 +1734,7 @@
               const st = PACK.state();
               out.src = 'phone'; out.at = st.at; out.pc = st.pc || out.pc;
               try { out.data = await PACK.local(op, arg); }
-              catch (e) { if (e && e.needsPc) { out.needsPc = true; out.error = 'This needs your computer to be on.'; } else out.error = String((e && e.message) || e).slice(0, 200); }
+              catch (e) { if (e && e.needsPc) { out.needsPc = true; out.error = 'This needs your computer to be on.'; } else if (e && e.full) { out.full = true; out.error = 'Your plan has no free place for another TV screen.'; } else out.error = String((e && e.message) || e).slice(0, 200); }
             }
           }
         } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); }
