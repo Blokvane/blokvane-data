@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '32';
+  const V = '33';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2286,11 +2286,20 @@
     const a = acct(), L = a && S ? S.license : null, F = a && S ? S.free_day : null;
     // (the license facts: is this phone on one, how many there are, how many are in use and free, and whether
     // this person pays for a plan of their own. The app's More makes its lines and its next step from them.)
-    const n = x => Math.max(0, Math.min(99999999, Math.round(+x || 0)));
+    const n = x => Math.max(0, Math.min(9999999999, Math.round(+x || 0)));
     // (and whether ad blocking is on for this phone, with what it stopped today: the app's Home shows it)
     let stopped = 0;
     try { const d = a && S && S.stats ? (S.stats.days || []).find(x => x.d === S.stats.today) : null; stopped = d ? n((+d.blocked || 0) + (+d.country || 0)) : 0; } catch (e) {}
-    const msg = JSON.stringify({ k: 'acct', ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
+    // (and this phone's numbers for the app's own dashboard: the last 35 days as [day, lookups, stopped], and the totals)
+    let days = [], all = null;
+    try {
+      if (a && S && S.stats) {
+        days = (S.stats.days || []).slice(-35).map(x => [n(x.d), n(x.asked), n((+x.blocked || 0) + (+x.country || 0))]);
+        const t = S.stats.all || {};
+        all = { asked: n(t.asked), stopped: n((+t.blocked || 0) + (+t.country || 0)), since: n(t.since), today: n(S.stats.today) };
+      }
+    } catch (e) {}
+    const msg = JSON.stringify({ k: 'acct', days, all, ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
     if (!NATIVE || msg === toldApp) return;
     toldApp = msg;
     try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}
