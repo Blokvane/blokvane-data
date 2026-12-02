@@ -9,7 +9,7 @@
 <!-- What this page may load and talk to (a second lock, in case a mistake in the page ever let someone's text through
      as code): scripts only from Blokvane's own pages, never written into the page or made from text; connections only
      to Blokvane and to relays; nothing embedded from anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; connect-src 'self' data: blob: https://blokvane.com wss:; worker-src 'self' blob:; frame-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; connect-src 'self' data: blob: https://blokvane.com https://www.googleapis.com wss:; worker-src 'self' blob:; frame-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,7 +37,8 @@
 <script src="qrcode.js?v=11"></script>
 <script src="pass.js?v=5"></script>
 <script src="apps.js?v=2"></script>
-<script src="tvpack.js?v=2"></script>
-<script src="go.js?v=58"></script>
+<script src="tvpack.js?v=3"></script>
+<script src="tvdrive.js?v=1"></script>
+<script src="go.js?v=59"></script>
 </body>
 </html>

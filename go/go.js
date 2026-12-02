@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '58';
+  const VERSION = '59';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -1707,14 +1707,29 @@
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
       arg = arg && typeof arg === 'object' ? arg : {};
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop'].includes(op)) out.error = 'no';
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
         const c = tvComputer();
         try {
           // this phone's own copy of the TV screens (tvpack.js): what there is, how big, keep it, let it go
-          if (op === 'packState') out.data = PACK ? PACK.state() : { on: false, saved: false };
+          // newer slideshows from the person's own Google Drive (tvdrive.js): none of it needs the computer
+          const DRIVE = typeof BVTVDRIVE !== 'undefined' ? BVTVDRIVE : null;
+          if (op.startsWith('drive')) {
+            if (!DRIVE) out.error = 'This phone can\'t read a sync.';
+            else {
+              await DRIVE.ready;
+              try {
+                if (op === 'driveToken') { if (!DRIVE.setToken(arg.token, arg.exp)) throw new Error('That sign-in did not work.'); out.data = DRIVE.state(); }
+                else if (op === 'driveOpen') out.data = await DRIVE.open(arg.password);
+                else if (op === 'drivePull') out.data = await DRIVE.pull();
+                else if (op === 'driveForget') out.data = await DRIVE.forget();
+                else out.data = DRIVE.state();
+              } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.code = String((e && e.code) || 'error').slice(0, 20); }
+            }
+          }
+          else if (op === 'packState') out.data = PACK ? PACK.state() : { on: false, saved: false };
           else if (op === 'packDrop') out.data = PACK ? await PACK.drop() : { on: false, saved: false };
           else if (!c) { out.none = true; out.paired = false; }
           else if (op === 'packSize' || op === 'packSave') {

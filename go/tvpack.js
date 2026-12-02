@@ -48,6 +48,25 @@ var BVTVPACK = (function () {
     chain = chain.then(() => takeFile(f)).catch(() => {});
     return chain;
   }
+  // A whole copy's list is taken into use: every file it names has to be here (or the copy that was whole before
+  // stays in use), what it no longer names is let go, and the screens' files are made again. True when it was taken.
+  // (The computer sends one; so does this phone after reading newer slideshows from the person's own storage.)
+  async function adopt(m) {
+    if (!okManifest(m)) return false;
+    const cache = await box();
+    for (const p of Object.keys(m.files)) if (!okPath(p) || !(await cache.match(ROOT + p))) return false;
+    await cache.put(ROOT + 'pack.json', new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json' } }));
+    for (const req of await cache.keys()) { const p = req.url.slice(ROOT.length); if (/^(p|m|w)\//.test(p) && !m.files[p]) await cache.delete(req); }
+    manifest = m;
+    meta.at = +m.at || Date.now(); meta.pc = String(m.pc || '').slice(0, 40);
+    meta.bytes = Object.values(m.files).reduce((n, x) => n + (Array.isArray(x) ? +x[1] || 0 : 0), 0);
+    meta.tags = Object.fromEntries(Object.entries(m.files).map(([p, x]) => [p, Array.isArray(x) ? x[0] : x]));
+    // (the computer has the last word on everything it was told: what is still waiting here stays on top)
+    meta.added = meta.added.filter(a => !m.screens.some(sc => sc && sc.id === a.screen.id));
+    keep();
+    await compose();
+    return true;
+  }
   async function takeFile(f) {
     if (!f || !f.meta || !f.blob || !meta.on) return;
     const path = String(f.meta.path || '');
@@ -55,20 +74,7 @@ var BVTVPACK = (function () {
     if (path === 'pack.json') {
       let m = null;
       try { m = JSON.parse(await f.blob.text()); } catch (e) {}
-      if (!okManifest(m)) return;
-      // every file the list names has to be here: or the copy that was whole before stays in use
-      for (const p of Object.keys(m.files)) if (!okPath(p) || !(await cache.match(ROOT + p))) { if (job) { job.state = 'failed'; } return; }
-      await cache.put(ROOT + 'pack.json', new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json' } }));
-      // what the list no longer names is let go
-      for (const req of await cache.keys()) { const p = req.url.slice(ROOT.length); if (/^(p|m|w)\//.test(p) && !m.files[p]) await cache.delete(req); }
-      manifest = m;
-      meta.at = +m.at || Date.now(); meta.pc = String(m.pc || '').slice(0, 40);
-      meta.bytes = Object.values(m.files).reduce((n, x) => n + (Array.isArray(x) ? +x[1] || 0 : 0), 0);
-      meta.tags = Object.fromEntries(Object.entries(m.files).map(([p, x]) => [p, Array.isArray(x) ? x[0] : x]));
-      // (the computer has the last word on everything it was told: what is still waiting here stays on top)
-      meta.added = meta.added.filter(a => !m.screens.some(sc => sc && sc.id === a.screen.id));
-      keep();
-      await compose();
+      if (!(await adopt(m)) && job) job.state = 'failed';
       return;
     }
     if (!okPath(path)) return;
@@ -313,5 +319,5 @@ var BVTVPACK = (function () {
 
   // (something was changed on the computer from this phone: the copy is made fresh at the next look)
   const touch = () => { lastRefresh = 0; wasHere = false; };
-  return { hasJob: id => addJobs.has(String(id || '')), fileIn, tick, touch, has, local, state, save, size, drop, ready };
+  return { hasJob: id => addJobs.has(String(id || '')), adopt, list: () => (manifest ? JSON.parse(JSON.stringify(manifest)) : null), fileIn, tick, touch, has, local, state, save, size, drop, ready };
 })();
