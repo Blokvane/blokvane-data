@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '56';
+  const VERSION = '57';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -433,7 +433,13 @@
             if (p) { seenAt = Math.max(seenAt, p.at); if (p.info) info = p.info; if (p.name && p.name !== self.name) { self.name = p.name; savePair(Object.assign({}, pair, { name: p.name })); } }
             fireStatus();
           },
-          onPipe: P => { for (const fn of ons.get('pipe') || []) { try { fn(P); } catch (e) {} } }
+          onPipe: P => {
+            // (a file of this phone's copy of the TV screens goes to that copy, tvpack.js, and never to the files
+            // someone sent to this phone, whoever listens to the pipe)
+            let onFile = null;
+            try { Object.defineProperty(P, 'onFile', { configurable: true, get: () => f => { if (f && f.meta && f.meta.kind === 'tvpack') { if (typeof BVTVPACK !== 'undefined') BVTVPACK.fileIn(f); return; } if (onFile) onFile(f); }, set: fn => { onFile = fn; } }); } catch (e) {}
+            for (const fn of ons.get('pipe') || []) { try { fn(P); } catch (e) {} }
+          }
         });
         self.room = room;
         return room;
@@ -1677,6 +1683,15 @@
   const tellApp = o => { try { if (NATIVE && window.BvNative && BvNative.postMessage) BvNative.postMessage(JSON.stringify(o)); } catch (e) {} };
   const appBack = () => { const b = store.get('party:back', null); return b && typeof b.s === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(b.s) && L.okId(b.tv) && Date.now() - (+b.at || 0) < 3 * 3600e3 ? b : null; };
   const appHome = () => { const a = pass.get(), b = appBack(); tellApp({ k: 'home', email: a ? String(a.email).slice(0, 120) : '', plan: a ? String(a.plan || '') : '', back: b ? (typeof b.name === 'string' && b.name ? L.clean(b.name, 40) : '1') : '' }); };
+  // the computer the app's TV screens page talks to, and this phone's own copy of the TV screens (tvpack.js): looked
+  // after every few seconds while a copy is kept (fresh while the computer is there, standing in for it while it is not)
+  const tvSince = Date.now();
+  function tvComputer() {
+    let c = pc && pc.ask ? pc : null;
+    if (!c) { try { const list = pairs(), last = store.get('lastpc', ''); const p = list.find(x => x.cid === last) || list[0]; if (p) c = computer(p); } catch (e) {} }
+    return c;
+  }
+  if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
     scanned: text => { const hh = gameHash(String(text || '')); if (!hh) return false; buzz('ok'); location.hash = hh; return true; },
     look: t => { if (window.BVTHEME && /^(auto|light|dark)$/.test(t) && BVTHEME.get() !== t) BVTHEME.set(t); },
@@ -1690,18 +1705,38 @@
     // (none: this phone knows no computer yet. off: its computer is not answering right now. pc: the computer's name.)
     tv: async (op, arg, id) => {
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState'].includes(op)) out.error = 'no';
+      const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
+      arg = arg && typeof arg === 'object' ? arg : {};
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
-        let c = pc && pc.ask ? pc : null;
-        if (!c) { try { const list = pairs(), last = store.get('lastpc', ''); const p = list.find(x => x.cid === last) || list[0]; if (p) c = computer(p); } catch (e) {} }
-        if (!c) { out.none = true; out.paired = false; }
-        else {
-          out.pc = String(c.name || '').slice(0, 40);
-          // (off: the computer is not there right now, which is not a mistake: the app says so calmly and keeps trying)
-          try { out.data = await c.ask(op, arg && typeof arg === 'object' ? arg : {}, { timeout: 8000 }); } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.off = !c.here(); }
-        }
+        const c = tvComputer();
+        try {
+          // this phone's own copy of the TV screens (tvpack.js): what there is, how big, keep it, let it go
+          if (op === 'packState') out.data = PACK ? PACK.state() : { on: false, saved: false };
+          else if (op === 'packDrop') out.data = PACK ? await PACK.drop() : { on: false, saved: false };
+          else if (!c) { out.none = true; out.paired = false; }
+          else if (op === 'packSize' || op === 'packSave') {
+            if (!PACK || !window.caches) out.error = 'This phone can\'t keep a copy.';
+            else if (!c.here()) { await c.ready; await new Promise(r => setTimeout(r, 2500)); if (!c.here()) { out.off = true; out.error = 'off'; } }
+            if (!out.error) out.data = op === 'packSize' ? await PACK.size(c) : await PACK.save(c);
+          } else {
+            out.pc = String(c.name || '').slice(0, 40);
+            // (the computer is not answering and this phone keeps a copy: the phone answers by itself)
+            const alone = PACK && PACK.has() && !c.here() && Date.now() - tvSince > 6000;
+            if (!alone) {
+              try { out.data = await c.ask(op, arg, { timeout: 8000 }); out.src = 'pc'; if (PACK && (op === 'screenPlay' || op === 'screenAddState')) PACK.touch(); }
+              catch (e) { if (c.here() || !(PACK && PACK.has())) { out.error = String((e && e.message) || e).slice(0, 200); out.off = !c.here(); } }
+            }
+            if (out.data === undefined && !out.error) {
+              const st = PACK.state();
+              out.src = 'phone'; out.at = st.at; out.pc = st.pc || out.pc;
+              try { out.data = await PACK.local(op, arg); }
+              catch (e) { if (e && e.needsPc) { out.needsPc = true; out.error = 'This needs your computer to be on.'; } else out.error = String((e && e.message) || e).slice(0, 200); }
+            }
+          }
+        } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); }
       }
       tellApp(out);
     },
