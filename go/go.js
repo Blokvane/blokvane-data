@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '55';
+  const VERSION = '56';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -459,6 +459,7 @@
     function fireStatus() { for (const fn of statusFns) { try { fn(); } catch (e) {} } }
     setInterval(fireStatus, 5000);
     pc = self;
+    try { store.set('lastpc', pair.cid); } catch (e) {}
     return self;
   }
   // the dot and words at the top: connected, looking, reconnecting, or not answering.
@@ -1686,12 +1687,22 @@
     },
     // The app's own TV screens page asks the paired computer through this page, which holds the connection:
     // tv(op, arg, id) does one of the few asks that page needs and sends the answer back under the same id.
-    // (none: no computer is connected right now; paired: whether one was ever paired with this phone.)
+    // (none: this phone knows no computer yet. off: its computer is not answering right now. pc: the computer's name.)
     tv: async (op, arg, id) => {
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState'].includes(op)) out.error = 'no';
-      else if (!pc || !pc.ask) { out.none = true; try { out.paired = pairs().length > 0; } catch (e) { out.paired = false; } }
-      else { try { out.data = await pc.ask(op, arg && typeof arg === 'object' ? arg : {}); } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); } }
+      else {
+        // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
+        // several, so nobody has to open the Remote tab first)
+        let c = pc && pc.ask ? pc : null;
+        if (!c) { try { const list = pairs(), last = store.get('lastpc', ''); const p = list.find(x => x.cid === last) || list[0]; if (p) c = computer(p); } catch (e) {} }
+        if (!c) { out.none = true; out.paired = false; }
+        else {
+          out.pc = String(c.name || '').slice(0, 40);
+          // (off: the computer is not there right now, which is not a mistake: the app says so calmly and keeps trying)
+          try { out.data = await c.ask(op, arg && typeof arg === 'object' ? arg : {}, { timeout: 8000 }); } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.off = !c.here(); }
+        }
+      }
       tellApp(out);
     },
     // The app's own More signs in right there, with these: signStart(email) has the code emailed, signFinish(code)
