@@ -30,7 +30,8 @@
   if (q.get('error')) { say('Google Drive was not connected', 'Go back to Blokvane and try again.'); return; }
   if (!token || !/^[A-Za-z0-9._~+\/=-]{20,4096}$/.test(token) || !okState(state) || state !== want) { say('Nothing to do here', 'Open this from the Blokvane app: TV screens, then "Get newer slideshows from Google Drive".'); return; }
   var exp = Math.max(60, Math.min(3600, +q.get('expires_in') || 3600));
-  var link = 'intent://sync?state=' + state + '#Intent;scheme=blokvane;package=com.blokvane.app;S.token=' + encodeURIComponent(token) + ';S.exp=' + exp + ';end';
+  // (the permission is in the link's own address too: some browsers drop a link's extras)
+  var link = 'intent://sync?state=' + state + '&exp=' + exp + '&t=' + encodeURIComponent(token) + '#Intent;scheme=blokvane;package=com.blokvane.app;S.token=' + encodeURIComponent(token) + ';S.exp=' + exp + ';end';
   say('Google Drive is connected', 'Tap the button to go back to Blokvane.');
   $('go').href = link;
   $('go').hidden = false;

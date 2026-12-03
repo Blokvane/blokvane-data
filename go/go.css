@@ -256,7 +256,7 @@ html.no-flexgap .chips > * { margin: 0 8px 8px 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-@media (min-width: 700px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; } }
 
 /* ---------- as an app or in the browser (right after scanning), and adding the app icon ---------- */
 .how { display: grid; grid-gap: 12px; gap: 12px; margin: 6px 0 4px; }
@@ -1056,3 +1056,29 @@ html.in-app:not([data-games]):not(.pt-night) .btn.go { background: linear-gradie
 html.in-app.bv-day:not([data-games]):not(.pt-night) .btn.go { background: linear-gradient(180deg, #1a2238, #0b1020); color: #fff; box-shadow: 0 14px 30px -12px rgba(11, 16, 32, .35); }
 html.in-app:not([data-games]):not(.pt-night) .btn.ghost { background: var(--panel); }
 html.in-app *, html.in-app *::before, html.in-app *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* arranging the buttons of a computer's page: hold one and drag it, make it wide or normal, take it off */
+.tile.wide-auto { grid-column: 1 / -1; }
+.tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tiles.arranging .tile { touch-action: pan-y; animation: arr-wig 2.4s ease-in-out infinite; }
+.tiles.arranging .tile:nth-child(2n) { animation-delay: -1.2s; }
+.tiles.arranging .tile:active { transform: none; }
+.tile.drag { z-index: 5; animation: none !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); opacity: .96; }
+@keyframes arr-wig { 0%, 100% { rotate: -.35deg; } 50% { rotate: .35deg; } }
+@media (prefers-reduced-motion: reduce) { .tiles.arranging .tile { animation: none; } }
+.arr-x { position: absolute; top: -7px; inset-inline-start: -7px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 18px/1 system-ui, sans-serif; color: #e5392b; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); cursor: pointer; }
+.arr-w { position: absolute; top: 0; bottom: 0; inset-inline-end: -4px; z-index: 3; width: 30px; display: grid; place-items: center; cursor: ew-resize; touch-action: none; }
+.arr-w i { width: 5px; height: 34px; max-height: 44%; border-radius: 3px; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .4); }
+.tiles.arranging .tile { overflow: visible; }
+.tiles.arranging .tile::before { display: none; }
+.arr-tpl { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+.arr-chip.on { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 16%, var(--panel)); }
+.arr-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 0 0 14px; padding: 14px 16px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+.arr-bar[hidden], .arr-back[hidden] { display: none; }
+.arr-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 200px; }
+.arr-tx b { font: 700 17px/1.2 var(--round); }
+.arr-tx small { color: var(--dim); font-size: 13.5px; line-height: 1.35; }
+.arr-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.arr-back { margin: 14px 0 0; }
+.arr-back b { display: block; color: var(--dim); font-size: 13.5px; margin-bottom: 8px; }
+.arr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.arr-chip { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 99px; padding: 9px 14px; font: 600 14px system-ui, sans-serif; cursor: pointer; }

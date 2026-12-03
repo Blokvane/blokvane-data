@@ -167,7 +167,31 @@ var BVTVDRIVE = (function () {
     return state();
   }
 
+  // ---------- KeyVane: the vault as the sync holds it, for the app's own KeyVane page ----------
+  // Only what is still locked with the master password leaves this page: the vault's header and its locked items.
+  // The app opens them itself, with the master password typed there; this page never sees that password or an item.
+  async function kv() {
+    await ready;
+    try {
+      if (!keys) throw err('Type your sync password first.', 'password');
+      const { B, store } = await driveOf();
+      const head = await headOf(store);
+      if (String(head.id || '') !== keys.id) { keys = null; try { await idb('readwrite', s => s.delete('keys')); } catch (e) {} throw err('Type your sync password again.', 'password'); }
+      const sealed = await store.get('shared.bin');
+      const entries = sealed ? (await B.core.openDoc(keys, sealed, 'shared.bin')).entries || {} : {};
+      const val = k => (entries['l/' + k] && entries['l/' + k].v && typeof entries['l/' + k].v === 'object' ? entries['l/' + k].v : null);
+      const vault = val('kvVault'), items = val('kvItems') || {};
+      lastAt = Date.now();
+      try { localStorage.setItem('bvgo:tvdrive:at', String(lastAt)); } catch (e) {}
+      if (!vault) return { vault: null, items: {}, meta: null, at: lastAt };
+      const out = { vault, items, meta: val('kvMeta'), at: lastAt };
+      // (a vault too big to hand to the app in one piece is said plainly)
+      if (JSON.stringify(out).length > 1400000) throw err('This vault is too big for the phone for now.', 'big');
+      return out;
+    } catch (e) { throw fail(e); }
+  }
+
   const state = () => ({ signedIn: signedIn(), hasKey: !!keys, busy: !!(job && (job.state === 'reading' || job.state === 'files')), step: job ? job.state : '', done: job ? job.done : 0, total: job ? job.total : 0,
     same: !!(job && job.same), error: job && job.state === 'failed' ? job.error : '', code: job && job.state === 'failed' ? job.code : '', at: lastAt });
-  return { ready, setToken, open, pull, forget, state };
+  return { ready, setToken, open, pull, forget, state, kv };
 })();

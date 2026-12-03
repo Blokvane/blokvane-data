@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '64';
+  const VERSION = '67';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -1739,7 +1739,7 @@
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
       arg = arg && typeof arg === 'object' ? arg : {};
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget'].includes(op)) out.error = 'no';
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
@@ -1757,6 +1757,7 @@
                 else if (op === 'driveOpen') out.data = await DRIVE.open(arg.password);
                 else if (op === 'drivePull') out.data = await DRIVE.pull();
                 else if (op === 'driveForget') out.data = await DRIVE.forget();
+                else if (op === 'driveKv') out.data = await DRIVE.kv();
                 else out.data = DRIVE.state();
               } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.code = String((e && e.code) || 'error').slice(0, 20); }
             }

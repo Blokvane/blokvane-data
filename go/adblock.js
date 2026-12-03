@@ -2325,7 +2325,7 @@
     tellApp();
     topEl.textContent = '';
     // (inside the Blokvane app there is one app: its own icon, and this part's name)
-    const im = el('img', '', topEl); im.src = NATIVE ? 'icon-192.png' : 'ads-192.png'; im.alt = '';
+    const im = el('img', '', topEl); im.src = 'ads-192.png'; im.alt = '';
     const br = el('div', 'brand', topEl); br.append('Blokvane '); el('span', '', br, NATIVE ? T('Ad blocking') : 'Ad Blocker');
     const a = acct();
     // (inside the Blokvane app for Android the account is under the app's More: no round letter up here)
