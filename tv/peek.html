@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Blokvane Screens</title>
+<link rel="icon" href="icon.png">
+<!-- Inside the Blokvane app for Android: a small look at what a TV screen plays, shown on the app's TV screens page.
+     It plays the real slideshow from the copy this phone keeps (see peek.js). It talks to nobody. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<iframe id="player" title="Slideshow" allow="autoplay" hidden></iframe>
+<script src="peek.js?v=1"></script>
+</body>
+</html>
