@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '60';
+  const VERSION = '61';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -601,6 +601,8 @@
   }
   // a small card on the home page (until it's added, or "Not now" for three weeks)
   function installCard(parent) {
+    // (inside the Blokvane app for Android there is nothing to add: it is the app)
+    if (NATIVE) return null;
     if (standalone() || haveApp('remote') || store.get('appAdded', 0) || store.get('installHide', 0) > Date.now()) return null;
     const c = el('div', 'card install', parent);
     const r = el('div', 'install-row', c);
@@ -741,7 +743,8 @@
     h.querySelector('.boo').classList.add('wave');
     btn('Start', { kind: 'go', huge: true, full: true }, v.body, () => route());
     // (the app icon: added already, the steps now, or a card to add it)
-    if (how.added || standalone()) el('p', 'muted small center', v.body, standalone() ? 'You\'re in the Blokvane app.' : 'Blokvane is on your home screen too: open it from there next time.');
+    if (NATIVE) { /* the app itself: no icon to add */ }
+    else if (how.added || standalone()) el('p', 'muted small center', v.body, standalone() ? 'You\'re in the Blokvane app.' : 'Blokvane is on your home screen too: open it from there next time.');
     else if (how.steps) installSteps();
     else installCard(v.body);
     confetti();
@@ -996,6 +999,8 @@
     return it;
   }
   function thisPhone(parent) {
+    // (inside the Blokvane app for Android ad blocking and the account have their own tabs: made, but not shown)
+    if (NATIVE) parent = document.createElement('div');
     const c = el('div', 'card own', parent);
     el('h2', '', c, 'This phone');
     const ls = el('div', 'list own-list', c);
@@ -1831,7 +1836,7 @@
 
   // ---------- off we go ----------
   window.GO = { el, icon, boo, swBoo, lookRow, BOO_SVG, toast, buzz, flash, sheet, btn, field, input, seg, toggle, store, view, hero, foot, qr, confetti, def, need, script, webUrl, safeBlob, okImage,
-    computer, pairs, savePair, forgetPair, member, deviceName, plat, route, VERSION, installApp, installCard, installSteps, standalone, reconnect, backCard, ownRow, thisPhone, appsCard, moreScreen, getSheet, canGet, say: null, get pc() { return pc; },
+    native: NATIVE, computer, pairs, savePair, forgetPair, member, deviceName, plat, route, VERSION, installApp, installCard, installSteps, standalone, reconnect, backCard, ownRow, thisPhone, appsCard, moreScreen, getSheet, canGet, say: null, get pc() { return pc; },
     games: GAMES, pass, signInScreen, getCard, shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
   // (a small helper the browser needs to offer "Install" for this page; it never stores anything, see sw.js)
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}

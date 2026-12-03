@@ -67,7 +67,8 @@ GO.def('home', (pair) => {
     // (a party game this phone was in a little while ago: one tap goes back in)
     if (GO.backCard) GO.backCard(v.body);
     const perms = pc.perms();
-    const list = TILES.filter(t => !perms || perms.includes(t.perm));
+    // (inside the Blokvane app for Android the party games have their own tab)
+    const list = TILES.filter(t => (!perms || perms.includes(t.perm)) && !(GO.native && t.id === 'party'));
     const normal = list.filter(t => !WIDE.has(t.id));
     const lastWide = normal.length % 2 ? normal[normal.length - 1].id : '';
     const grid = el('div', 'tiles', v.body);
@@ -114,6 +115,7 @@ GO.def('home', (pair) => {
       const box = el('div', 'helps', sh);
       const perms = pc.perms();
       for (const t of TILES) {
+        if (GO.native && t.id === 'party') continue;
         const h = el('div', 'h', box);
         h.style.setProperty('--tint', `var(--${t.tint})`);
         const ic = el('span', 'ic', h); if (t.emoji) ic.textContent = t.emoji; else ic.appendChild(icon(t.icon));
