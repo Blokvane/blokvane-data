@@ -44,11 +44,32 @@
     const m = /^#?s1\.([A-Za-z0-9_-]{22,64})\.([0-9a-f]{16})$/.exec(String(h || '').trim());
     return m ? { s: m[1], owner: m[2], hash: '#s1.' + m[1] + '.' + m[2] } : null;
   }
+  // A phone that read a TV's QR code with its own camera lands here (#add.ABCDEF): this is not a TV. It is told what
+  // the letters are for, and an Android phone can hand them to the Blokvane app (and only to it).
+  const addM = /^#add\.([A-Z]{6})$/.exec(location.hash);
+  if (addM) {
+    const code = addM[1];
+    let noApp = false;
+    try { noApp = new URLSearchParams(location.search).has('noapp'); if (noApp) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    say('These letters set up a TV', 'In the Blokvane app on your phone, open TV screens, tap "Set up a TV" and type them. On your computer: Blokvane, Slideshows, TV screens, "Set up a TV with a code".', { still: true, small: noApp ? 'The Blokvane app isn\'t on this phone yet. Get Blokvane at blokvane.com.' : '' });
+    const box = document.createElement('div');
+    box.style.cssText = 'font:800 clamp(36px,12vw,96px)/1 ui-rounded,system-ui,sans-serif;letter-spacing:.16em;margin:18px 0 10px;color:#fff';
+    box.textContent = code.slice(0, 3) + ' ' + code.slice(3);
+    $('s').before(box);
+    if (/Android/.test(navigator.userAgent) && !noApp) {
+      const a = document.createElement('a');
+      a.textContent = 'Open the Blokvane app';
+      a.href = 'intent://tvadd?c=' + code + '#Intent;scheme=blokvane;package=com.blokvane.app;S.browser_fallback_url=' + encodeURIComponent(location.origin + location.pathname + '?noapp=1#add.' + code) + ';end';
+      a.style.cssText = 'display:inline-block;margin:8px 0 14px;padding:15px 26px;border-radius:999px;background:#ff6b5e;color:#fff;font:700 17px system-ui,sans-serif;text-decoration:none';
+      $('s').before(a);
+    }
+    return;
+  }
   let link = parse(location.hash);
   // (the plain address, without the link: the last screen opened in this browser plays again)
   if (!link) { try { link = parse(localStorage.getItem(LINK)); } catch (e) {} if (link) { try { history.replaceState(null, '', link.hash); } catch (e) {} } }
   if (!link) {
-    say('Set up this screen', 'In Blokvane on your computer, open Slideshows, then TV screens, click "Set up a TV with a code", and type the letters below. (Or open this screen\'s own link from TV screens.)', { still: true });
+    say('Set up this screen', 'Scan the code with the Blokvane app on your phone: TV screens, then "Set up a TV". Or type the 6 letters there. On your computer the same is in Blokvane under Slideshows, then TV screens.', { still: true });
     pairByCode();
     return;
   }
@@ -58,13 +79,22 @@
   function pairByCode() {
     if (typeof BVLIVE === 'undefined' || !(window.crypto && crypto.subtle)) return;
     const L = BVLIVE;
+    // the letters, and beside them the same letters as a QR code for a phone's camera (it holds nothing but them)
+    const row = document.createElement('div');
+    row.className = 'pair';
+    const qr = document.createElement('div');
+    qr.className = 'pair-qr';
     const box = document.createElement('div');
-    box.style.cssText = 'font:800 clamp(40px,12vw,120px)/1 ui-rounded,system-ui,sans-serif;letter-spacing:.16em;margin:18px 0 6px;color:#fff';
-    $('s').before(box);
+    box.className = 'pair-code';
+    row.append(qr, box);
+    $('s').before(row);
     let R = null;
     const fresh = async () => {
       const code = L.shortCode(6);
       box.textContent = code.slice(0, 3) + ' ' + code.slice(3);
+      qr.textContent = '';
+      try { if (typeof BVQR !== 'undefined') qr.appendChild(BVQR.svgOf(new URL('./', location.href).href + '#add.' + code, { border: 2 })); } catch (e) {}
+      qr.hidden = !qr.firstChild;
       if (R) R.close();
       R = await L.room({ secret: await L.codeSecret(code, 'tvpair'), label: 'bvtvpair', name: 'TV', role: 'tv', open: true, onMsg: m => {
         if (m.k !== 'tv-link' || !parse(m.hash)) return;
@@ -72,7 +102,7 @@
         try { localStorage.setItem(LINK, parse(m.hash).hash); } catch (e) {}
         setTimeout(() => { location.hash = parse(m.hash).hash; location.reload(); }, 800);
       } });
-      $('s').textContent = 'The letters change every 10 minutes.';
+      $('s').textContent = 'The code and the letters change every 10 minutes.';
     };
     fresh().catch(() => {});
     setInterval(() => fresh().catch(() => {}), 10 * 60000);

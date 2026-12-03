@@ -25,3 +25,10 @@ small { display: block; margin-top: 2.4vmin; color: var(--muted); font-size: cla
 .chip i { width: 1.2vmin; height: 1.2vmin; min-width: 8px; min-height: 8px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .2); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 .chip.off { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .mark i, .chip i { animation: none; } }
+/* setting up with a code: the QR code for a phone's camera, and the 6 letters beside it */
+.pair { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4vmin 6vmin; margin: 3vmin 0 2vmin; }
+.pair-qr { width: clamp(150px, 30vmin, 340px); aspect-ratio: 1; padding: 1.2vmin; border-radius: 2.4vmin; background: #fff; box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, .45); }
+.pair-qr svg { display: block; width: 100%; height: 100%; }
+.pair-qr[hidden] { display: none; }
+.pair-code { font: 800 clamp(40px, 11vw, 120px)/1 ui-rounded, system-ui, sans-serif; letter-spacing: .16em; color: #fff; white-space: nowrap; }
+.card:has(.pair) { width: min(1100px, 94vw); }
