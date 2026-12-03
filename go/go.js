@@ -11,12 +11,23 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '61';
+  const VERSION = '62';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
   // (inside the app the Remote gets the app's own soft lights behind it: go.css, html.in-app)
   if (NATIVE) document.documentElement.classList.add('in-app');
+  // Inside the app nothing is "a page" or "a browser": the few lines that say so are said the app's way, wherever
+  // they are written (this file and the parts in m/). Only Blokvane's own English lines are touched; a party game's
+  // words, in the player's language, are never.
+  if (NATIVE && !document.documentElement.hasAttribute('data-games')) {
+    const SAY = [[/keep this page open, or add it to your home screen/g, 'keep Blokvane open'], [/Keep this page open/g, 'Keep Blokvane open'], [/keep this page open/g, 'keep Blokvane open'],
+      [/while this page is open/g, 'while Blokvane is open'], [/only on this page/g, 'only on this screen'], [/the volume buttons don\'t work from a web page, so tap the big buttons/g, 'tap the big buttons'],
+      [/This page connects by itself/g, 'It connects by itself']];
+    const fix = n => { const t = n.nodeValue; if (!t || !/page/.test(t)) return; let u = t; for (const [re, to] of SAY) u = u.replace(re, to); if (u !== t) n.nodeValue = u; };
+    const walk = n => { if (n.nodeType === 3) return fix(n); if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.nodeName)) return; for (let c = n.firstChild; c; c = c.nextSibling) walk(c); };
+    try { new MutationObserver(list => { for (const m of list) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) walk(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  }
   const $ = id => document.getElementById(id);
   const app = $('app');
 
@@ -322,7 +333,8 @@
     } else if (o.night) { const ic = el('span', 'sw-appic', top); ic.innerHTML = SW_BOO('plain').replace('class="sw-boo"', ''); }
     else top.appendChild(boo('float'));
     const who = el('div', 'who', top);
-    el('h1', '', who, title);
+    // (inside the Blokvane app there is one app, with one name)
+    el('h1', '', who, NATIVE && title === 'Blokvane Games' ? 'Blokvane' : title);
     const sub = el('p', '', who);
     const dot = el('i', 'dot', sub);
     const st = el('span', '', sub, o.status || '');

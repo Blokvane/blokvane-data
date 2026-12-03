@@ -100,7 +100,8 @@
     } });
     const row = el('div', 'grid2', v.body);
     const sound = btn('Turn the sound on', { icon: 'volUp' }, row, () => { vid.muted = !vid.muted; sound.querySelector('span').textContent = vid.muted ? 'Turn the sound on' : 'Turn the sound off'; vid.play().catch(() => {}); });
-    btn('Alerts on this phone', { icon: 'bell' }, row, async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'You\'ll get an alert when it\'s loud (keep this page open).' : 'This phone buzzes when it\'s loud (keep this page open).', 'ok'); } catch (e) { toast('This phone buzzes when it\'s loud (keep this page open).'); } });
+    // (inside the Blokvane app the phone buzzes and shows the alert on this screen: there is nothing to allow)
+    if (!GO.native) btn('Alerts on this phone', { icon: 'bell' }, row, async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'You\'ll get an alert when it\'s loud (keep this page open).' : 'This phone buzzes when it\'s loud (keep this page open).', 'ok'); } catch (e) { toast('This phone buzzes when it\'s loud (keep this page open).'); } });
     lock = await wake();
     const connect = async () => {
       const cam = (camId && L.okId(camId) ? camId : '') || (R.list().find(p => p.role === 'camera') || {}).id;
