@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '59';
+  const VERSION = '60';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -624,6 +624,18 @@
     const ai = el('span', 'how-ic appic', app); const im = el('img', '', ai); im.src = 'icon-192.png'; im.alt = '';
     const at = el('span', 'how-t', app); el('b', '', at, 'Add it to my home screen'); el('small', '', at, 'Opens like an app, with its own icon, in one tap. Best for every day.');
     el('span', 'how-tag', app, 'Best');
+    // (an Android phone may have the Blokvane app: the code is handed to it, and only to it. A phone without the app
+    // comes back to this page, which then says so and offers the other two.)
+    let noApp = false;
+    try { const q = new URLSearchParams(location.search); if (q.get('noapp')) { noApp = true; history.replaceState(history.state, '', location.pathname + location.hash); } } catch (e) {}
+    if (noApp) toast('The Blokvane app isn\'t on this phone yet.', 'bad');
+    if (plat() === 'android' && !noApp && L.okId(parts[1]) && /^[A-Za-z0-9_-]{1,96}$/.test(String(s))) {
+      const na = el('a', 'how-o', ls); na.style.textDecoration = 'none'; na.style.color = 'inherit';
+      na.href = 'intent://pair?c=p1.' + s + '.' + parts[1] + '#Intent;scheme=blokvane;package=com.blokvane.app;S.browser_fallback_url=' + encodeURIComponent(location.origin + location.pathname + '?noapp=1#p1.' + s + '.' + parts[1]) + ';end';
+      const ni = el('span', 'how-ic', na); ni.appendChild(icon('phone'));
+      const nt = el('span', 'how-t', na); el('b', '', nt, 'Open it in the Blokvane app'); el('small', '', nt, 'For a phone that has the Blokvane app installed.');
+      na.onclick = () => { buzz('tap'); };
+    }
     const web = el('button', 'how-o', ls); web.type = 'button';
     const wi = el('span', 'how-ic', web); wi.appendChild(icon('globe'));
     const wt = el('span', 'how-t', web); el('b', '', wt, 'Use it in the browser'); el('small', '', wt, 'Works right away, nothing to add.');
@@ -650,7 +662,7 @@
     const known = L.okId(cid) && pairs().find(p => p.cid === cid);
     if (known) { history.replaceState(null, '', '#c1.' + known.s + '.' + known.cid); if (s) quietPair(s, known); return (await need('home'))(known); }
     // first: as an app icon, or in the browser (once per code; never inside the app itself)
-    if (s && L.okId(cid) && !standalone() && !ss.get('how:' + String(s).slice(0, 10))) return chooseHow(parts);
+    if (s && L.okId(cid) && !NATIVE && !standalone() && !ss.get('how:' + String(s).slice(0, 10))) return chooseHow(parts);
     const v = view('Connect your phone');
     if (!s || !L.okId(cid)) { hero(v.body, 'This code isn\'t complete', 'Scan the QR code on your computer again: in Blokvane, open Connect, then Your phone.', { sleepy: true }); return; }
     const h = hero(v.body, 'Connecting to your computer', 'Keep this page open for a moment.');
@@ -865,10 +877,12 @@
     el('h2', '', c, 'Start here');
     const ol = el('ol', 'steps-pic', c);
     for (const [ic, t, sub] of [['laptop', 'On your computer, open Blokvane', 'Click the Blokvane icon in Chrome or Edge, then Connect.'],
-      ['camera', 'Scan the code with this phone', 'Point the phone\'s camera at it. This page connects by itself.'],
+      NATIVE ? ['camera', 'Scan the code with this phone', 'Tap "Scan the code" below and point the phone at it.'] : ['camera', 'Scan the code with this phone', 'Point the phone\'s camera at it. This page connects by itself.'],
       ['check', 'Done', 'This phone is now the remote for your computer and TV.']]) {
       const li = el('li', '', ol); const b = el('span', 'ic', li); b.appendChild(icon(ic)); const d = el('div', '', li); el('b', '', d, t); el('small', '', d, sub);
     }
+    // (inside the Blokvane app the phone's camera is asked for right here: what it reads comes back through bvApp.scanned)
+    if (NATIVE && window.BvNative && BvNative.postMessage) btn('Scan the code', { kind: 'go', full: true, icon: 'camera' }, c, () => { try { BvNative.postMessage('scan'); } catch (e) {} }).style.marginTop = '12px';
     const a = el('a', 'btn ghost full', c); a.href = SITE + 'download'; a.target = '_blank'; a.rel = 'noopener'; a.style.marginTop = '12px'; a.style.textDecoration = 'none';
     a.appendChild(icon('laptop')); el('span', '', a, 'No Blokvane on your computer yet? Get it');
     return c;
@@ -1693,7 +1707,8 @@
   }
   if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
-    scanned: text => { const hh = gameHash(String(text || '')); if (!hh) return false; buzz('ok'); location.hash = hh; return true; },
+    // (on the Remote page the code may also be the one a computer shows to connect a phone)
+    scanned: text => { const hh = gameHash(String(text || '')) || (GAMES ? '' : pairHash(String(text || ''))); if (!hh) return false; buzz('ok'); location.hash = hh; return true; },
     look: t => { if (window.BVTHEME && /^(auto|light|dark)$/.test(t) && BVTHEME.get() !== t) BVTHEME.set(t); },
     lang: async code => {
       if (!GAMES || !/^[a-z]{2}$/.test(String(code)) || store.get('games:lang', '') === code) return;
@@ -1804,6 +1819,11 @@
       return true;
     }
   });
+  // the code a computer shows to connect a phone (#p1.<pairing secret>.<computer id>)
+  function pairHash(text) {
+    try { const u = new URL(String(text)); if (/^#p1\.[A-Za-z0-9_-]{1,96}\.[A-Za-z0-9_-]{1,96}$/.test(u.hash)) return u.hash; } catch (e) {}
+    return '';
+  }
   function gameHash(text) {
     try { const u = new URL(String(text)); if (/^#game\.[A-Za-z0-9_-]{16,64}\.[A-Za-z0-9_-]{4,80}(\.[a-z]{2})?$/.test(u.hash)) return u.hash; } catch (e) {}
     return '';
