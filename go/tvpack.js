@@ -74,7 +74,7 @@ var BVTVPACK = (function () {
     if (path === 'pack.json') {
       let m = null;
       try { m = JSON.parse(await f.blob.text()); } catch (e) {}
-      if (!(await adopt(m)) && job) job.state = 'failed';
+      if (!(await adopt(m)) && job) { job.state = 'failed'; job.why = job.why || 'Some of the files did not arrive on this phone.'; }
       return;
     }
     if (!okPath(path)) return;
@@ -190,12 +190,12 @@ var BVTVPACK = (function () {
       const r = await pc.ask('tvPack', { have: meta.tags }, { timeout: 30000 });
       for (let i = 0; i < 1200 && job === mine; i++) {
         const st = await pc.ask('tvPackState', { job: r.job }, { timeout: 15000 }).catch(() => null);
-        if (st) { mine.done = +st.done || 0; mine.total = +st.total || 0; if (st.state === 'done' || st.state === 'failed') { await chain; if (mine.state !== 'failed') mine.state = st.state; break; } mine.state = 'sending'; }
-        else if (!pc.here()) { mine.state = 'failed'; break; }
+        if (st) { mine.done = +st.done || 0; mine.total = +st.total || 0; if (st.state === 'done' || st.state === 'failed') { await chain; if (st.state === 'failed') mine.why = 'Your computer says: ' + String(st.error || 'it could not send the files').slice(0, 160); if (mine.state !== 'failed') mine.state = st.state; break; } mine.state = 'sending'; }
+        else if (!pc.here()) { mine.state = 'failed'; mine.why = 'Your computer stopped answering.'; break; }
         await new Promise(res => setTimeout(res, 1500));
       }
-      if (mine.state !== 'done') mine.state = 'failed';
-    } catch (e) { mine.state = 'failed'; }
+      if (mine.state !== 'done') { mine.state = 'failed'; mine.why = mine.why || 'It took too long.'; }
+    } catch (e) { mine.state = 'failed'; mine.why = 'Your computer did not start it: ' + String((e && e.message) || e).slice(0, 160); }
   }
   // called every few seconds (go.js): here: is the computer answering right now?
   let lastRefresh = 0;
@@ -304,7 +304,7 @@ var BVTVPACK = (function () {
 
   // ---------- the switch: keep a copy, or not ----------
   const state = () => ({ on: !!meta.on, saved: !!manifest, at: meta.at || 0, pc: meta.pc || '', bytes: meta.bytes || 0, busy: !!(job && (job.state === 'building' || job.state === 'sending')),
-    done: job ? job.done : 0, total: job ? job.total : 0, failed: !!(job && job.state === 'failed'), hosting, waiting: Object.keys(meta.pending).length + meta.added.length,
+    done: job ? job.done : 0, total: job ? job.total : 0, failed: !!(job && job.state === 'failed'), why: job && job.state === 'failed' ? String(job.why || '') : '', hosting, waiting: Object.keys(meta.pending).length + meta.added.length,
     spares: manifest ? sparesLeft().length : 0, full: !!(manifest && manifest.free === 0) });
   async function save(pc) { meta.on = true; keep(); lastRefresh = Date.now(); refresh(pc); return state(); }
   async function size(pc) { const r = await pc.ask('tvPack', { dry: true, have: meta.on ? meta.tags : {} }, { timeout: 30000 }); return { bytes: +r.all || 0, need: +r.bytes || 0 }; }
