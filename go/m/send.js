@@ -26,7 +26,8 @@
     // a straight connection from the computer: a file
     pipeIn(pc, P) {
       let note = null;
-      P.onProgress = (gotN, size, meta) => { if (!note) note = progressCard('Getting ' + ((meta && meta.name) || 'a file') + ' from ' + pc.name); note.set(gotN / Math.max(1, size)); };
+      // (the files of this phone's own copy of the TV screens arrive quietly: the TV screens page shows how that goes)
+      P.onProgress = (gotN, size, meta) => { if (meta && meta.kind === 'tvpack') return; if (!note) note = progressCard('Getting ' + ((meta && meta.name) || 'a file') + ' from ' + pc.name); note.set(gotN / Math.max(1, size)); };
       P.onFile = f => {
         if (note) note.close();
         note = null;
