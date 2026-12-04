@@ -1586,5 +1586,6 @@ BVI18N.add("ar", {
 "Blokvane Pro is on. Thank you!": "Blokvane Pro يعمل الآن. شكراً لك!",
 "You come right back here, with every choice open.": "تعود إلى هنا بالذات، وكل الخيارات مفتوحة.",
 "This is the free game": "هذه هي اللعبة المجانية",
-"Everything Blokvane does: $2.49 a month": "كل ما يفعله Blokvane: $2.49 في الشهر"
+"Everything Blokvane does: $2.49 a month": "كل ما يفعله Blokvane: $2.49 في الشهر",
+"See everything Blokvane does": "شاهد كل ما يفعله Blokvane"
 });

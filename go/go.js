@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '68';
+  const VERSION = '69';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -1265,6 +1265,10 @@
       el('h2', '', ht, pt('There is so much more in here'));
       el('p', 'pc-s', c, pt('One license opens everything Blokvane does, in the games and far beyond them.'));
       if (!o.small) { const ul = el('div', 'pc-why', c); for (const w of PRO_WHY) { const y = el('div', 'pc-y', ul); el('i', '', y, w[0]).setAttribute('aria-hidden', 'true'); el('span', '', y, pt(w[1])); } }
+      // ("See everything Blokvane does": the app's own page for it, or the website's)
+      const more = el('button', 'pc-more', c); more.type = 'button';
+      el('i', '', more, '✨').setAttribute('aria-hidden', 'true'); el('span', '', more, pt('See everything Blokvane does')); el('b', '', more, '›').setAttribute('aria-hidden', 'true');
+      more.onclick = () => { buzz('tap'); if (NATIVE && window.BvNative && BvNative.postMessage) { try { BvNative.postMessage(JSON.stringify({ k: 'promore' })); return; } catch (e) {} } window.open(SITE + 'features', '_blank', 'noopener'); };
       const pr = el('div', 'pc-price', c);
       const amt = el('div', 'pc-amt', pr); amt.dir = 'ltr'; el('b', '', amt, '$2.49'); el('span', '', amt, pt('a month'));
       el('small', '', pr, pt('For each device. Pay by the year and save. Cancel any time.'));
@@ -1840,6 +1844,19 @@
   }
   if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
+    // The account on this phone changed (the person signed out, or somebody else signed in): nothing of the one before
+    // stays on these pages. The computers this phone was connected to are forgotten here (their license is the other
+    // person's), with the copy of their TV screens, the way to their Google Drive, and the games that were going on.
+    // The page then starts fresh.
+    wipe: async () => {
+      try { if (pc) pc.close(); } catch (e) {}
+      try { for (const p of pairs()) forgetPair(p.cid); } catch (e) {}
+      for (const k of ['pairs', 'lastpc', 'party:back', 'party:last', 'games:passes', 'games:pending', 'shield:info', 'shield:sum']) { try { store.del(k); } catch (e) {} }
+      try { if (window.BVTVPACK && BVTVPACK.drop) await later(BVTVPACK.drop(), 4000); } catch (e) {}
+      try { if (window.BVTVDRIVE && BVTVDRIVE.forget) await later(BVTVDRIVE.forget(), 4000); } catch (e) {}
+      try { if (window.caches) for (const n of await caches.keys()) if (/^(bvtv-|bv-anywhere)/.test(n)) await caches.delete(n); } catch (e) {}
+      try { location.hash = ''; location.reload(); } catch (e) {}
+    },
     // (on the Remote page the code may also be the one a computer shows to connect a phone)
     scanned: text => { const hh = gameHash(String(text || '')) || (GAMES ? '' : pairHash(String(text || ''))); if (!hh) return false; buzz('ok'); location.hash = hh; return true; },
     look: t => { if (window.BVTHEME && /^(auto|light|dark)$/.test(t) && BVTHEME.get() !== t) BVTHEME.set(t); },

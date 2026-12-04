@@ -1490,5 +1490,6 @@ BVI18N.add("hi", {
 "Blokvane Pro is on. Thank you!": "Blokvane Pro चालू है। धन्यवाद!",
 "You come right back here, with every choice open.": "आप ठीक यहीं लौटते हैं, हर विकल्प खुला हुआ।",
 "This is the free game": "यह मुफ़्त गेम है",
-"Everything Blokvane does: $2.49 a month": "Blokvane का सब कुछ: $2.49 प्रति माह"
+"Everything Blokvane does: $2.49 a month": "Blokvane का सब कुछ: $2.49 प्रति माह",
+"See everything Blokvane does": "देखें Blokvane क्या-क्या करता है"
 });

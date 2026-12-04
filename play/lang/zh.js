@@ -1490,5 +1490,6 @@ BVI18N.add("zh", {
 "Blokvane Pro is on. Thank you!": "Blokvane Pro 已开启。谢谢你！",
 "You come right back here, with every choice open.": "你会回到这里，所有选项都已开放。",
 "This is the free game": "这是免费游戏",
-"Everything Blokvane does: $2.49 a month": "Blokvane 的全部功能：每月 $2.49"
+"Everything Blokvane does: $2.49 a month": "Blokvane 的全部功能：每月 $2.49",
+"See everything Blokvane does": "看看 Blokvane 的全部功能"
 });

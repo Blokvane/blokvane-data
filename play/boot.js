@@ -13,7 +13,7 @@
     '../go/qrcode.js?v=11',
     '../go/pass.js?v=6',
     'watch-boo.js?v=11',
-    'i18n.js?v=32',
+    'i18n.js?v=33',
     'common.js?v=20',
     'sound.js?v=22',
     'packs.js?v=19',

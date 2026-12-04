@@ -1490,5 +1490,6 @@ BVI18N.add("es", {
 "Blokvane Pro is on. Thank you!": "Blokvane Pro está activo. ¡Gracias!",
 "You come right back here, with every choice open.": "Vuelves aquí mismo, con todas las opciones abiertas.",
 "This is the free game": "Esta es la partida gratis",
-"Everything Blokvane does: $2.49 a month": "Todo lo que hace Blokvane: $2.49 al mes"
+"Everything Blokvane does: $2.49 a month": "Todo lo que hace Blokvane: $2.49 al mes",
+"See everything Blokvane does": "Mira todo lo que hace Blokvane"
 });

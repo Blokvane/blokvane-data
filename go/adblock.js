@@ -271,6 +271,8 @@
 
   // ---------------------------------------------------------------- what the app knows right now
   let S = null;            // the server's answer about this phone (/v1/phone/app), or null
+  let Sfor = '';           // whose answer that is (their sign-in on this phone): another person's is never shown
+  const who = () => { const a = acct(); return a ? a.session : ''; };
   let failed = '';         // why the last look did not work ('' when it did)
   let loading = false, loadedAt = 0, skew = 0;
   let tab = 'home';
@@ -278,12 +280,16 @@
   const now = () => Math.round((Date.now() + skew) / 1000);
 
   async function load(quiet) {
-    if (!acct()) { S = null; failed = ''; if (!quiet) draw(); return null; }
+    if (!acct()) { S = null; Sfor = ''; failed = ''; if (!quiet) draw(); return null; }
     if (loading) return S;
     loading = true;
+    const asked = who();
+    if (asked !== Sfor) { S = null; Sfor = asked; }
     if (!quiet && !S) draw();
     const r = await ask('/v1/phone/app');
     loading = false;
+    // (the account changed while the server was asked: that answer is the other person's, and is asked again)
+    if (who() !== asked) { S = null; return load(quiet); }
     if (r.status === 401) { signedOutHere(); S = null; failed = ''; draw(); return null; }
     if (!r.ok || typeof r.data.dns !== 'object') { failed = why(r); if (!quiet || !S) draw(); return S; }
     failed = ''; S = r.data; loadedAt = Date.now();
@@ -2249,7 +2255,8 @@
     look: t => { if (window.BVTHEME && ['auto', 'light', 'dark'].includes(t)) { BVTHEME.set(t); draw(); } },
     // (the app's own More has "Sign in" and "Sign out": they are done here, where the account lives)
     signIn: () => { if (!acct()) signIn(); else go('more'); },
-    redraw: () => { drawn = ''; draw(); },
+    // (the account may have changed in the app's More: what is shown is never the person's before)
+    redraw: () => { drawn = ''; if (who() !== Sfor) { S = null; failed = ''; wantLicense = 0; toldApp = ''; draw(); load(); return; } draw(); },
     goodToKnow: () => goodToKnow(),
     // (buying a license from the app's More: the one-time link that opens blokvane.com with this person signed in.
     // 'account' is the plan page, anything else the prices. The app is told the link, or '' when there is none.)
@@ -2315,6 +2322,8 @@
   labEl.hidden = true;
   let drawn = '';
   function draw() {
+    // (an answer the server gave about another sign-in is never shown, nor told to the app)
+    if (S && who() !== Sfor) S = null;
     const keepScroll = drawn === tab ? scrollY : 0;
     if (heldT) { clearInterval(heldT); heldT = 0; }
     pauseOver();
