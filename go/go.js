@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '69';
+  const VERSION = '70';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -79,13 +79,13 @@
   // and two dark eyes; no outline, no mouth). Drawn here, so it shows even before anything else loads. The party
   // games' Boo below is the same ghost with a face for the moment.
   const BOO_SVG = '<svg viewBox="4 -1 52 54" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<path d="M14 22C14 3 46 3 46 22V46.8Q46 50 42.5 50Q39 50 39 46.8A3.25 2.8 0 0 0 32.5 46.8Q32.5 50 29.25 50Q26 50 26 46.8A2.75 2.8 0 0 0 20.5 46.8Q20.5 50 17.25 50Q14 50 14 46.8Z" fill="#fff"/>' +
-    '<ellipse class="eye" cx="23.6" cy="24" rx="3" ry="3.7" fill="#2a0f3a"/><ellipse class="eye" cx="35.4" cy="24" rx="3" ry="3.7" fill="#2a0f3a"/><circle cx="24.4" cy="22.6" r="1.2" fill="#fff"/><circle cx="36.2" cy="22.6" r="1.2" fill="#fff"/></svg>';
+    '<path d="M14 25.74A16 16 0 0 1 46 25.74V44.67A5.333 5.333 0 0 1 35.333 44.67A5.333 5.333 0 0 1 24.667 44.67A5.333 5.333 0 0 1 14 44.67Z" fill="#fff"/>' +
+    '<ellipse class="eye" cx="24.21" cy="24.37" rx="2.34" ry="3.12" fill="#2d1b40"/><ellipse class="eye" cx="35.66" cy="24.37" rx="2.34" ry="3.12" fill="#2d1b40"/><circle cx="24.99" cy="23.01" r=".72" fill="#fff"/><circle cx="36.44" cy="23.01" r=".72" fill="#fff"/></svg>';
   function boo(cls) { const b = el('div', 'boo' + (cls ? ' ' + cls : '')); b.innerHTML = BOO_SVG; return b; }
   // Boo of Blokvane Games ("Silk waves"): a white ghost with rosy cheeks. face: 'smile' (the welcome), 'sad' (leaving, or a game that ended), 'plain' (the
   // app's icon) or 'sleepy' (something didn't work)
-  const SW_EYES = '<ellipse cx="23.6" cy="24" rx="3" ry="3.7" fill="#2a0f3a"/><ellipse cx="35.4" cy="24" rx="3" ry="3.7" fill="#2a0f3a"/><circle cx="24.4" cy="22.6" r="1.2" fill="#fff"/><circle cx="36.2" cy="22.6" r="1.2" fill="#fff"/>';
-  const SW_BOO = face => '<svg viewBox="10 0 40 52" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sw-boo"><path d="M14 22C14 3 46 3 46 22V46.8Q46 50 42.5 50Q39 50 39 46.8A3.25 2.8 0 0 0 32.5 46.8Q32.5 50 29.25 50Q26 50 26 46.8A2.75 2.8 0 0 0 20.5 46.8Q20.5 50 17.25 50Q14 50 14 46.8Z" fill="#fff"/>' +
+  const SW_EYES = '<ellipse cx="24.21" cy="24.37" rx="2.34" ry="3.12" fill="#2d1b40"/><ellipse cx="35.66" cy="24.37" rx="2.34" ry="3.12" fill="#2d1b40"/><circle cx="24.99" cy="23.01" r=".72" fill="#fff"/><circle cx="36.44" cy="23.01" r=".72" fill="#fff"/>';
+  const SW_BOO = face => '<svg viewBox="10 0 40 52" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sw-boo"><path d="M14 25.74A16 16 0 0 1 46 25.74V44.67A5.333 5.333 0 0 1 35.333 44.67A5.333 5.333 0 0 1 24.667 44.67A5.333 5.333 0 0 1 14 44.67Z" fill="#fff"/>' +
     (face === 'sleepy' ? '<path d="M21 24.5q2.6 1.6 5.2 0M32.8 24.5q2.6 1.6 5.2 0" stroke="#2a0f3a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M27.4 32q2.6-1.4 5.2 0" stroke="#2a0f3a" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
       : SW_EYES + (face === 'smile' ? '<path d="M27 31q3 2.4 6 0" stroke="#2a0f3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>'
         : face === 'sad' ? '<path d="M27 33q3-2.4 6 0" stroke="#2a0f3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : '')) +

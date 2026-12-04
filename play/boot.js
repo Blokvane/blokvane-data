@@ -18,7 +18,7 @@
     'sound.js?v=22',
     'packs.js?v=19',
     'map.js?v=18',
-    'play.js?v=36',
+    'play.js?v=37',
     'q/index.js?v=12',
     'wheel.js?v=15',
     'games.js?v=23',

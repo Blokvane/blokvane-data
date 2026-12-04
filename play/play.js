@@ -1509,6 +1509,8 @@ var BVPLAY = (() => {
   const PRO_LINK = 'https://blokvane.com/pricing#buy';
   const PRO_WHY = [['🎉', 'Every party game, every question, every mode'], ['🔑', 'KeyVane: your passwords, locked on your own device'], ['🛡️', 'Pop-ups, scams and fake sites, stopped'],
     ['📺', 'Your photos and slideshows on any TV'], ['📱', 'Your phone as the remote for your computer'], ['🍿', 'Watch parties with friends, in sync']];
+  // Boo in sunglasses: Blokvane's own Boo (round top, three round feet), with the glasses, a smile and two hands
+  const PRO_BOO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 60 392 392"><g><ellipse cx="124" cy="300" rx="24" ry="34" fill="#fff" transform="rotate(18 124 300)"/><ellipse cx="388" cy="300" rx="24" ry="34" fill="#fff" transform="rotate(-18 388 300)"/><path d="M133 224A123 123 0 0 1 379 224V369.5A41 41 0 0 1 297 369.5A41 41 0 0 1 215 369.5A41 41 0 0 1 133 369.5Z" fill="#fff"/></g><path d="M176 190h160a8 8 0 0 1 8 8v14c0 22-16 38-36 38h-12c-16 0-28-10-32-24l-3-10h-10l-3 10c-4 14-16 24-32 24h-12c-20 0-36-16-36-38v-14a8 8 0 0 1 8-8z" fill="#1c1430"/><path d="M190 202h34M276 202h34" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/><path d="M236 276q20 16 40 0" fill="none" stroke="#2d1b40" stroke-width="9" stroke-linecap="round"/></svg>');
   let proWas = false;    // the game that just ended was a free one
   let proMid = false;    // somebody got Pro while a free game was on
   let proT = 0;
@@ -1533,7 +1535,7 @@ var BVPLAY = (() => {
     const box = el('div', 'pro-in', ov);
     const l = el('div', 'pro-l', box);
     const hd = el('div', 'pro-hd', l);
-    const bi = el('img', 'pro-boo', hd); bi.src = P.booUri('boo:cool'); bi.alt = '';
+    const bi = el('img', 'pro-boo', hd); bi.src = PRO_BOO; bi.alt = '';
     const ht = el('div', 'pro-ht', hd);
     el('div', 'pro-k', ht, tx['Blokvane Pro']);
     el('h1', 'pro-h', ht, tx['There is so much more in here']);
