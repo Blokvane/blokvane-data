@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '67';
+  const VERSION = '68';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -435,7 +435,7 @@
           onMsg: m => {
             if (m.f !== pair.cid) return;
             seenAt = Date.now();
-            if (m.k === 'res') { const w = waits.get(m.rid); if (w) { waits.delete(m.rid); clearTimeout(w.t); if (m.ok) w.res(m.d); else w.rej(new Error(m.e || 'That didn\'t work on the computer.')); } }
+            if (m.k === 'res') { const w = waits.get(m.rid); if (w) { waits.delete(m.rid); clearTimeout(w.t); if (m.ok) w.res(m.d); else { w.rej(new Error(m.e || 'That didn\'t work on the computer.')); proFromPc(m.e); } } }
             else if (m.k === 'ev') { for (const fn of ons.get(m.e) || []) { try { fn(m.d); } catch (e) {} } for (const fn of ons.get('*') || []) { try { fn(m.e, m.d); } catch (e) {} } }
             else if (m.k === 'unpair') { forgetPair(pair.cid); toast('This phone was removed on the computer.', 'bad'); setTimeout(() => { location.hash = ''; location.reload(); }, 1500); }
             fireStatus();
@@ -1201,6 +1201,120 @@
     btn(gt('Share it'), { kind: 'blue', icon: 'share' }, r, () => shareGames());
     return c;
   }
+  // ---------------------------------------------------------------------------------------------------------------
+  // Blokvane Pro, offered where it makes sense: one card, the same everywhere on these pages (after a free game, on a
+  // choice that needs Pro, on the games' home). It never talks about the one thing the person was doing: it says what
+  // else one license opens. "Get Blokvane Pro" goes to Blokvane's own pay box, signed in already when this phone is;
+  // when the person comes back with Pro, everyone who asked hears it (pro.on), so a game can go on where it was.
+  const PRO_WHY = [['🎉', 'Every party game, every question, every mode'], ['🔑', 'KeyVane: your passwords, locked on your own device'], ['🛡️', 'Pop-ups, scams and fake sites, stopped'],
+    ['📺', 'Your photos and slideshows on any TV'], ['📱', 'Your phone as the remote for your computer'], ['🍿', 'Watch parties with friends, in sync']];
+  const pt = (t, v) => (GAMES && !(window.GO && typeof GO.say === 'function') ? gt(t, v) : gfill(say(t), v));
+  const pro = {
+    url: SITE + 'pricing#buy',
+    subs: new Set(), timer: 0, until: 0, busy: false, cards: new Set(),
+    // (has this phone's email the full games? from what the server said last)
+    has() { const a = pass.get(); return !!(a && (a.plan === 'pro' || a.plan === 'guest')); },
+    on(fn) { pro.subs.add(fn); return () => pro.subs.delete(fn); },
+    async link() {
+      const a = pass.get();
+      if (a && typeof BVPASS !== 'undefined' && BVPASS.site) { const r = await later(BVPASS.site(a.session, 'pricing'), 6000, null); if (r && r.url) return r.url; }
+      return pro.url;
+    },
+    // "Get Blokvane Pro": inside the Blokvane app the app's own sheet takes it from here; in a browser the pay box opens
+    // in a new tab (opened at once, in the tap, so the browser lets it), and this page stays as it is underneath.
+    async buy() {
+      buzz('tap');
+      if (NATIVE && window.BvNative && BvNative.postMessage) { try { BvNative.postMessage(JSON.stringify({ k: 'pro' })); pro.watch(); return; } catch (e) {} }
+      let w = null;
+      try { w = window.open('', '_blank'); } catch (e) {}
+      const u = await pro.link();
+      try { if (w) { w.opener = null; w.location.href = u; } else location.href = u; } catch (e) { location.href = u; }
+      pro.watch();
+    },
+    // did the person get Pro? Asked when they come back to this page, and now and then for a quarter of an hour (the
+    // server counts these, so not often).
+    watch() {
+      pro.until = Date.now() + 15 * 60e3;
+      for (const c of pro.cards) if (c.isConnected) c.classList.add('waiting'); else pro.cards.delete(c);
+      clearInterval(pro.timer);
+      pro.timer = setInterval(() => { if (Date.now() > pro.until) { clearInterval(pro.timer); pro.timer = 0; return; } if (!document.hidden) pro.look(); }, 20000);
+    },
+    async look() {
+      if (pro.busy || !pass.get() || Date.now() > pro.until) return false;
+      pro.busy = true;
+      let plan = null;
+      try { plan = await pass.check(); } catch (e) {}
+      pro.busy = false;
+      if (plan !== 'pro' && plan !== 'guest') return false;
+      pro.until = 0; clearInterval(pro.timer); pro.timer = 0;
+      // (the passes kept for games in progress say "free": each game asks for a new one)
+      store.del('games:passes');
+      for (const c of pro.cards) { if (c.isConnected) c.remove(); } pro.cards.clear();
+      for (const fn of [...pro.subs]) { try { fn(); } catch (e) {} }
+      return true;
+    },
+    // the card. o: { small (no list of reasons), note (a line under the button) }
+    card(parent, o = {}) {
+      const c = el('div', 'procard' + (o.small ? ' small' : ''), parent);
+      el('i', 'pc-glow', c);
+      if (o.lead) el('p', 'pc-lead', c, o.lead);
+      const hd = el('div', 'pc-hd', c);
+      const b = el('div', 'pc-boo', hd); b.innerHTML = BOO_SVG;
+      const ht = el('div', 'pc-ht', hd);
+      el('span', 'pc-k', ht, 'Blokvane Pro');
+      el('h2', '', ht, pt('There is so much more in here'));
+      el('p', 'pc-s', c, pt('One license opens everything Blokvane does, in the games and far beyond them.'));
+      if (!o.small) { const ul = el('div', 'pc-why', c); for (const w of PRO_WHY) { const y = el('div', 'pc-y', ul); el('i', '', y, w[0]).setAttribute('aria-hidden', 'true'); el('span', '', y, pt(w[1])); } }
+      const pr = el('div', 'pc-price', c);
+      const amt = el('div', 'pc-amt', pr); amt.dir = 'ltr'; el('b', '', amt, '$2.49'); el('span', '', amt, pt('a month'));
+      el('small', '', pr, pt('For each device. Pay by the year and save. Cancel any time.'));
+      const go = el('button', 'pc-go', c); go.type = 'button'; el('span', '', go, pt('Get Blokvane Pro'));
+      go.onclick = () => { pro.buy(); };
+      el('p', 'pc-note', c, o.note || pt('You come right back here, with everything unlocked.'));
+      const wt = el('div', 'pc-wait', c);
+      el('i', 'pc-spin', wt);
+      el('span', '', wt, pt('Waiting for Blokvane Pro. This unlocks by itself.'));
+      const again = el('button', 'pc-check', wt, pt('Check now')); again.type = 'button';
+      again.onclick = async () => { again.disabled = true; pro.until = Math.max(pro.until, Date.now() + 60e3); const ok = (await pro.look()) || (await pro.pcLook()); again.disabled = false; if (!ok) toast(pt('Not yet. It can take a moment after paying.')); };
+      pro.cards.add(c);
+      if (pro.until > Date.now()) c.classList.add('waiting');
+      return c;
+    },
+    // (the computer this phone is connected to said something needs Pro: after buying, the computer is asked to look
+    // for its new license, so it unlocks from here)
+    forPc: false,
+    async pcLook() {
+      if (!pro.forPc || !pc || pro.busy) return false;
+      pro.busy = true;
+      let r = null;
+      try { r = await pc.act('proCheck', {}, { timeout: 20000 }); } catch (e) {}
+      pro.busy = false;
+      if (!r || !r.pro) return false;
+      pro.until = 0; pro.forPc = false; clearInterval(pro.timer); pro.timer = 0;
+      for (const c of pro.cards) { if (c.isConnected) { const bg = c.closest('.sheet-bg'); if (bg) bg.remove(); else c.remove(); } } pro.cards.clear();
+      toast(pt('Blokvane Pro is on. Thank you!'), 'ok'); buzz('long');
+      return true;
+    },
+    // (the Blokvane app for Android says the person is back in it)
+    back() { proBack(); },
+    sheet(o = {}) { return sheet('', (sh, close) => { sh.classList.add('pro-sheet'); pro.card(sh, o); const no = btn(pt('Not now'), { kind: 'ghost', full: true }, sh, close); no.style.marginTop = '10px'; }); }
+  };
+  // (the games' home says "free games" on its host card: drawn again once Pro is here)
+  pro.on(() => { try { if (GAMES && document.querySelector('.gm-host')) { toast(gt('Blokvane Pro is on. Thank you!'), 'ok'); gamesHome(); } } catch (e) {} });
+  // (back on this page, from the pay box or from anywhere: ask once)
+  const proBack = () => { if (!document.hidden && pro.until > Date.now()) setTimeout(async () => { if (!(await pro.look())) pro.pcLook(); }, 600); };
+  // The computer answered that something is part of Blokvane Pro (or its free days are over): what Pro is, with the
+  // way to get it, once (not on every tap).
+  let proPcAt = 0;
+  function proFromPc(text) {
+    if (typeof text !== 'string' || !/Blokvane Pro/.test(text) || Date.now() - proPcAt < 30000 || document.querySelector('.pro-sheet')) return;
+    proPcAt = Date.now();
+    pro.forPc = true;
+    setTimeout(() => pro.sheet({ lead: text.replace(/\s*\(on the computer\)\s*$/, ''), note: 'Use the same email as on your computer. Then come back here: the computer unlocks by itself.' }), 350);
+  }
+  document.addEventListener('visibilitychange', proBack);
+  addEventListener('focus', proBack);
+  addEventListener('pageshow', proBack);
   // (an email inside a sentence in any language stays left to right in a <bdi> of its own, which every browser
   // knows. The invisible direction marks that did this before show as little boxes on some older phones.)
   function sayWithMail(node, text, email) {
@@ -1568,6 +1682,8 @@
       const r = el('div', 'grid2', c); r.style.marginTop = '10px';
       btn(gt('Invite friends'), { kind: 'ghost', icon: 'share' }, r, () => shareInvite());
       btn(gt('Sign out'), { kind: 'ghost' }, r, () => { pass.clear(); toast(gt('Signed out.')); gamesHome(); });
+      // (the free games: what Blokvane Pro is, with the way to get it right here)
+      if (p.plan === 'free') pro.card(v.body);
     } else {
       el('h2', '', c, gt('Hosting a game night?'));
       el('p', 'muted', c, gt('Each game needs one Blokvane member as its host. Everyone else just joins, without signing in.'));
@@ -1850,7 +1966,7 @@
   // ---------- off we go ----------
   window.GO = { el, icon, boo, swBoo, lookRow, BOO_SVG, toast, buzz, flash, sheet, btn, field, input, seg, toggle, store, view, hero, foot, qr, confetti, def, need, script, webUrl, safeBlob, okImage,
     native: NATIVE, computer, pairs, savePair, forgetPair, member, deviceName, plat, route, VERSION, installApp, installCard, installSteps, standalone, reconnect, backCard, ownRow, thisPhone, appsCard, moreScreen, getSheet, canGet, say: null, get pc() { return pc; },
-    games: GAMES, pass, signInScreen, getCard, shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
+    games: GAMES, pass, pro, signInScreen, getCard, shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
   // (a small helper the browser needs to offer "Install" for this page; it never stores anything, see sw.js)
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
   addEventListener('hashchange', () => {

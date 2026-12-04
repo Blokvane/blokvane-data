@@ -461,6 +461,9 @@
     ['first', 'First right takes the point', 'Only the fastest right answer scores.'], ['family', 'Family mode', 'Easy questions, no timer, nobody goes out. The TV reads each question out loud.']];
   G({
     id: 'trivia', name: 'Trivia', emoji: '🧠', sub: 'Questions on the TV, answers on your phone.', teams: true, teamsWin: true,
+    // the free games: one set of 15 from every category, whatever is picked (the kit fixes these two choices, and the
+    // host's phone marks the other categories Pro)
+    free: { cat: 0, wheel: false },
     // (the winner design the TV showed: the phones' share picture comes in the same look)
     endLook: () => tWinLast,
     step: ['Tap {letters}', 'Answer on your phone before time runs out.'], deco: 'letters', helpers: ['Remove two', 'Hint', 'Answer it for me', 'Ask everyone'],

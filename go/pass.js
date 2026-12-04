@@ -143,6 +143,15 @@ var BVPASS = (function () {
   }
   // 6. ... and when it ends (the host took the game back, the player left, the game closed): the server forgets it
   function lendEnd(pass) { return ask('/v1/games/lend/end', { lend: pass }).then(function () { return true; }); }
+  // 7. the way to Blokvane's own pay box for the person signed in here: a link that works once, for two minutes, and
+  //    only leads to the plans page or the account page. -> { url } or { error }
+  function site(session, to) {
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    return ask('/v1/auth/site', { to: to === 'account' ? 'account' : 'pricing' }, session).then(function (r) {
+      if (r.ok && typeof r.data.url === 'string' && r.data.url.indexOf(API + '/enter?') === 0) return { url: r.data.url };
+      return { error: r.status || 'offline' };
+    });
+  }
   function signOut(session) { return session ? ask('/v1/auth/logout', {}, session).then(function () { return true; }) : Promise.resolve(true); }
-  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, signOut: signOut, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
+  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
 })();

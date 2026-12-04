@@ -414,6 +414,8 @@
   let teamPts = {};
   G({
     id: 'gir', name: 'Guess It Right!', emoji: '❓', sub: 'Guess on your phone, see who got it right on the TV.', teams: true, teamsWin: true,
+    // the free games: one set of 15 from all four categories (the host's phone marks a single category Pro)
+    free: { cat: 'mix' },
     endLook: () => 'gir',
     // (the lobby as in the game's design: the QR code and the steps on one side, the players' arches on the other, no card)
     lobbyCard: false, seatRatio: 1.34, seatGap: 1.9,
@@ -490,6 +492,8 @@
       const s = K.settings, mode = s.mode || 'most';
       const team = TEAMED(mode), race = mode === 'race', clueMode = mode === 'clues';
       const lg = K.lang === 'ar' ? 'ar' : 'en', other = lg === 'ar' ? 'en' : 'ar';
+      // (a game that goes on from its free part keeps each team's points)
+      const teamKept = K.carry ? teamPts : {};
       teamPts = {};
       // the questions
       let bank = null;
@@ -514,7 +518,7 @@
       for (const t of TEAMS) t[4] = await K.tr(t[3]);
       let order = team ? TEAMS.filter(t => K.players().some(p => p.team === t[0])) : [];
       if (team && !order.length) order = TEAMS.slice(0, 1);
-      if (team) for (const t of TEAMS) teamPts[t[0]] = 0;
+      if (team) for (const t of TEAMS) teamPts[t[0]] = +teamKept[t[0]] || 0;
       const target = Math.max(1, +s.raceTo || 5);
       let n = team ? Math.max(1, +s.perTeam || 5) * order.length : race ? target * 6 : Math.max(1, +s.count || 10);
       // (not more than there are: a single category has about a hundred)

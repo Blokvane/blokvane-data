@@ -553,6 +553,8 @@ var __async = (__this, __arguments, generator) => {
     sub: "Guess on your phone, see who got it right on the TV.",
     teams: true,
     teamsWin: true,
+    // the free games: one set of 15 from all four categories (the host's phone marks a single category Pro)
+    free: { cat: "mix" },
     endLook: () => "gir",
     // (the lobby as in the game's design: the QR code and the steps on one side, the players' arches on the other, no card)
     lobbyCard: false,
@@ -642,6 +644,7 @@ var __async = (__this, __arguments, generator) => {
         const s = K.settings, mode = s.mode || "most";
         const team = TEAMED(mode), race = mode === "race", clueMode = mode === "clues";
         const lg = K.lang === "ar" ? "ar" : "en", other = lg === "ar" ? "en" : "ar";
+        const teamKept = K.carry ? teamPts : {};
         teamPts = {};
         let bank = null;
         try {
@@ -667,7 +670,7 @@ var __async = (__this, __arguments, generator) => {
         for (const t of TEAMS) t[4] = yield K.tr(t[3]);
         let order = team ? TEAMS.filter((t) => K.players().some((p) => p.team === t[0])) : [];
         if (team && !order.length) order = TEAMS.slice(0, 1);
-        if (team) for (const t of TEAMS) teamPts[t[0]] = 0;
+        if (team) for (const t of TEAMS) teamPts[t[0]] = +teamKept[t[0]] || 0;
         const target = Math.max(1, +s.raceTo || 5);
         let n = team ? Math.max(1, +s.perTeam || 5) * order.length : race ? target * 6 : Math.max(1, +s.count || 10);
         if (!race) n = Math.min(n, pool.length - pool.length % (team ? order.length : 1));

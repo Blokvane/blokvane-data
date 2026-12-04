@@ -320,6 +320,8 @@ var __async = (__this, __arguments, generator) => {
     sub: "Guess the movie, food or saying from a row of emoji.",
     teams: true,
     teamsWin: true,
+    // the free games: one set of 15 from every category (the host's phone marks a single category Pro)
+    free: { cat: "mix" },
     step: ["Guess the emoji", "Pick or type what the emoji mean."],
     deco: "🦁🍕🎬💬",
     teamsOn: (s) => s.mode !== "survival",

@@ -378,7 +378,7 @@ var BVPLAY = (() => {
         l.pass = r.lend; l.okAt = Date.now(); l.failed = false;
         // (the host's Pro may have ended, or started: the next game follows it)
         const full = r.plan !== 'free';
-        if (full !== l.full) { l.full = full; if (phase === 'lobby') lobby(); sayLobby(); }
+        if (full !== l.full) { const was = fullHere(); l.full = full; if (!was && fullHere()) proOn(); else { if (phase === 'lobby') lobby(); sayLobby(); } }
         return;
       }
       if (r && r.over) { lendGone('lend'); return; }
@@ -482,6 +482,7 @@ var BVPLAY = (() => {
         // (someone new in the middle of a game the host keeps closed: they're in from the next game, and their phone says so)
         if (!p && phase === 'play' && settings.k_late === false) { if (waitNext.size < 40) waitNext.set(m.f, m); sayTo(m.f, { k: 'waitnext' }); return; }
         const pl = p || { id: m.f, score: 0, right: 0, lives: +settings.lives || 3, out: false, streak: 0, helpers: {}, color: P.COLORS[players.size % P.COLORS.length], team: '' };
+        const fullWas = fullHere();
         if (paid) { pl.paid = true; pl.full = fullPass.has(m); }
         pl.name = P.name(m.name); pl.av = P.AVATARS.includes(m.av) ? m.av : 'boo:hi'; pl.gone = false; pl.left = false; pl.at = Date.now(); pl.heard = Date.now();
         // (a new Boo picked in the middle of a game, instead of a selfie: the selfie goes)
@@ -509,6 +510,22 @@ var BVPLAY = (() => {
         sayLobby();
         // (someone back in the middle of a game: what's on now, and how they did on it)
         if (phase === 'play') sayNow(m.f);
+        if (!fullWas && fullHere()) proOn();
+        return;
+      }
+      // a phone that is in already shows a newer pass (its person just got Blokvane Pro, or signed in): checked like the
+      // first one. It only ever adds: a pass can't take the full games away from a room that has them.
+      case 'pass': {
+        if (!p || typeof m.pass !== 'string' || typeof BVPASS === 'undefined') return;
+        const ps = m.pass;
+        BVPASS.ok(ps, m.f).then(ok => {
+          if (!ok || players.get(m.f) !== p) return;
+          const pl0 = BVPASS.read(ps), was = fullHere(), paidWas = !!p.paid;
+          p.paid = true;
+          if (!pl0 || pl0.plan !== 'free') p.full = true;
+          if (!was && fullHere()) { proOn(); return; }
+          if (!paidWas) { pickHost(); if (phase === 'lobby') lobby(); sayLobby(); }
+        }, () => {});
         return;
       }
       case 'photo': if (p && m.boxed && L.okPicture(m.d) && m.d.length < 60000) { const n = p.phSeq = (p.phSeq || 0) + 1; squarePic(m.d).then(d => { if (p.phSeq !== n || players.get(p.id) !== p) return; p.photo = d; if (phase === 'lobby') lobby(); }); } return;
@@ -643,7 +660,7 @@ var BVPLAY = (() => {
     const dyn = { k: 'lobby', phase, game: game ? game.id : '', players: list().map(pub), host, settings: effSet(), lang, rtl: P.RTL.has(lang),
       // (the free games, and the choices they fix (the others say Pro on the host's phone); a hand-over: who it was
       // handed to and who handed it over; heir: the Blokvane member who takes over when the host leaves)
-      free: free ? 1 : 0, fixed: free && game.free ? game.free : null, lent: lend ? lend.id : '', owner: lend ? lend.from : '', heir: heir ? heir.id : '',
+      free: free ? 1 : 0, full: fullHere() ? 1 : 0, fixed: free && game.free ? game.free : null, lent: lend ? lend.id : '', owner: lend ? lend.from : '', heir: heir ? heir.id : '',
       mlang: !!(game && game.mlang), joinOn: !!joinEl, zoom: Math.round(zoom * 100), teams: teamsOn(),
       // (the question that's on: a phone that doesn't have it asks for it again)
       qn: phase === 'play' && cur.q ? cur.q.n : 0, paused: phase === 'play' && paused, gr: run,
@@ -1062,7 +1079,7 @@ var BVPLAY = (() => {
     const t = top(page, await T(g ? g.name : 'Party games'), await T(g ? g.sub : 'Scan the code to join. The host scans first and picks the game.'));
     t.classList.add('lob-top');
     // (the free games: the TV says so, so nobody wonders why it's always the same 15)
-    if (host && !fullHere()) { const fb = el('div', 'lob-free', t, await T(g && g.freeNote ? g.freeNote : 'Free games: 15 questions, the same ones each time. A host with Blokvane Pro gets every question.')); fb.style.cssText = 'flex-basis:100%;font-size:22px;opacity:.85;margin-top:6px'; }
+    if (host && !fullHere()) { const fb = el('div', 'lob-free', t, await T(g && g.freeNote ? g.freeNote : 'Free games: 15 questions, the same ones each time. A host with Blokvane Pro gets every question.')); fb.style.cssText = 'flex-basis:100%;font-size:22px;opacity:.85;margin-top:6px'; const fp = el('span', 'lob-pro', fb, ' ' + await T('Everything Blokvane does: $2.49 a month at blokvane.com/pricing')); fp.style.cssText = 'color:#ffd166;font-weight:700;white-space:nowrap'; }
     const deco = el('div', 'deco', t);
     const dk = g && g.deco ? g.deco : 'letters';
     if (dk === 'letters') LET.slice(0, 4).forEach((x, i) => { const d = el('span', 'tile-l ' + 'ABCD'[i], deco, x); void d; });
@@ -1483,10 +1500,90 @@ var BVPLAY = (() => {
   function result(id, r) { const m = Object.assign({ k: 'res', n: round }, r); if (!r.end) { lastRes.set(id, m); resN = round; } sayTo(id, m); }
   const on = (k, fn) => { handlers.set(k, fn); return () => handlers.delete(k); };
 
+
+  // ---------- Blokvane Pro, right where the game is ----------
+  // After a free game the TV says what Blokvane Pro is, with a code to scan (the host's phone has a button for the same).
+  // When somebody in the room gets Pro, their phone shows the TV a new pass ('pass', above): the TV says thank you, and
+  // the same game goes on from where it stopped, with everyone's points and everything in it. Both screens are drawn on
+  // the stage, so whatever the host does next (play again, another game) takes them away like any other screen.
+  const PRO_LINK = 'https://blokvane.com/pricing#buy';
+  const PRO_WHY = [['🎉', 'Every party game, every question, every mode'], ['🔑', 'KeyVane: your passwords, locked on your own device'], ['🛡️', 'Pop-ups, scams and fake sites, stopped'],
+    ['📺', 'Your photos and slideshows on any TV'], ['📱', 'Your phone as the remote for your computer'], ['🍿', 'Watch parties with friends, in sync']];
+  let proWas = false;    // the game that just ended was a free one
+  let proMid = false;    // somebody got Pro while a free game was on
+  let proT = 0;
+  let runCarry = false;  // this game goes on from a free one, with its points
+  let proWaitMs = 0;     // (a test's own wait before the screen, see __bvplay)
+  function proOn() {
+    // (in the lobby: the full games from the next start. In a free game: it goes on at its end. After one: right now)
+    if (phase === 'lobby') { lobby(); sayLobby(); return; }
+    sayLobby();
+    if (phase === 'play' && runFree) { proMid = true; return; }
+    if (phase === 'end' && proWas) { clearTimeout(proT); proThanks(); }
+  }
+  async function proOffer() {
+    const my = run;
+    const tx = {};
+    for (const t of ['Blokvane Pro', 'There is so much more in here', 'One license opens everything Blokvane does, in the games and far beyond them.', 'a month', 'For each device. Pay by the year and save. Cancel any time.',
+      'Scan to get Blokvane Pro', 'This game unlocks right here, and you keep playing with your points.', 'Hosting? Tap Get Blokvane Pro on your phone.'].concat(PRO_WHY.map(w => w[1]))) tx[t] = await P.tr(t);
+    if (my !== run || phase !== 'end' || fullHere()) return;
+    const old = stage.querySelector('.pro-ov'); if (old) old.remove();
+    const ov = el('div', 'pro-ov', stage);
+    el('div', 'pro-glow a', ov); el('div', 'pro-glow b', ov);
+    const box = el('div', 'pro-in', ov);
+    const l = el('div', 'pro-l', box);
+    const hd = el('div', 'pro-hd', l);
+    const bi = el('img', 'pro-boo', hd); bi.src = P.booUri('boo:cool'); bi.alt = '';
+    const ht = el('div', 'pro-ht', hd);
+    el('div', 'pro-k', ht, tx['Blokvane Pro']);
+    el('h1', 'pro-h', ht, tx['There is so much more in here']);
+    el('p', 'pro-s', l, tx['One license opens everything Blokvane does, in the games and far beyond them.']);
+    const why = el('div', 'pro-why', l);
+    PRO_WHY.forEach((w, i) => { const y = el('div', 'pro-y', why); y.style.animationDelay = (0.5 + i * 0.12) + 's'; el('i', '', y, w[0]).setAttribute('aria-hidden', 'true'); el('span', '', y, tx[w[1]]); });
+    const r = el('div', 'pro-r', box);
+    const pr = el('div', 'pro-price', r);
+    el('b', '', pr, '$2.49'); el('span', '', pr, tx['a month']);
+    el('small', 'pro-fine', r, tx['For each device. Pay by the year and save. Cancel any time.']);
+    const q = el('div', 'pro-qr', r);
+    try { q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 })); } catch (e) {}
+    el('b', 'pro-scan', r, tx['Scan to get Blokvane Pro']);
+    el('span', 'pro-url', r, 'blokvane.com/pricing').dir = 'ltr';
+    el('p', 'pro-back', r, tx['This game unlocks right here, and you keep playing with your points.']);
+    el('p', 'pro-foot', ov, tx['Hosting? Tap Get Blokvane Pro on your phone.']);
+    boo(false);
+  }
+  // "thank you": Pro is on. The same game goes on by itself (a game that can't, like a Dominoes match that is over,
+  // goes back to its setup, where every mode is open now).
+  async function proThanks() {
+    const my = run;
+    const go = !!game && !game.noCarry;
+    const a = await P.tr('Blokvane Pro is on!'), b = await P.tr('Thank you. Everything is unlocked, here and everywhere Blokvane is.'),
+      c = await P.tr(go ? 'The game goes on with your points in {n}' : 'Every mode is open now. Back to the setup in {n}', { n: '{n}' });
+    if (my !== run || phase !== 'end') return;
+    proWas = false; proMid = false;
+    const old = stage.querySelector('.pro-ov'); if (old) old.remove();
+    const ov = el('div', 'pro-ov thanks', stage);
+    el('div', 'pro-glow a', ov); el('div', 'pro-glow b', ov);
+    confettiRain(ov);
+    const box = el('div', 'pro-ty', ov);
+    const bi = el('img', 'pro-boo big', box); bi.src = P.booUri('boo:party'); bi.alt = '';
+    el('h1', 'pro-h', box, a);
+    el('p', 'pro-s', box, b);
+    const cd = el('p', 'pro-cd', box);
+    boo(false);
+    P.sfx('win');
+    for (let n = 6; n >= 1; n--) { cd.textContent = c.replace('{n}', String(n)); await sleep(1000); if (my !== run || phase !== 'end') return; }
+    for (const x of players.values()) x.ready = true;
+    phase = 'lobby';
+    if (go) start(true); else { lobby(); sayLobby(); }
+  }
+
   // ---------- a game, from start to the winner ----------
   let run = 0;
-  async function start() {
+  async function start(carry) {
+    carry = carry === true;
     const my = ++run;
+    clearTimeout(proT); proWas = false; proMid = false;
     lastRes.clear(); resN = 0;
     P.mute(false);
     // (the free games or the full ones, for this whole game: who's here now decides)
@@ -1497,7 +1594,9 @@ var BVPLAY = (() => {
     hintUntil = Date.now() + HINT_MS; soundHint(); setTimeout(soundHint, HINT_MS + 100);
     document.body.dataset.game = game.id;
     delete document.body.dataset.tlook; delete document.body.dataset.wlook; delete document.body.dataset.bwlook; document.body.classList.remove('tw-on');
-    for (const p of players.values()) { p.score = 0; p.right = 0; p.lives = +settings.lives || 3; p.out = false; p.streak = 0; p.helpers = {}; }
+    // (carry: the same game goes on after its free part, with everyone's points)
+    for (const p of players.values()) { if (!carry) { p.score = 0; p.right = 0; p.streak = 0; } p.lives = +settings.lives || 3; p.out = false; p.helpers = {}; }
+    runCarry = carry;
     balanceTeams();
     sayLobby();
     // 3, 2, 1 (the lobby tune fades out; a game with its own sounds keeps it going until its first sound)
@@ -1511,7 +1610,7 @@ var BVPLAY = (() => {
     for (const x of ['3', '2', '1']) { n.textContent = x; P.sfx('tick'); await sleep(800); if (my !== run) return; }
     if (settings.k_code) showJoin(true, true);
     // (how to play, first: a game with no rules screen of its own gets the kit's, on the TV and on every phone)
-    if (settings.k_rules && kitFields(game).some(f => f.key === 'k_rules')) { await kitRules(my); if (my !== run) return; }
+    if (!carry && settings.k_rules && kitFields(game).some(f => f.key === 'k_rules')) { await kitRules(my); if (my !== run) return; }
     handlers.clear(); playerSubs.clear(); pauseSubs.clear(); setSubs.clear();
     let ranking = null;
     try { ranking = await game.tv(kit(my)); }
@@ -1635,6 +1734,11 @@ var BVPLAY = (() => {
     say({ k: 'end', ranking: rk.slice(0, 10), look, team: teamMode ? 1 : 0 });
     sayLobby();
     letWaitersIn();
+    // (a free game: what Blokvane Pro is, once the winners had their moment. Somebody got it during the game: thank you,
+    // and the game goes on)
+    clearTimeout(proT);
+    proWas = runFree === true;
+    if (proWas) { const my = run; proT = setTimeout(() => { if (my !== run || phase !== 'end') return; if (fullHere()) proThanks(); else proOffer(); }, proWaitMs || (fullHere() ? 6000 : own ? 14000 : 11000)); }
   }
   // (the people who came in during the game: in now, for the next one)
   function letWaitersIn() { const w = [...waitNext.values()]; waitNext.clear(); for (const m of w) take(m); }
@@ -1731,7 +1835,7 @@ var BVPLAY = (() => {
     const freeSet = () => { const o = Object.assign({}, settings, game && game.free ? game.free : {}); for (const k of ['count', 'rounds', 'games']) if (k in o) o[k] = Math.min(FREE_N, +o[k] || FREE_N); return o; };
     return {
       players: list, alive, get settings() { return free ? freeSet() : settings; }, lang,
-      free, freeN: FREE_N, freePick: (l, idOf, groupOf) => (free ? freePick(l, idOf, groupOf) : l), tr: P.tr, f: P.f, P, el, words: wordsInto, strings, top, stage, avatarUrl,
+      free, carry: runCarry, freeN: FREE_N, freePick: (l, idOf, groupOf) => (free ? freePick(l, idOf, groupOf) : l), tr: P.tr, f: P.f, P, el, words: wordsInto, strings, top, stage, avatarUrl,
       // the game's own questions, words and places, written for its language (null: English, the packs in packs.js)
       packs: lang === 'en' ? null : I18N.packs(lang),
       sleep: ms => (live() ? psleep(ms) : Promise.resolve()),
@@ -1806,6 +1910,8 @@ var BVPLAY = (() => {
     testWin(scores) { let i = 0; for (const p of players.values()) p.score = scores[i++] || 0; finish(null); },
     // (and the game starts with whoever is in, as if the host had tapped Start)
     go() { if (phase !== 'play') start(); },
+    // (the host ends the game that's on; and the wait before the Blokvane Pro screen after a free game, in ms)
+    stop() { stopGame(); }, set proWait(ms) { proWaitMs = +ms || 0; }, get carry() { return runCarry; },
     // (a made-up player answers the question that's on: fake player i, 1 to 16)
     answer(i, v, ms) { const f = ('aaaaaaaaaaaaaaaa' + i.toString(16)).slice(-16); if (cur.q) take({ k: 'ans', f, n: cur.q.n, v, ms: ms || 1500 }); },
     get q() { return cur.q; },

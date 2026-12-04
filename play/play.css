@@ -842,3 +842,49 @@ body.calm *, body.calm *::before, body.calm *::after { animation-iteration-count
 body.calm .spin, body.calm .spinner, body.calm [data-spin] { animation-iteration-count: infinite !important; }
 /* (no host yet: the game waits for a Blokvane member to sign in on their phone) */
 .ph .pill.wait-host { white-space: normal; background: rgba(255, 196, 81, .16); border: calc(.2 * var(--u)) solid rgba(255, 196, 81, .45); color: #ffe3a0; max-width: 60%; text-align: center; font-weight: 700; }
+
+/* ---------- Blokvane Pro, after a free game (play.js: proOffer and proThanks). Drawn on the stage, over the winners. ---------- */
+.pro-ov { position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: 0 !important; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: left;
+  background: linear-gradient(150deg, #2a1556 0%, #1a1040 46%, #0e0a26 100%); animation: proIn .7s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes proIn { from { opacity: 0; transform: scale(1.04); } }
+.pro-glow { position: absolute; border-radius: 50%; pointer-events: none; }
+.pro-glow.a { width: 70vw; height: 70vw; left: -22vw; top: -34vw; background: radial-gradient(circle, rgba(255, 107, 94, .34), rgba(255, 107, 94, 0) 62%); animation: proDrift 14s ease-in-out infinite alternate; }
+.pro-glow.b { width: 60vw; height: 60vw; right: -18vw; bottom: -30vw; background: radial-gradient(circle, rgba(124, 92, 255, .42), rgba(124, 92, 255, 0) 62%); animation: proDrift 17s ease-in-out infinite alternate-reverse; }
+@keyframes proDrift { to { transform: translate(4vw, 3vw) scale(1.12); } }
+.pro-in { position: relative; display: flex; align-items: center; width: 90vw; max-width: calc(172 * var(--u)); }
+.pro-l { flex: 1 1 0; min-width: 0; padding-right: calc(5 * var(--u)); }
+.pro-hd { display: flex; align-items: center; }
+.pro-boo { width: calc(17 * var(--u)); height: calc(17 * var(--u)); flex: none; margin-right: calc(3 * var(--u)); filter: drop-shadow(0 1.2vh 2.4vh rgba(0, 0, 0, .45)); animation: proBob 3.2s ease-in-out infinite; }
+@keyframes proBob { 50% { transform: translateY(-1.2vh) rotate(-3deg); } }
+.pro-ht { min-width: 0; }
+.pro-k { display: inline-block; font-family: var(--round); font-weight: 800; font-size: calc(2.5 * var(--u)); line-height: 1; color: #1b1238; background: linear-gradient(90deg, #ffd166, #ff9f43); padding: .5em 1em; border-radius: 99px; }
+.pro-h { font-family: var(--fun); font-weight: 900; font-size: calc(7 * var(--u)); line-height: 1.06; margin: calc(1.6 * var(--u)) 0 0; color: #fff; }
+.pro-s { font-size: calc(3 * var(--u)); line-height: 1.35; color: var(--dim); margin: calc(2.4 * var(--u)) 0 0; }
+.pro-why { display: flex; flex-wrap: wrap; margin: calc(2.6 * var(--u)) calc(-.8 * var(--u)) 0; }
+.pro-y { width: calc(50% - 1.6 * var(--u)); margin: calc(.8 * var(--u)); display: flex; align-items: center; padding: calc(1.5 * var(--u)) calc(2 * var(--u)); border-radius: calc(2.4 * var(--u)); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .13);
+  font-size: calc(2.45 * var(--u)); line-height: 1.25; font-weight: 700; animation: proUp .6s cubic-bezier(.2, .9, .3, 1) both; }
+.pro-y i { font-style: normal; font-size: calc(3.6 * var(--u)); margin-right: calc(1.6 * var(--u)); flex: none; }
+@keyframes proUp { from { opacity: 0; transform: translateY(2vh); } }
+.pro-r { flex: none; width: calc(48 * var(--u)); display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(3.4 * var(--u)) calc(3 * var(--u)); border-radius: calc(4 * var(--u));
+  background: linear-gradient(170deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)); border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 3vh 7vh rgba(0, 0, 0, .45); animation: proUp .7s .25s cubic-bezier(.2, .9, .3, 1) both; }
+.pro-price { white-space: nowrap; direction: ltr; }
+.pro-price b { font-family: var(--fun); font-weight: 900; font-size: calc(10 * var(--u)); line-height: 1; color: #ffd166; }
+.pro-price span { font-size: calc(3 * var(--u)); font-weight: 800; margin-left: .35em; }
+.pro-fine { display: block; font-size: calc(1.9 * var(--u)); color: var(--dim); margin-top: calc(1 * var(--u)); line-height: 1.3; }
+.pro-qr { width: calc(24 * var(--u)); height: calc(24 * var(--u)); background: #fff; border-radius: calc(2.2 * var(--u)); padding: calc(1.2 * var(--u)); margin-top: calc(2.2 * var(--u)); }
+.pro-qr svg { width: 100%; height: 100%; display: block; }
+.pro-scan { font-size: calc(2.8 * var(--u)); margin-top: calc(1.8 * var(--u)); }
+.pro-url { font-size: calc(2.3 * var(--u)); color: #ffd166; font-weight: 800; margin-top: calc(.4 * var(--u)); }
+.pro-back { font-size: calc(2 * var(--u)); color: var(--dim); margin: calc(1.4 * var(--u)) 0 0; line-height: 1.3; }
+.pro-foot { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u) + var(--sy)); text-align: center; font-size: calc(2.3 * var(--u)); color: var(--dim); margin: 0; }
+body.rtl .pro-ov { text-align: right; }
+body.rtl .pro-l { padding-right: 0; padding-left: calc(5 * var(--u)); }
+body.rtl .pro-boo { margin-right: 0; margin-left: calc(3 * var(--u)); }
+body.rtl .pro-y i { margin-right: 0; margin-left: calc(1.6 * var(--u)); }
+.pro-ov.thanks { text-align: center; }
+.pro-ty { position: relative; display: flex; flex-direction: column; align-items: center; max-width: 84vw; text-align: center; }
+.pro-boo.big { width: calc(30 * var(--u)); height: calc(30 * var(--u)); margin: 0; }
+.pro-ty .pro-h { font-size: calc(9 * var(--u)); margin-top: calc(2 * var(--u)); }
+.pro-cd { font-weight: 800; font-size: calc(3.4 * var(--u)); color: #ffd166; margin: calc(3.4 * var(--u)) 0 0; }
+.pro-ov .rain { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pro-ov, .pro-glow, .pro-boo, .pro-y, .pro-r { animation: none; } }

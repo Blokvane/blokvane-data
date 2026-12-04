@@ -219,6 +219,8 @@
   // ---------- the game ----------
   BVPLAY.game({
     id: 'emoji', name: 'Emoji Riddles', emoji: '🦁', sub: 'Guess the movie, food or saying from a row of emoji.', teams: true, teamsWin: true,
+    // the free games: one set of 15 from every category (the host's phone marks a single category Pro)
+    free: { cat: 'mix' },
     step: ['Guess the emoji', 'Pick or type what the emoji mean.'], deco: '🦁🍕🎬💬',
     teamsOn: s => s.mode !== 'survival',
     // the lobby in the game's design: the marquee's bulbs, and the words its seats use ("join", "✓ READY")

@@ -314,6 +314,8 @@
     sounds: [], music: { lobby: 'dLobby', again: 'dLobby', after: 'dLobby' },
     // the free games: 1 vs 1, a short match to 51 (the kit fixes these two choices, and the host's phone marks the others Pro)
     free: { mode: 'duel', target: 51 },
+    // (a match that is over can't go on in another mode: once the room has Pro, it goes back to the setup)
+    noCarry: true,
     freeNote: 'Free games: 1 vs 1, first to 51. With Blokvane Pro, the host picks any mode and plays to 101, 151 or 201.',
     prep: () => { try { D.css(); D.words(); } catch (e) {} },
     // (the lobby's looks: see lobbyDress above. Their seats are the designs' own shape: 194 by 186, 20 apart.)

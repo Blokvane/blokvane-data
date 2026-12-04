@@ -404,6 +404,17 @@ html.no-flexgap[dir="rtl"] .pt-opt > * + * { margin-left: 0; margin-right: 12px;
 .pt-pro{display:inline-block;margin:0 0 0 7px;padding:2px 7px;border-radius:999px;background:var(--sun);color:#2a1d00;font:800 11px/1.3 var(--round);vertical-align:middle;font-style:normal}
 html[dir="rtl"] .pt-pro{margin:0 7px 0 0}
 .pt-box .pt-pro{display:block;margin:4px auto 0;width:max-content}
+.pt-multi button.pro{opacity:.7}
+.pt-tg.pro input{opacity:.5}
+.pt-prostrip{display:flex;align-items:center;width:100%;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(255,209,102,.45);border-radius:18px;background:linear-gradient(120deg,rgba(255,209,102,.16),rgba(255,107,94,.12));color:inherit;text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
+.pt-prostrip i{font-style:normal;font-size:22px;margin-right:10px;flex:none}
+html[dir="rtl"] .pt-prostrip i{margin-right:0;margin-left:10px}
+.pt-prostrip span{flex:1 1 0;min-width:0}
+html[dir="rtl"] .pt-prostrip{text-align:right}
+.pt-prostrip b{display:block;font:800 15px/1.2 var(--round)}
+.pt-prostrip small{display:block;font:600 12.5px/1.3 var(--round);opacity:.8;margin-top:2px}
+.pt-prostrip em{flex:none;font:800 13px/1 var(--round);font-style:normal;padding:9px 12px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#ff9f43);color:#1b1238;margin-left:10px}
+html[dir="rtl"] .pt-prostrip em{margin-left:0;margin-right:10px}
 .pt-box[aria-pressed=true]{border-color:var(--sun);background:linear-gradient(180deg,rgba(255,201,60,.17),rgba(255,201,60,.05)),var(--panel);color:#fff}
 .pt-info{display:flex;grid-gap: 10px;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:var(--dim);font-size:13.5px;line-height:1.4}
 html.no-flexgap .pt-info > * + * { margin-left: 10px; }
@@ -2209,7 +2220,8 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     // (the free games fix a few choices, like Dominoes 151's 1 vs 1 to 51: the other choices say Pro and can't be picked)
     const fix = l.fixed && typeof l.fixed === 'object' && f.key in l.fixed ? l.fixed[f.key] : undefined;
     const pro = v => fix !== undefined && String(v) !== String(fix);
-    const proTap = () => { toast(T('A host with Blokvane Pro can pick this.'), 'bad'); buzz('tap'); };
+    // (a choice that needs Pro: what Blokvane Pro is, with the way to get it right there)
+    const proTap = () => { buzz('tap'); if (GO.pro) GO.pro.sheet({ note: T('You come right back here, with every choice open.') }); else toast(T('A host with Blokvane Pro can pick this.'), 'bad'); };
     const proTag = b => { b.classList.add('pro'); el('i', 'pt-pro', b.querySelector('span') || b, 'Pro'); };
     const cur = fix !== undefined ? fix : l.settings && f.key in l.settings ? l.settings[f.key] : f.default;
     const put = v => { send({ k: 'set', key: f.key, v }); buzz('tap'); };
@@ -2219,6 +2231,8 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       const row = el('label', 'pt-tg', parent);
       const t = el('span', '', row); el('b', '', t, label); if (desc) el('small', '', t, desc);
       const i = el('input', '', row); i.type = 'checkbox'; i.checked = !!cur;
+      // (fixed by the free games: it stays as it is, says Pro, and a tap says what Pro is)
+      if (fix !== undefined) { el('i', 'pt-pro', t.querySelector('b'), 'Pro'); row.classList.add('pro'); i.onclick = e => { e.preventDefault(); proTap(); }; return; }
       i.onchange = () => put(i.checked);
       return;
     }
@@ -2283,7 +2297,11 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       const paint = () => { for (const b2 of box.children) b2.setAttribute('aria-pressed', String(sel.has(b2.dataset.v))); };
       let tm = 0;
       const push = () => { paint(); clearTimeout(tm); tm = setTimeout(() => send({ k: 'set', key: f.key, v: all.filter(x => sel.has(String(x))) }), 350); buzz('tap'); };
-      for (const [v, t] of opts) { const b2 = el('button', '', box, t); b2.type = 'button'; b2.dataset.v = String(v); b2.onclick = () => { if (sel.has(String(v))) { if (sel.size > 1) sel.delete(String(v)); } else sel.add(String(v)); push(); }; }
+      // (fixed by the free games: the ones in it are on, the others say Pro)
+      const fixM = Array.isArray(fix) ? new Set(fix.map(String)) : null;
+      if (fixM) sel = new Set(all.map(String).filter(x => fixM.has(x)));
+      for (const [v, t] of opts) { const b2 = el('button', '', box, t); b2.type = 'button'; b2.dataset.v = String(v); if (fixM) { if (!fixM.has(String(v))) { b2.classList.add('pro'); el('i', 'pt-pro', b2, 'Pro'); } b2.onclick = proTap; continue; } b2.onclick = () => { if (sel.has(String(v))) { if (sel.size > 1) sel.delete(String(v)); } else sel.add(String(v)); push(); }; }
+      if (fixM) { paint(); if (desc) el('p', 'pt-info', parent, desc); return; }
       const ab = el('div', 'pt-multi-all', parent);
       const a1 = el('button', '', ab, T('All of them')); a1.type = 'button'; a1.onclick = () => { sel = new Set(all.map(String)); push(); };
       const a2 = el('button', '', ab, T('Just one')); a2.type = 'button'; a2.onclick = () => { sel = new Set([String(all[0])]); push(); };
@@ -2376,6 +2394,14 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       el('small', '', ed, S().moreWhy);
     }
     howtoCard(wz, l);
+    // (the free games: one line that says so, and opens what Blokvane Pro is)
+    if (GO.pro && l.free && !l.full && !GO.pro.has()) {
+      const ps = el('button', 'pt-prostrip', wz); ps.type = 'button';
+      el('i', '', ps, '⭐').setAttribute('aria-hidden', 'true');
+      const pt2 = el('span', '', ps); el('b', '', pt2, T('This is the free game')); el('small', '', pt2, T('Everything Blokvane does: $2.49 a month'));
+      el('em', '', ps, T('Get Blokvane Pro'));
+      ps.onclick = () => { buzz('tap'); GO.pro.sheet({ note: T('You come right back here, with every choice open.') }); };
+    }
     tvSizeRow(wz, l);
     G.ui.pb = el('div', '', wz);
     fillPlayers(G.ui.pb, l, true);
@@ -3445,6 +3471,28 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     if (endCtl) endCtl(v.body);
     if (!G.impFx || G.impFx !== r) { G.impFx = r; const me = list.find(x => x.id === G.id); if (me && me.w) { confetti(); buzz('long'); } else buzz('ok'); }
   }
+  // ---------- Blokvane Pro, after a free game ----------
+  // The card (go.js: GO.pro) under a free game's result, for the host and for everyone else. When this phone's person
+  // gets Pro, the phone asks Blokvane's server for a new pass for this game and shows it to the TV: the TV says thank
+  // you, and the same game goes on with everyone's points.
+  const roomFree = () => { const l = G.lobby || {}; return !!l.free && !l.full; };
+  function proAfter(parent) {
+    if (!GO.pro || !roomFree() || GO.pro.has()) return null;
+    const mine = !!(GO.pass && GO.pass.get());
+    return GO.pro.card(parent, { small: !G.host, note: mine ? T('This game unlocks on the TV, and you keep playing with your points.') : T('The host can unlock this game from their phone.') });
+  }
+  async function proArrived() {
+    if (!G.R || !G.joined || !GO.pass) return;
+    const room = G.R;
+    const ps = await GO.pass.forGame(G.id).catch(() => null);
+    if (!ps || G.R !== room) return;
+    G.pass = ps;
+    send({ k: 'pass', pass: ps });
+    toast(T('Blokvane Pro is on. Thank you!'), 'ok'); buzz('long');
+    try { confetti(); } catch (e) {}
+  }
+  if (GO.pro && !GO.pro.partyOn) { GO.pro.partyOn = true; GO.pro.on(() => { proArrived(); }); }
+
   function impEnd() {
     impWin(G.impFinal || G.impRes, !!G.impFinal, body => {
       if (G.host) {
@@ -3452,6 +3500,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
         again.style.marginTop = '16px';
         pair(body, [[S().otherGame, () => pickGameSheet((G.lobby || {}).games || [])], [S().changeName, () => joinScreen(true)]]);
       } else pair(body, [[S().changeName, () => joinScreen(true)]]);
+      proAfter(body);
     });
   }
   // the picture to share: the night's winners in the game's look, as a tall story picture (1080 x 1920)
@@ -3772,6 +3821,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       again.style.marginTop = '16px';
       pair(b, [[S().otherGame, () => pickGameSheet((G.lobby || {}).games || [])], [S().changeName, () => joinScreen(true)]]);
     } else { el('p', 'pt-note', b, S().hostAgain); pair(b, [[S().changeName, () => joinScreen(true)]]); }
+    proAfter(b);
     if (!G.endFx) { G.endFx = true; if (me && me.place === 1) { confetti(); buzz('long'); } else buzz('ok'); }
   }
   // the picture to share: the winners as a movie poster between two film strips (a tall story picture, 1080 x 1920)
@@ -4361,6 +4411,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       const again = btn(S().again, { kind: 'go', huge: true, full: true, icon: 'refresh' }, v.body, () => { send({ k: 'again' }); buzz('ok'); });
       again.style.marginTop = '16px';
       pair(v.body, [[S().otherGame, () => pickGameSheet((G.lobby || {}).games || [])], [S().changeName, () => joinScreen(true)]]);
+      proAfter(v.body);
       // before the next game: more players (the join code on the TV), someone out, or another host
       const l = G.lobby || {};
       const pc = el('div', 'card pt-after', v.body);
@@ -4371,6 +4422,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       playersAdmin(pc, l, null);
     } else {
       el('p', 'pt-note', v.body, S().hostAgain); pair(v.body, [[S().changeName, () => joinScreen(true)]]);
+      proAfter(v.body);
       // (liked it? anyone can host the free games: signing in on this phone is all it takes)
       if (!G.pass && GO.getCard) GO.getCard(v.body, { title: T('Host your own game night'), text: hostCardText() });
     }

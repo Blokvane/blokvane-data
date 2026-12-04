@@ -472,9 +472,13 @@ var BVPLAY = (() => {
         l.failed = false;
         const full = r.plan !== "free";
         if (full !== l.full) {
+          const was = fullHere();
           l.full = full;
-          if (phase === "lobby") lobby();
-          sayLobby();
+          if (!was && fullHere()) proOn();
+          else {
+            if (phase === "lobby") lobby();
+            sayLobby();
+          }
         }
         return;
       }
@@ -643,6 +647,7 @@ var BVPLAY = (() => {
           return;
         }
         const pl = p || { id: m.f, score: 0, right: 0, lives: +settings.lives || 3, out: false, streak: 0, helpers: {}, color: P.COLORS[players.size % P.COLORS.length], team: "" };
+        const fullWas = fullHere();
         if (paid) {
           pl.paid = true;
           pl.full = fullPass.has(m);
@@ -682,6 +687,30 @@ var BVPLAY = (() => {
         if (leanPhone(pl)) sayLobby(m.f);
         sayLobby();
         if (phase === "play") sayNow(m.f);
+        if (!fullWas && fullHere()) proOn();
+        return;
+      }
+      // a phone that is in already shows a newer pass (its person just got Blokvane Pro, or signed in): checked like the
+      // first one. It only ever adds: a pass can't take the full games away from a room that has them.
+      case "pass": {
+        if (!p || typeof m.pass !== "string" || typeof BVPASS === "undefined") return;
+        const ps = m.pass;
+        BVPASS.ok(ps, m.f).then((ok) => {
+          if (!ok || players.get(m.f) !== p) return;
+          const pl0 = BVPASS.read(ps), was = fullHere(), paidWas = !!p.paid;
+          p.paid = true;
+          if (!pl0 || pl0.plan !== "free") p.full = true;
+          if (!was && fullHere()) {
+            proOn();
+            return;
+          }
+          if (!paidWas) {
+            pickHost();
+            if (phase === "lobby") lobby();
+            sayLobby();
+          }
+        }, () => {
+        });
         return;
       }
       case "photo":
@@ -969,6 +998,7 @@ var BVPLAY = (() => {
       // (the free games, and the choices they fix (the others say Pro on the host's phone); a hand-over: who it was
       // handed to and who handed it over; heir: the Blokvane member who takes over when the host leaves)
       free: free ? 1 : 0,
+      full: fullHere() ? 1 : 0,
       fixed: free && game.free ? game.free : null,
       lent: lend ? lend.id : "",
       owner: lend ? lend.from : "",
@@ -1693,6 +1723,8 @@ var BVPLAY = (() => {
       if (host && !fullHere()) {
         const fb = el("div", "lob-free", t, yield T(g && g.freeNote ? g.freeNote : "Free games: 15 questions, the same ones each time. A host with Blokvane Pro gets every question."));
         fb.style.cssText = "flex-basis:100%;font-size:22px;opacity:.85;margin-top:6px";
+        const fp = el("span", "lob-pro", fb, " " + (yield T("Everything Blokvane does: $2.49 a month at blokvane.com/pricing")));
+        fp.style.cssText = "color:#ffd166;font-weight:700;white-space:nowrap";
       }
       const deco = el("div", "deco", t);
       const dk = g && g.deco ? g.deco : "letters";
@@ -2254,10 +2286,135 @@ var BVPLAY = (() => {
     handlers.set(k, fn);
     return () => handlers.delete(k);
   };
-  let run = 0;
-  function start() {
+  const PRO_LINK = "https://blokvane.com/pricing#buy";
+  const PRO_WHY = [
+    ["🎉", "Every party game, every question, every mode"],
+    ["🔑", "KeyVane: your passwords, locked on your own device"],
+    ["🛡️", "Pop-ups, scams and fake sites, stopped"],
+    ["📺", "Your photos and slideshows on any TV"],
+    ["📱", "Your phone as the remote for your computer"],
+    ["🍿", "Watch parties with friends, in sync"]
+  ];
+  let proWas = false;
+  let proMid = false;
+  let proT = 0;
+  let runCarry = false;
+  let proWaitMs = 0;
+  function proOn() {
+    if (phase === "lobby") {
+      lobby();
+      sayLobby();
+      return;
+    }
+    sayLobby();
+    if (phase === "play" && runFree) {
+      proMid = true;
+      return;
+    }
+    if (phase === "end" && proWas) {
+      clearTimeout(proT);
+      proThanks();
+    }
+  }
+  function proOffer() {
     return __async(this, null, function* () {
+      const my = run;
+      const tx2 = {};
+      for (const t of [
+        "Blokvane Pro",
+        "There is so much more in here",
+        "One license opens everything Blokvane does, in the games and far beyond them.",
+        "a month",
+        "For each device. Pay by the year and save. Cancel any time.",
+        "Scan to get Blokvane Pro",
+        "This game unlocks right here, and you keep playing with your points.",
+        "Hosting? Tap Get Blokvane Pro on your phone."
+      ].concat(PRO_WHY.map((w) => w[1]))) tx2[t] = yield P.tr(t);
+      if (my !== run || phase !== "end" || fullHere()) return;
+      const old = stage.querySelector(".pro-ov");
+      if (old) old.remove();
+      const ov = el("div", "pro-ov", stage);
+      el("div", "pro-glow a", ov);
+      el("div", "pro-glow b", ov);
+      const box2 = el("div", "pro-in", ov);
+      const l = el("div", "pro-l", box2);
+      const hd = el("div", "pro-hd", l);
+      const bi = el("img", "pro-boo", hd);
+      bi.src = P.booUri("boo:cool");
+      bi.alt = "";
+      const ht = el("div", "pro-ht", hd);
+      el("div", "pro-k", ht, tx2["Blokvane Pro"]);
+      el("h1", "pro-h", ht, tx2["There is so much more in here"]);
+      el("p", "pro-s", l, tx2["One license opens everything Blokvane does, in the games and far beyond them."]);
+      const why = el("div", "pro-why", l);
+      PRO_WHY.forEach((w, i) => {
+        const y = el("div", "pro-y", why);
+        y.style.animationDelay = 0.5 + i * 0.12 + "s";
+        el("i", "", y, w[0]).setAttribute("aria-hidden", "true");
+        el("span", "", y, tx2[w[1]]);
+      });
+      const r = el("div", "pro-r", box2);
+      const pr = el("div", "pro-price", r);
+      el("b", "", pr, "$2.49");
+      el("span", "", pr, tx2["a month"]);
+      el("small", "pro-fine", r, tx2["For each device. Pay by the year and save. Cancel any time."]);
+      const q = el("div", "pro-qr", r);
+      try {
+        q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 }));
+      } catch (e) {
+      }
+      el("b", "pro-scan", r, tx2["Scan to get Blokvane Pro"]);
+      el("span", "pro-url", r, "blokvane.com/pricing").dir = "ltr";
+      el("p", "pro-back", r, tx2["This game unlocks right here, and you keep playing with your points."]);
+      el("p", "pro-foot", ov, tx2["Hosting? Tap Get Blokvane Pro on your phone."]);
+      boo(false);
+    });
+  }
+  function proThanks() {
+    return __async(this, null, function* () {
+      const my = run;
+      const go = !!game && !game.noCarry;
+      const a = yield P.tr("Blokvane Pro is on!"), b = yield P.tr("Thank you. Everything is unlocked, here and everywhere Blokvane is."), c = yield P.tr(go ? "The game goes on with your points in {n}" : "Every mode is open now. Back to the setup in {n}", { n: "{n}" });
+      if (my !== run || phase !== "end") return;
+      proWas = false;
+      proMid = false;
+      const old = stage.querySelector(".pro-ov");
+      if (old) old.remove();
+      const ov = el("div", "pro-ov thanks", stage);
+      el("div", "pro-glow a", ov);
+      el("div", "pro-glow b", ov);
+      confettiRain(ov);
+      const box2 = el("div", "pro-ty", ov);
+      const bi = el("img", "pro-boo big", box2);
+      bi.src = P.booUri("boo:party");
+      bi.alt = "";
+      el("h1", "pro-h", box2, a);
+      el("p", "pro-s", box2, b);
+      const cd = el("p", "pro-cd", box2);
+      boo(false);
+      P.sfx("win");
+      for (let n = 6; n >= 1; n--) {
+        cd.textContent = c.replace("{n}", String(n));
+        yield sleep(1e3);
+        if (my !== run || phase !== "end") return;
+      }
+      for (const x of players.values()) x.ready = true;
+      phase = "lobby";
+      if (go) start(true);
+      else {
+        lobby();
+        sayLobby();
+      }
+    });
+  }
+  let run = 0;
+  function start(carry) {
+    return __async(this, null, function* () {
+      carry = carry === true;
       const my = ++run;
+      clearTimeout(proT);
+      proWas = false;
+      proMid = false;
       lastRes.clear();
       resN = 0;
       P.mute(false);
@@ -2273,13 +2430,16 @@ var BVPLAY = (() => {
       delete document.body.dataset.bwlook;
       document.body.classList.remove("tw-on");
       for (const p of players.values()) {
-        p.score = 0;
-        p.right = 0;
+        if (!carry) {
+          p.score = 0;
+          p.right = 0;
+          p.streak = 0;
+        }
         p.lives = +settings.lives || 3;
         p.out = false;
-        p.streak = 0;
         p.helpers = {};
       }
+      runCarry = carry;
       balanceTeams();
       sayLobby();
       if (!game.sounds) SND.music(null, { fadeOut: 2 });
@@ -2299,7 +2459,7 @@ var BVPLAY = (() => {
         if (my !== run) return;
       }
       if (settings.k_code) showJoin(true, true);
-      if (settings.k_rules && kitFields(game).some((f) => f.key === "k_rules")) {
+      if (!carry && settings.k_rules && kitFields(game).some((f) => f.key === "k_rules")) {
         yield kitRules(my);
         if (my !== run) return;
       }
@@ -2470,6 +2630,16 @@ var BVPLAY = (() => {
       say({ k: "end", ranking: rk.slice(0, 10), look, team: teamMode ? 1 : 0 });
       sayLobby();
       letWaitersIn();
+      clearTimeout(proT);
+      proWas = runFree === true;
+      if (proWas) {
+        const my = run;
+        proT = setTimeout(() => {
+          if (my !== run || phase !== "end") return;
+          if (fullHere()) proThanks();
+          else proOffer();
+        }, proWaitMs || (fullHere() ? 6e3 : own ? 14e3 : 11e3));
+      }
     });
   }
   function letWaitersIn() {
@@ -2635,6 +2805,7 @@ var BVPLAY = (() => {
       },
       lang,
       free,
+      carry: runCarry,
       freeN: FREE_N,
       freePick: (l, idOf, groupOf) => free ? freePick(l, idOf, groupOf) : l,
       tr: P.tr,
@@ -2813,6 +2984,16 @@ var BVPLAY = (() => {
     // (and the game starts with whoever is in, as if the host had tapped Start)
     go() {
       if (phase !== "play") start();
+    },
+    // (the host ends the game that's on; and the wait before the Blokvane Pro screen after a free game, in ms)
+    stop() {
+      stopGame();
+    },
+    set proWait(ms) {
+      proWaitMs = +ms || 0;
+    },
+    get carry() {
+      return runCarry;
     },
     // (a made-up player answers the question that's on: fake player i, 1 to 16)
     answer(i, v, ms) {

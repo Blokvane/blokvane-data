@@ -2214,6 +2214,9 @@ ${t ? `<g class="wpl-label" transform="translate(0 -100)${rtl ? " scale(-1 1)" :
     teams: true,
     teamsWin: true,
     mlang: true,
+    // the free games: one set of 15 places on the world map, flags, cities and sights mixed (the host's phone marks the
+    // other maps and kinds Pro)
+    free: { map: "world", what: "mix" },
     // its looks: the lobby in one of four designs, the winners in one of four (wlook.css, world-tpl.js)
     lobbyDone: (stage, el, s) => lobbyDress(stage, s),
     seated: (grid) => seatDress(grid),
@@ -2328,7 +2331,11 @@ ${t ? `<g class="wpl-label" transform="translate(0 -100)${rtl ? " scale(-1 1)" :
         }
         const n = clampN(s.rounds, 1, 60, 10);
         const level = kids ? "easy" : s.level;
-        if (K.free) pools = pools.map((p) => K.freePick(p, (it) => it.key));
+        if (K.free) {
+          const fit = pools.map((p) => p.filter((it) => it.kind === "state" || W.CONT[it.cont]));
+          const keep = new Set(K.freePick(fit.flatMap((p, gi) => p.map((it) => ({ it, gi }))), (x) => x.it.key, (x) => x.gi).map((x) => x.it.key));
+          pools = pools.map((p) => p.filter((it) => keep.has(it.key))).filter((p) => p.length);
+        }
         const rounds = pools.length === 1 ? W.choose(pools[0], n, level) : W.interleave(pools.map((p) => W.choose(p, n, level)), n);
         W.markSeen(rounds.map((r) => r.key));
         const photoP = s.photos !== false && !us ? W.photosFor(rounds.filter((r) => r.photo)) : Promise.resolve(/* @__PURE__ */ new Map());
