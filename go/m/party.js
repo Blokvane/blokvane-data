@@ -28,7 +28,8 @@
     if (on && !noZoom.ios) { noZoom.ios = true; document.addEventListener('gesturestart', e => { if (r.classList.contains('pt-noz')) e.preventDefault(); }); }
   }
   const L = BVLIVE, C = BVWT_CORE;
-  GO.def('party', async (kind, parts, o) => (kind === 'css' ? css() : kind === 'code' ? codeScreen() : kind === 'start' ? startScreen(o || {}) : kind === 'join' ? joinByCode(parts || []) : start(parts)));
+  GO.def('party', async (kind, parts, o) => (kind === 'css' ? css() : kind === 'code' ? codeScreen() : kind === 'start' ? startScreen(o || {}) : kind === 'join' ? joinByCode(parts || [])
+    : kind === 'near' ? appNearOn((parts || [])[0]) : kind === 'startTv' ? appStartTv((parts || [])[0], (parts || [])[1], (parts || [])[2]) : kind === 'link' ? appLink((parts || [])[0], (parts || [])[1], o || {}) : start(parts)));
 
   // The words. The seven game languages have their own (../play/i18n.js and ../play/lang/*.js, the same words the TV
   // uses); for any other language the TV sends these translated by Chrome on a computer.
@@ -975,7 +976,14 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
   // (a game picked on "Start a game" for a TV near you: the game and its language go to that TV once, as soon as this
   // phone is its host. When the TV already has another host, this phone simply plays.)
   function applySetup(m) {
-    const su = store.get('party:setup', null);
+    let su = store.get('party:setup', null);
+    // (picked in "Start a game", then the TV's code was scanned or typed: the same, for the TV joined within ten minutes)
+    const wt = store.get('party:want', null);
+    if ((!su || typeof su !== 'object' || su.s !== G.s.slice(0, 10)) && wt && typeof wt === 'object' && Date.now() - (+wt.at || 0) < 10 * 60000) {
+      store.del('party:want');
+      su = { s: G.s.slice(0, 10), game: typeof wt.game === 'string' ? wt.game : '', lang: typeof wt.lang === 'string' ? wt.lang : '', at: Date.now() };
+      store.set('party:setup', su);
+    }
     if (!su || typeof su !== 'object' || su.s !== G.s.slice(0, 10)) return;
     if (Date.now() - (+su.at || 0) > 15 * 60000 || m.phase !== 'lobby') { store.del('party:setup'); return; }
     if (!G.host) { if (m.host) { store.del('party:setup'); toast(T('This TV already has a host, so you joined as a player.')); } return; }
@@ -1019,6 +1027,9 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     const last = tabStore.get('party:in'), back = store.get('party:back', null);
     if (G.name && ((last && last.s === s.slice(0, 10) && Date.now() - last.at < 4 * 3600e3) || (back && back.s === s && Date.now() - back.at < 3 * 3600e3))) return connect();
     if (G.autoJoin && G.autoJoin === s.slice(0, 10) && G.name) { G.autoJoin = ''; return connect(); }
+    // (a game picked in "Start a game", then this TV's code scanned or typed, or a cast: straight in as well, to host it)
+    const wt = store.get('party:want', null);
+    if (G.name && wt && typeof wt === 'object' && Date.now() - (+wt.at || 0) < 10 * 60000) return connect();
     joinScreen();
   }
 
@@ -4554,13 +4565,17 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     if (!pc && GO.pairs && GO.computer) { const pr = GO.pairs()[0]; if (pr) { try { pc = GO.computer(pr); } catch (e) { pc = null; } } }
     const i18 = I();
     let gameId = GAME_LIST.some(g => g[0] === store.get('party:last', '')) ? store.get('party:last', '') : 'trivia';
+    // (the game was picked already, in the Blokvane app's own sheet: this screen only asks where everyone will watch)
+    const picked = typeof o.game === 'string' && GAME_LIST.some(g => g[0] === o.game) ? o.game : '';
+    if (picked) gameId = picked;
     let lang = (i18 && i18.ok(store.get('party:lang', ''))) ? store.get('party:lang', '') : (i18 ? i18.pick() : 'en');
     // where it shows: { k: 'tv', tv } (a TV near you), { k: 'link' }, or { k: 'pc', id: 'here' or a TV screen's id, name }
     let where = null, chose = false;
     await useLang(GO.lang ? GO.lang() : (i18 ? i18.pick() : 'en'));
-    const v = view(T('Start a game'), { tint: 'sun', night: true, back, step: true });
+    const v = view(picked ? gameNameOf(picked) : T('Start a game'), { tint: 'sun', night: true, back, step: true });
     if (GO.backCard) GO.backCard(v.body);
-    hero(v.body, T('Start a game'), T('Pick a game, then the screen everyone will watch. Everyone else joins from their own phone: no app, no account.'), { node: heroBoo('boo:party') });
+    if (picked) { const pg = GAME_LIST.find(g => g[0] === picked); hero(v.body, gameNameOf(picked), T('Pick the screen everyone will watch. Everyone else joins from their own phone: no app, no account.'), { node: gameIcon(pg[0], pg[1]) }); }
+    else hero(v.body, T('Start a game'), T('Pick a game, then the screen everyone will watch. Everyone else joins from their own phone: no app, no account.'), { node: heroBoo('boo:party') });
     const mayHost = () => !!(GO.pass && (GO.pass.host ? GO.pass.host() : GO.pass.get()));
     if (!mayHost()) {
       const sc = el('div', 'card pt-signin', v.body);
@@ -4570,6 +4585,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     }
     // 1. the game
     const c1 = el('div', 'card', v.body);
+    if (picked) c1.hidden = true;
     el('h2', '', c1, T('1. Pick a game'));
     const ls = el('div', 'pt-games', c1);
     const gameBtns = [];
@@ -4583,7 +4599,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     }
     // 2. the language (the whole game: the screen and every phone)
     const c2 = el('div', 'card', v.body);
-    el('h2', '', c2, T('2. Language'));
+    el('h2', '', c2, picked ? T('Language') : T('2. Language'));
     el('p', 'muted small', c2, T('The whole game shows in it: the screen and every phone. You can change it later.'));
     const sel = el('select', 'input', c2);
     // (a game written in only some languages offers only those)
@@ -4600,7 +4616,7 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     mark();
     // 3. where everyone watches
     const c3 = el('div', 'card', v.body);
-    el('h2', '', c3, T('3. Where will everyone watch?'));
+    el('h2', '', c3, picked ? T('Where will everyone watch?') : T('3. Where will everyone watch?'));
     el('label', 'pt-lbl', c3, '📺 ' + T('TVs near you'));
     const tvl = el('div', 'pt-where', c3);
     const tvst = el('p', 'muted small pt-tvst', c3, T('Looking for TVs on this Wi-Fi...'));
@@ -4622,6 +4638,16 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     el('span', 'e', lb, '🔗');
     const lt = el('span', '', lb); el('b', '', lt, T('Send a link to the screen')); el('small', '', lt, T('A laptop, a tablet or a TV\'s web browser. Share or copy the link, open it there, and this phone joins as the host.'));
     lb.onclick = () => choose({ k: 'link' }, lb);
+    // (in the Blokvane app: three more ways, each working at once. The TV's own code, scanned or typed: the game picked
+    // here goes to that TV as soon as this phone is its host. A cast, from the app's own list of TVs. And this phone.)
+    if (GO.native && window.BvNative && BvNative.postMessage) {
+      const want = () => { store.set('party:last', gameId); store.set('party:lang', lang); store.set('party:want', { game: gameId, lang, at: Date.now() }); };
+      const row = (ic, title, text, fn) => { const b = el('button', 'pt-game', other); b.type = 'button'; el('span', 'e', b, ic); const t = el('span', '', b); el('b', '', t, title); el('small', '', t, text); b.onclick = () => { buzz('tap'); fn(); }; return b; };
+      row('📷', T('Scan the TV\'s code'), T('The TV shows a QR code at {addr}. Point this phone at it.', { addr: TV_ADDR }), () => { want(); try { BvNative.postMessage('scan'); } catch (e) {} });
+      row('⌨️', T('Type the TV\'s code'), T('The 6 letters under the QR code.'), () => { want(); codeScreen(); });
+      row('📡', T('Cast to a TV'), T('A Chromecast or a Google TV. The game opens there, and you play right here.'), () => { want(); try { BvNative.postMessage(JSON.stringify({ k: 'cast' })); } catch (e) {} });
+      row('📱', T('Play on this phone'), T('The game and your own answers together on this screen. Good for a quick try.'), () => { location.href = L.PLAY + 'duo.html#' + gameId + '.' + (lang || ''); });
+    }
     // (on a computer, in Chrome or Edge: the browser's own Cast window puts the game on a Chromecast, a Google TV or a
     // second screen, and this page stays here for the host to play on)
     if (L.canCast && L.canCast()) {
@@ -4688,6 +4714,61 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       if (w.k === 'tv') return startOnTv(w.tv, g, lg, near, (on, name) => { starting2 = on; go.disabled = on; const sp = go.querySelector('span'); if (sp && on) sp.textContent = T('Starting on {name}...', { name }); if (!on) paintGo(); });
       return startOnPc(pc, w, g, lg, () => startScreen(o));
     }
+  }
+  // ---------- "Start a game" in the Blokvane app's own sheet (the app's game_start.dart) ----------
+  // The app draws the sheet; this page does what only it can. It looks for the TVs near this phone and tells the app as
+  // they come and go ({ k: 'near', tvs, looking }), and it starts the game on the one the person taps ('startTv': the
+  // answer is { k: 'startTv', ok: true }, or { ok: false, text } in plain words; then the game opens here as after any
+  // other start). Looking stops when the app says so, when a game starts, and by itself after five minutes.
+  let appNear = null, appNode = null, appTvs = new Map(), appNearT = 0;
+  function appNearOff() {
+    clearTimeout(appNearT);
+    if (appNear) { try { appNear(); } catch (e) {} }
+    appNear = null;
+    if (appNode) appNode.remove();
+    appNode = null; appTvs = new Map();
+  }
+  async function appNearOn(what) {
+    if (what === 'off') { appNearOff(); return; }
+    if (what === 'again' && appNear) { appNear.again(); return; }
+    appNearOff();
+    css();
+    await loadI18n();
+    await useLang(GO.lang ? GO.lang() : 'en');
+    appNode = el('div', '', document.body); appNode.hidden = true;
+    appNear = watchNear(appNode, (tvs, looking) => {
+      appTvs = new Map(tvs.map(t => [t.id, t]));
+      GO.tellApp({ k: 'near', looking: !!looking, tvs: tvs.map(t => ({ id: t.id, name: t.name && t.name !== 'TV' ? T(t.name) : '', game: GAME_LIST.some(g => g[0] === t.game) ? t.game : '', playing: !!t.playing, hosted: !!t.hosted })) });
+    });
+    appNearT = setTimeout(appNearOff, 5 * 60000);
+  }
+  // (the game and the language picked in the app's sheet, made safe)
+  const appPick = (game, lang) => { const i18 = I(); return [GAME_LIST.some(x => x[0] === game) ? game : 'trivia', typeof lang === 'string' && i18 && i18.ok(lang) ? lang : 'en']; };
+  async function appStartTv(id, game, lang) {
+    const tv = appTvs.get(id), near = appNear;
+    const [g, lg] = appPick(game, lang);
+    if (!tv || !near) { GO.tellApp({ k: 'startTv', ok: false, text: T('That didn\'t work. Try again.') }); return; }
+    try {
+      const link = await near.knock(tv);
+      store.set('party:last', g); store.set('party:lang', lg);
+      setUp(link.s, g, lg);
+      G.autoJoin = link.s.slice(0, 10);
+      GO.tellApp({ k: 'startTv', ok: true });
+      appNearOff();
+      location.hash = '#game.' + link.s + '.' + link.tv + (link.lang ? '.' + link.lang : '');
+    } catch (e) {
+      GO.tellApp({ k: 'startTv', ok: false, text: (e && e.message) || T('The TV didn\'t answer. Check that the games are still open on it, then try again.') });
+    }
+  }
+  // ("Send a link to a screen" from the app's sheet: the link's own page, for the game and language picked there)
+  async function appLink(game, lang, o) {
+    appNearOff();
+    css();
+    await loadI18n();
+    await useLang(GO.lang ? GO.lang() : 'en');
+    const [g, lg] = appPick(game, lang);
+    store.set('party:last', g); store.set('party:lang', lg);
+    return linkScreen(g, lg, o.back || (() => GO.route()));
   }
   // (the game and its language, for the TV this phone joins next: they go to it as soon as this phone is its host)
   const setUp = (s, game, lang) => store.set('party:setup', { s: s.slice(0, 10), game, lang, at: Date.now() });

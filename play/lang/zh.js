@@ -1491,5 +1491,13 @@ BVI18N.add("zh", {
 "You come right back here, with every choice open.": "你会回到这里，所有选项都已开放。",
 "This is the free game": "这是免费游戏",
 "Everything Blokvane does: $2.49 a month": "Blokvane 的全部功能：每月 $2.49",
-"See everything Blokvane does": "看看 Blokvane 的全部功能"
+"See everything Blokvane does": "看看 Blokvane 的全部功能",
+"Pick the screen everyone will watch. Everyone else joins from their own phone: no app, no account.": "选择大家一起看的屏幕。其他人用自己的手机加入：不用装应用，不用注册。",
+"Where will everyone watch?": "大家在哪里看？",
+"Scan the TV's code": "扫描电视上的码",
+"The TV shows a QR code at {addr}. Point this phone at it.": "电视会在 {addr} 显示一个二维码。把手机对准它。",
+"Type the TV's code": "输入电视上的码",
+"A Chromecast or a Google TV. The game opens there, and you play right here.": "Chromecast 或 Google TV。游戏在那里打开，你就在这里玩。",
+"Play on this phone": "在这部手机上玩",
+"The game and your own answers together on this screen. Good for a quick try.": "游戏和你的答案一起显示在这个屏幕上。适合快速试玩。"
 });

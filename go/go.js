@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '70';
+  const VERSION = '71';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
@@ -791,7 +791,8 @@
       // (a game's QR code, opened in the browser: play here, or in the Games app? asked once, then remembered)
       // (not for a game this page was sent straight into, like one shown beside it with "Play here too", or just cast
       // to a TV from this computer: that one simply opens here)
-      if (GAMES && h && h.kind === 'game' && !standalone() && !ss.get('games:here:' + String(h.parts[0] || '').slice(0, 10))) {
+      // (and never inside the Blokvane app: the game is played right there, there is no other app to offer)
+      if (GAMES && h && h.kind === 'game' && !NATIVE && !standalone() && !ss.get('games:here:' + String(h.parts[0] || '').slice(0, 10))) {
         const how = store.get('games:how', '');
         if (!how) return gamesChoice();
         if (how === 'app') return openTheApp(h);
@@ -1704,7 +1705,7 @@
       btn(gt('Add to home screen'), { kind: 'ghost', icon: 'addbox', full: true }, ic, () => getSheet()).style.marginTop = '12px';
     }
     if (!NATIVE) btn(gt('More: look, language, tell a friend'), { kind: 'ghost', icon: 'dots', full: true }, v.body, () => moreScreen({ back: gamesHome })).style.marginTop = '14px';
-    if (!standalone() && store.get('games:how', '')) {
+    if (!NATIVE && !standalone() && store.get('games:how', '')) {
       const ch = el('p', 'muted small center', v.body);
       ch.append(store.get('games:how', '') === 'app' ? gt('When you scan a game\'s code: the app.') : gt('When you scan a game\'s code: the browser.'));
       ch.append(' ');
@@ -1844,6 +1845,17 @@
   }
   if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
+    // "Start a game" in the app's own sheet: the TVs near this phone as they come and go ('on', 'again', 'off'), a game
+    // started on one of them, and the game and language for the TV this phone hosts next (after its code was scanned
+    // or typed, or a cast; want() with no game takes that wish back: a plain "Join a game" follows no wish). The
+    // answers go to the app as messages (m/party.js: appNearOn, appStartTv).
+    near: async what => { try { (await need('party'))('near', [what === 'again' || what === 'off' ? what : 'on']); } catch (e) { tellApp({ k: 'near', looking: false, tvs: [] }); } },
+    startTv: async (id, game, lang) => { try { await (await need('party'))('startTv', [id, game, lang]); } catch (e) { tellApp({ k: 'startTv', ok: false, text: '' }); } },
+    want: (game, lang) => {
+      if (typeof game !== 'string' || !/^[a-z]{2,12}$/.test(game)) { store.del('party:want'); return; }
+      const lg = typeof lang === 'string' && /^[a-z]{2}$/.test(lang) ? lang : 'en';
+      store.set('party:last', game); store.set('party:lang', lg); store.set('party:want', { game, lang: lg, at: Date.now() });
+    },
     // The account on this phone changed (the person signed out, or somebody else signed in): nothing of the one before
     // stays on these pages. The computers this phone was connected to are forgotten here (their license is the other
     // person's), with the copy of their TV screens, the way to their Google Drive, and the games that were going on.
@@ -1851,7 +1863,7 @@
     wipe: async () => {
       try { if (pc) pc.close(); } catch (e) {}
       try { for (const p of pairs()) forgetPair(p.cid); } catch (e) {}
-      for (const k of ['pairs', 'lastpc', 'party:back', 'party:last', 'games:passes', 'games:pending', 'shield:info', 'shield:sum']) { try { store.del(k); } catch (e) {} }
+      for (const k of ['pairs', 'lastpc', 'party:back', 'party:last', 'party:want', 'party:setup', 'games:passes', 'games:pending', 'shield:info', 'shield:sum']) { try { store.del(k); } catch (e) {} }
       try { if (window.BVTVPACK && BVTVPACK.drop) await later(BVTVPACK.drop(), 4000); } catch (e) {}
       try { if (window.BVTVDRIVE && BVTVDRIVE.forget) await later(BVTVDRIVE.forget(), 4000); } catch (e) {}
       try { if (window.caches) for (const n of await caches.keys()) if (/^(bvtv-|bv-anywhere)/.test(n)) await caches.delete(n); } catch (e) {}
@@ -1888,7 +1900,7 @@
               try {
                 if (op === 'driveToken') { if (!DRIVE.setToken(arg.token, arg.exp)) throw new Error('That sign-in did not work.'); out.data = DRIVE.state(); }
                 else if (op === 'driveOpen') out.data = await DRIVE.open(arg.password);
-                else if (op === 'drivePull') out.data = await DRIVE.pull();
+                else if (op === 'drivePull') out.data = await DRIVE.pull({ copy: arg.copy === true });
                 else if (op === 'driveForget') out.data = await DRIVE.forget();
                 else if (op === 'driveKv') out.data = await DRIVE.kv();
                 else out.data = DRIVE.state();
@@ -1957,14 +1969,17 @@
       tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || '') });
       if (GAMES && !L.parse(location.hash)) gamesHome();
     },
-    open: async (what, id) => {
+    open: async (what, id, extra) => {
       if (!GAMES) return false;
       if (what === 'code') (await need('party'))('code', []);
-      else if (what === 'start') { if (typeof id === 'string' && /^[a-z]{2,12}$/.test(id)) store.set('party:last', id); (await need('party'))('start', [], { back: gamesHome }); }
+      else if (what === 'start') { const picked = typeof id === 'string' && /^[a-z]{2,12}$/.test(id) ? id : ''; if (picked) store.set('party:last', picked); (await need('party'))('start', [], { back: gamesHome, game: picked }); }
       else if (what === 'back') { const b = appBack(); if (!b) return false; location.hash = '#game.' + b.s + '.' + b.tv + (typeof b.lg === 'string' && /^[a-z]{2}$/.test(b.lg) ? '.' + b.lg : ''); }
       else if (what === 'signin') signInScreen({ after: gamesHome, back: gamesHome });
       else if (what === 'signout') { pass.clear(); gamesHome(); }
-      else if (what === 'duo') location.href = L.PLAY + 'duo.html#.' + (gl && gl !== 'en' ? gl : '');
+      // ('duo' and 'link' may come with the game and the language picked in the app's own "Start a game" sheet)
+      // (the language picked is said in full, English too: without it the game would take the phone's own)
+      else if (what === 'duo') { const dg = typeof id === 'string' && /^[a-z]{2,12}$/.test(id) ? id : '', dl = typeof extra === 'string' && /^[a-z]{2}$/.test(extra) ? extra : ''; location.href = L.PLAY + 'duo.html#' + dg + '.' + (dl || (gl && gl !== 'en' ? gl : '')); }
+      else if (what === 'link') (await need('party'))('link', [id, extra], { back: gamesHome });
       else if (what === 'home') gamesHome();
       else return false;
       return true;
@@ -1983,7 +1998,7 @@
   // ---------- off we go ----------
   window.GO = { el, icon, boo, swBoo, lookRow, BOO_SVG, toast, buzz, flash, sheet, btn, field, input, seg, toggle, store, view, hero, foot, qr, confetti, def, need, script, webUrl, safeBlob, okImage,
     native: NATIVE, computer, pairs, savePair, forgetPair, member, deviceName, plat, route, VERSION, installApp, installCard, installSteps, standalone, reconnect, backCard, ownRow, thisPhone, appsCard, moreScreen, getSheet, canGet, say: null, get pc() { return pc; },
-    games: GAMES, pass, pro, signInScreen, getCard, shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
+    games: GAMES, pass, pro, signInScreen, getCard, tellApp: o => tellApp(o), shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
   // (a small helper the browser needs to offer "Install" for this page; it never stores anything, see sw.js)
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
   addEventListener('hashchange', () => {

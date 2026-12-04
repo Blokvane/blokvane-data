@@ -10,6 +10,11 @@
 //   pictures and videos this phone does not have yet, and hands the new list to the copy (BVTVPACK.adopt).
 // The player, the screens, their links and passes stay as the computer last sent them. Nothing goes to a server of
 // Blokvane's, and nothing is ever written to the Drive from here.
+//
+// The whole copy can come this way too. A copy travels straight from the computer to the phone, and straight does not
+// work from everywhere (another Wi-Fi, some networks). So the computer also puts its copy for a phone in the Drive
+// with each sync (the extension's bg-cloud.js, "phoneCopy"): the list with the screens, their links and passes, every
+// slideshow's piece, and the player. This page takes it from there (takeCopy), also when the phone has no copy yet.
 var BVTVDRIVE = (function () {
   'use strict';
   const STORE = 'bv-anywhere', ROOT = 'https://bv.invalid/', DB = 'bvgo-tvdrive';
@@ -85,13 +90,100 @@ var BVTVDRIVE = (function () {
 
   // ---------- reading the slideshows and making the copy fresh ----------
   const readJson = async (cache, path) => { try { const r = await cache.match(ROOT + path); return r ? await r.json() : null; } catch (e) { return null; } };
-  async function pull() {
+  const TYPES = { json: 'application/json', js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml',
+    gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf' };
+  const okFile = p => typeof p === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}){0,5}$/.test(p) && !p.includes('..');
+  // the pictures and videos the sync knows: which file each one is
+  function mediaRefs(entries) {
+    const refs = new Map(), metas = [];
+    for (const [id, e] of Object.entries(entries)) {
+      if (!id.startsWith('i/bvSignage/media/') || !e || !e.v || typeof e.v !== 'object') continue;
+      const rec = e.v, b = rec.blob;
+      if (typeof rec.id !== 'string' || !b || b.$bv !== 'blob' || typeof b.h !== 'string') continue;
+      refs.set(rec.id, b);
+      metas.push({ id: rec.id, name: String(rec.name || ''), type: String(rec.type || b.type || ''), size: +rec.size || +b.size || 0 });
+    }
+    return { refs, metas };
+  }
+  // one picture or video, fetched in its parts and unlocked here
+  async function mediaIn(C, store, cache, ref, name, type) {
+    const parts = [];
+    for (let i = 0; i < Math.max(1, +ref.n || 1); i++) {
+      const part = C.partName(ref.h, i);
+      const b = await store.get(part);
+      if (!b) throw err('A picture or video is missing from your sync. Open Sync on the computer that has it and press "Sync now".', 'missing');
+      parts.push(await C.open(keys, b, part));
+    }
+    await cache.put(ROOT + 'm/' + name, new Response(new Blob(parts, { type }), { headers: { 'Content-Type': type || 'application/octet-stream' } }));
+  }
+  // The computer's own copy for a phone, when one is in the Drive: taken whole (the player only when it is another one
+  // than this phone has). True when this phone's copy is that one now (mine.same: it had it already, or a newer one
+  // straight from the computer). False: there is none in this Drive.
+  async function takeCopy(mine, B, store, entries) {
+    const C = B.core;
+    const names = [...(await store.list()).keys()].filter(n => /^phone-[0-9a-f]{1,64}\.bin$/.test(n)).slice(0, 12);
+    // (several computers: the newest copy)
+    let best = null;
+    for (const n of names) {
+      try { const d = await C.openDoc(keys, await store.get(n), n); if (d && d.v === 1 && d.manifest && typeof d.manifest === 'object' && d.pieces && typeof d.pieces === 'object' && /^[0-9a-f]{1,64}$/.test(String(d.tag || '')) && (!best || +d.at > +best.at)) best = d; } catch (e) {}
+    }
+    if (!best) return false;
+    const m = Object.assign({}, best.manifest, { from: 'copy' });
+    if (!m.player || typeof m.player.hash !== 'string' || !m.player.files || !m.files || !m.media) return false;
+    const old = BVTVPACK.list();
+    // (this phone has this very copy, or a newer one that came straight from the computer: it stays)
+    if (old && +old.at >= +m.at) { mine.same = true; return true; }
+    const cache = await caches.open(STORE);
+    // the player
+    let havePlayer = !!(old && old.player && old.player.hash === m.player.hash);
+    if (havePlayer) for (const p of Object.keys(m.player.files)) if (!(await cache.match(ROOT + 'p/' + p))) { havePlayer = false; break; }
+    if (!havePlayer) {
+      const pn = 'pp-' + best.tag + '.bin', raw = await store.get(pn);
+      const pp = raw ? await C.openDoc(keys, raw, pn) : null;
+      if (!pp || pp.hash !== m.player.hash || !pp.files || typeof pp.files !== 'object') throw err('The copy in your Google Drive is not complete yet. On the computer, open Sync and press "Sync now", then try again.', 'nocopy');
+      for (const p of Object.keys(m.player.files)) {
+        if (!okFile(p) || typeof pp.files[p] !== 'string') throw err('The copy in your Google Drive is not complete yet. On the computer, open Sync and press "Sync now", then try again.', 'nocopy');
+        const type = TYPES[(p.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+        await cache.put(ROOT + 'p/' + p, new Response(new Blob([C.unb64(pp.files[p])], { type }), { headers: { 'Content-Type': type } }));
+      }
+    }
+    // every slideshow's piece
+    for (const sh of Array.isArray(m.shows) ? m.shows : []) {
+      const body = sh && typeof sh.id === 'string' ? best.pieces[sh.id] : null;
+      if (typeof body !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(sh.id)) throw err('The copy in your Google Drive is not complete yet. On the computer, open Sync and press "Sync now", then try again.', 'nocopy');
+      await cache.put(ROOT + 'w/' + sh.id + '.json', new Response(body, { headers: { 'Content-Type': 'application/json' } }));
+    }
+    // the pictures and videos this phone does not have yet, from the sync's own files
+    const { refs } = mediaRefs(entries), ids = best.mediaIds && typeof best.mediaIds === 'object' ? best.mediaIds : {};
+    const need = [];
+    for (const [name, x] of Object.entries(m.media)) {
+      const size = Array.isArray(x) ? +x[0] : 0, type = Array.isArray(x) ? String(x[1] || '') : '';
+      if (!okFile(name)) continue;
+      const have = old && old.media && old.media[name];
+      if (!(have && +have[0] === size && await cache.match(ROOT + 'm/' + name))) need.push([name, type]);
+    }
+    mine.state = 'files'; mine.total = need.length;
+    for (const [name, type] of need) {
+      const ref = refs.get(String(ids[name] || ''));
+      if (!ref) throw err('A picture or video is missing from your sync. Open Sync on the computer that has it and press "Sync now".', 'missing');
+      await mediaIn(C, store, cache, ref, name, type);
+      mine.done++;
+    }
+    // (this phone keeps a copy from now on, also when it had none before)
+    BVTVPACK.begin();
+    if (!(await BVTVPACK.adopt(m))) throw err('The copy could not be put on this phone.', 'error');
+    return true;
+  }
+  // o.copy: the whole copy is wanted (this phone may have none yet): it has to be in the Drive.
+  async function pull(o) {
     await ready;
     if (job && (job.state === 'reading' || job.state === 'files')) return state();
+    const wantCopy = !!(o && o.copy);
     const mine = job = { state: 'reading', done: 0, total: 0, error: '', code: '' };
     (async () => {
       try {
-        if (typeof BVTVPACK === 'undefined' || !BVTVPACK.has()) throw err('Save a copy from your computer on this phone first.', 'nocopy');
+        if (typeof BVTVPACK === 'undefined') throw err('This phone can not keep a copy.', 'error');
+        if (!wantCopy && !BVTVPACK.has()) throw err('Save a copy from your computer on this phone first.', 'nocopy');
         if (!keys) throw err('Type your sync password first.', 'password');
         const { B, store } = await driveOf();
         const C = B.core, S = B.sign;
@@ -101,20 +193,22 @@ var BVTVDRIVE = (function () {
         const sealed = await store.get('shared.bin');
         if (!sealed) throw err('Your sync has no slideshows yet. Open Sync on the computer and press "Sync now".', 'nosync');
         const entries = (await C.openDoc(keys, sealed, 'shared.bin')).entries || {};
+        // the computer's own copy for a phone, when it put one in the Drive: the screens, their links and passes too
+        const took = await takeCopy(mine, B, store, entries);
+        if (!took && !BVTVPACK.has()) throw err('Your computer has not put a copy in your Google Drive yet. On the computer, open Sync and press "Sync now", then try again.', 'nocopy');
+        mine.state = 'reading';
         const signage = entries['l/bvSignage'] && entries['l/bvSignage'].v;
+        const finish = () => { lastAt = Date.now(); try { localStorage.setItem('bvgo:tvdrive:at', String(lastAt)); } catch (e) {} mine.state = 'done'; };
+        // (the copy was taken whole and the sync has nothing more to say: done)
+        if (took && (!signage || typeof signage !== 'object')) { finish(); return; }
         if (!signage || typeof signage !== 'object') throw err('Your sync has no slideshows yet. Open Sync on the computer and press "Sync now".', 'nosync');
         // (the computer handed this phone a copy after it last synced: the phone's copy is the newer one, and stays)
         const old0 = BVTVPACK.list();
-        if (old0.from !== 'drive' && +entries['l/bvSignage'].t > 0 && +entries['l/bvSignage'].t < +old0.at) { mine.same = true; lastAt = Date.now(); try { localStorage.setItem('bvgo:tvdrive:at', String(lastAt)); } catch (e) {} mine.state = 'done'; return; }
-        // the pictures and videos the sync knows: which file each one is
-        const refs = new Map(), metas = [];
-        for (const [id, e] of Object.entries(entries)) {
-          if (!id.startsWith('i/bvSignage/media/') || !e || !e.v || typeof e.v !== 'object') continue;
-          const rec = e.v, b = rec.blob;
-          if (typeof rec.id !== 'string' || !b || b.$bv !== 'blob' || typeof b.h !== 'string') continue;
-          refs.set(rec.id, b);
-          metas.push({ id: rec.id, name: String(rec.name || ''), type: String(rec.type || b.type || ''), size: +rec.size || +b.size || 0 });
-        }
+        // (a copy the computer made, straight or through the Drive, after it last synced its slideshows has them all)
+        // (its time is the computer's own, like the sync's: a list this phone made itself, "drive", is never trusted that way)
+        if (old0.from !== 'drive' && +entries['l/bvSignage'].t > 0 && +entries['l/bvSignage'].t < +old0.at) { if (!took) mine.same = true; lastAt = Date.now(); try { localStorage.setItem('bvgo:tvdrive:at', String(lastAt)); } catch (e) {} mine.state = 'done'; return; }
+        mine.same = false;
+        const { refs, metas } = mediaRefs(entries);
         // what the computer's own pieces say and the sync does not carry (it belongs to that computer)
         const cache = await caches.open(STORE);
         const old = BVTVPACK.list();
@@ -137,16 +231,9 @@ var BVTVDRIVE = (function () {
           const have = old.media[name];
           if (!(have && +have[0] === m.size && await cache.match(ROOT + 'm/' + name))) need.push([name, m]);
         }
-        mine.state = 'files'; mine.total = need.length;
+        mine.state = 'files'; mine.total = need.length; mine.done = 0;
         for (const [name, m] of need) {
-          const ref = refs.get(m.id), parts = [];
-          for (let i = 0; i < Math.max(1, +ref.n || 1); i++) {
-            const part = C.partName(ref.h, i);
-            const b = await store.get(part);
-            if (!b) throw err('A picture or video is missing from your sync. Open Sync on the computer that has it and press "Sync now".', 'missing');
-            parts.push(await C.open(keys, b, part));
-          }
-          await cache.put(ROOT + 'm/' + name, new Response(new Blob(parts, { type: m.type }), { headers: { 'Content-Type': m.type || 'application/octet-stream' } }));
+          await mediaIn(C, store, cache, refs.get(m.id), name, m.type);
           mine.done++;
         }
         for (const sh of pieces.shows) await cache.put(ROOT + 'w/' + sh.id + '.json', new Response(sh.body, { headers: { 'Content-Type': 'application/json' } }));

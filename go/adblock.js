@@ -2258,6 +2258,28 @@
     // (the account may have changed in the app's More: what is shown is never the person's before)
     redraw: () => { drawn = ''; if (who() !== Sfor) { S = null; failed = ''; wantLicense = 0; toldApp = ''; draw(); load(); return; } draw(); },
     goodToKnow: () => goodToKnow(),
+    // The parts of the app that are free to try (KeyVane, say): their days are kept by Blokvane's server for each
+    // person, the same ones as on the computer. trial(features) tells it which parts were just used for the first time
+    // ([[name, seconds ago]], none: only asks) and tells the app what the server knows: { k: 'trial', ok, pro, fd }
+    // (fd: when each part started, in seconds; pro: this phone is on a license). Signed out: { ok: false }.
+    trial: async features => {
+      const out = { k: 'trial', ok: false, pro: false, fd: {} };
+      try {
+        if (acct()) {
+          const list = (Array.isArray(features) ? features : []).filter(f => Array.isArray(f) && typeof f[0] === 'string' && /^[A-Za-z][A-Za-z0-9]{1,31}$/.test(f[0])).slice(0, 12).map(f => [f[0], Math.max(0, Math.min(86400, Math.round(+f[1] || 0)))]);
+          const r = list.length ? await ask('/v1/trial/use', { browser: 'phone', features: list }) : await ask('/v1/license/check', { browser: 'phone' });
+          if (r.ok) {
+            out.ok = true;
+            out.pro = r.data.plan === 'pro' || r.data.plan === 'trial';
+            // (the free license is signed; what it says is in its first part)
+            try { const body = String(r.data.token || '').split('.')[0]; if (body) { const j = JSON.parse(atob(body.replace(/-/g, '+').replace(/_/g, '/'))); if (j && j.fd && typeof j.fd === 'object') for (const k of Object.keys(j.fd).slice(0, 80)) if (/^[A-Za-z][A-Za-z0-9]{1,31}$/.test(k) && +j.fd[k] > 0) out.fd[k] = Math.round(+j.fd[k]); } } catch (e) {}
+            // (a Pro license says the starts in the open, when it says them at all)
+            try { const st = r.data.starts; if (st && typeof st === 'object') for (const k of Object.keys(st).slice(0, 80)) if (/^[A-Za-z][A-Za-z0-9]{1,31}$/.test(k) && +st[k] > 0 && !out.fd[k]) out.fd[k] = Math.round(+st[k]); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      try { BvNative.postMessage(JSON.stringify(out)); } catch (e) {}
+    },
     // (buying a license from the app's More: the one-time link that opens blokvane.com with this person signed in.
     // 'account' is the plan page, anything else the prices. The app is told the link, or '' when there is none.)
     siteLink: async to => {
@@ -2306,7 +2328,11 @@
         all = { asked: n(t.asked), stopped: n((+t.blocked || 0) + (+t.country || 0)), since: n(t.since), today: n(S.stats.today) };
       }
     } catch (e) {}
-    const msg = JSON.stringify({ k: 'acct', days, all, ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
+    // (and whether ad blocking is open on this kind of phone yet: on Android it opens step by step, and the app's
+    // "Free and Pro" page never promises it before it is)
+    const I = info();
+    const soon = plat() === 'android' && (a && S ? !S.available || S.android !== 'yes' : I.open === 'none' || I.droid !== 'all');
+    const msg = JSON.stringify({ k: 'acct', days, all, soon, ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
     if (!NATIVE || msg === toldApp) return;
     toldApp = msg;
     try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}
@@ -2380,7 +2406,7 @@
     readHash();
     draw();
     try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
-    infoFresh().then(changed => { if (changed && !acct()) draw(); });
+    infoFresh().then(changed => { if (changed && !acct()) draw(); else if (changed) tellApp(); });
     if (lookNow() !== 'auto') barLook();
     if (window.BVAPPS) {
       BVAPPS.onchange(() => { if (tab === 'more' && !closeSheet) draw(); });

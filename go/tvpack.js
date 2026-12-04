@@ -1,6 +1,7 @@
 // Blokvane on the phone: this phone's own copy of the TV screens, so it can stand in for the computer while that is off.
 //
-// The computer (Blokvane's extension, bg-live2.js "tvPack") sends the copy straight to this phone, sealed: the player,
+// The computer (Blokvane's extension, bg-live2.js "tvPack") sends the copy straight to this phone, sealed (or, when the
+// phone is not near it, through the person's own Google Drive with Blokvane Sync, tvdrive.js): the player,
 // every slideshow as the piece a screen's file is made of, their pictures and videos, the screens with their links and
 // passes, and the key the TVs believe. It is kept in this page's own storage (the "bv-anywhere" box, the same shape the
 // computer keeps), and nowhere else: never on a server.
@@ -307,6 +308,8 @@ var BVTVPACK = (function () {
     done: job ? job.done : 0, total: job ? job.total : 0, failed: !!(job && job.state === 'failed'), why: job && job.state === 'failed' ? String(job.why || '') : '', hosting, waiting: Object.keys(meta.pending).length + meta.added.length,
     spares: manifest ? sparesLeft().length : 0, full: !!(manifest && manifest.free === 0) });
   async function save(pc) { meta.on = true; keep(); lastRefresh = Date.now(); refresh(pc); return state(); }
+  // (a whole copy is about to come through the person's own Google Drive, tvdrive.js: this phone keeps one from now on)
+  function begin() { if (!meta.on) { meta.on = true; keep(); } }
   async function size(pc) { const r = await pc.ask('tvPack', { dry: true, have: meta.on ? meta.tags : {} }, { timeout: 30000 }); return { bytes: +r.all || 0, need: +r.bytes || 0 }; }
   async function drop() {
     hostOff();
@@ -319,5 +322,5 @@ var BVTVPACK = (function () {
 
   // (something was changed on the computer from this phone: the copy is made fresh at the next look)
   const touch = () => { lastRefresh = 0; wasHere = false; };
-  return { hasJob: id => addJobs.has(String(id || '')), adopt, list: () => (manifest ? JSON.parse(JSON.stringify(manifest)) : null), fileIn, tick, touch, has, local, state, save, size, drop, ready };
+  return { hasJob: id => addJobs.has(String(id || '')), adopt, begin, list: () => (manifest ? JSON.parse(JSON.stringify(manifest)) : null), fileIn, tick, touch, has, local, state, save, size, drop, ready };
 })();

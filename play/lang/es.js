@@ -1491,5 +1491,13 @@ BVI18N.add("es", {
 "You come right back here, with every choice open.": "Vuelves aquí mismo, con todas las opciones abiertas.",
 "This is the free game": "Esta es la partida gratis",
 "Everything Blokvane does: $2.49 a month": "Todo lo que hace Blokvane: $2.49 al mes",
-"See everything Blokvane does": "Mira todo lo que hace Blokvane"
+"See everything Blokvane does": "Mira todo lo que hace Blokvane",
+"Pick the screen everyone will watch. Everyone else joins from their own phone: no app, no account.": "Elige la pantalla que todos verán. Los demás se unen desde su propio teléfono: sin app y sin cuenta.",
+"Where will everyone watch?": "¿Dónde lo verán todos?",
+"Scan the TV's code": "Escanea el código de la tele",
+"The TV shows a QR code at {addr}. Point this phone at it.": "La tele muestra un código QR en {addr}. Apunta este teléfono hacia él.",
+"Type the TV's code": "Escribe el código de la tele",
+"A Chromecast or a Google TV. The game opens there, and you play right here.": "Un Chromecast o un Google TV. El juego se abre allí y tú juegas aquí mismo.",
+"Play on this phone": "Jugar en este teléfono",
+"The game and your own answers together on this screen. Good for a quick try.": "El juego y tus respuestas juntos en esta pantalla. Ideal para probar rápido."
 });

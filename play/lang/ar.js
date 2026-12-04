@@ -1587,5 +1587,13 @@ BVI18N.add("ar", {
 "You come right back here, with every choice open.": "تعود إلى هنا بالذات، وكل الخيارات مفتوحة.",
 "This is the free game": "هذه هي اللعبة المجانية",
 "Everything Blokvane does: $2.49 a month": "كل ما يفعله Blokvane: $2.49 في الشهر",
-"See everything Blokvane does": "شاهد كل ما يفعله Blokvane"
+"See everything Blokvane does": "شاهد كل ما يفعله Blokvane",
+"Pick the screen everyone will watch. Everyone else joins from their own phone: no app, no account.": "اختر الشاشة التي سيشاهدها الجميع. الباقون ينضمون من هواتفهم: بلا تطبيق ولا حساب.",
+"Where will everyone watch?": "أين سيشاهد الجميع؟",
+"Scan the TV's code": "امسح رمز التلفاز",
+"The TV shows a QR code at {addr}. Point this phone at it.": "التلفاز يعرض رمز QR على {addr}. وجّه هذا الهاتف نحوه.",
+"Type the TV's code": "اكتب رمز التلفاز",
+"A Chromecast or a Google TV. The game opens there, and you play right here.": "Chromecast أو Google TV. تُفتح اللعبة هناك وتلعب أنت من هنا.",
+"Play on this phone": "العب على هذا الهاتف",
+"The game and your own answers together on this screen. Good for a quick try.": "اللعبة وإجاباتك معاً على هذه الشاشة. مناسب لتجربة سريعة."
 });

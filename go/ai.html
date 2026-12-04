@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blokvane AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- This page draws nothing. The Blokvane app for Android opens it out of sight to run Blokvane AI for "Check a
+     message": the model reads the message right here on the phone, and this page can send nothing anywhere (it may
+     only fetch Blokvane's own public files: the model and the engine that runs it). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+</head>
+<body>
+<script src="../ai/ort-1/ort.wasm.min.js"></script>
+<script src="ai.js?v=1"></script>
+</body>
+</html>
