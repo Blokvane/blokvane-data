@@ -153,5 +153,31 @@ var BVPASS = (function () {
     });
   }
   function signOut(session) { return session ? ask('/v1/auth/logout', {}, session).then(function () { return true; }) : Promise.resolve(true); }
-  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
+  // 8. a self-destructing message from the app (KeyVane's "Send a secret"): the app locked it, and only what is locked
+  //    comes through here. make (signed in): -> { id, expires_at, views }; drop: -> { ok }; look: -> { views_left, ... };
+  //    or { error, code }
+  function secret(kind, body, session) {
+    if (['make', 'drop', 'look'].indexOf(kind) < 0) return Promise.resolve({ error: 'no', code: 'no' });
+    if (kind === 'make' && !session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var b = body && typeof body === 'object' ? body : {}, send = {};
+    (kind === 'make' ? ['iv', 'ct', 'salt', 'proof', 'views', 'hours'] : kind === 'drop' ? ['id', 'proof'] : ['id']).forEach(function (k) { if (b[k] !== undefined) send[k] = b[k]; });
+    return ask('/v1/secret/' + kind, send, kind === 'make' ? session : null).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
+    });
+  }
+  // 9. KeyVane's emergency access from the app (a kit locked by the app; pass.js carries only that, signed in):
+  //    save, checkin, state, pause, drop -> what the server says, or { error, code }
+  function emergency(kind, body, session) {
+    var keys = { save: ['id', 'iv', 'ct', 'proof', 'wrap', 'trusted_name', 'trusted_email', 'owner_name', 'days'], checkin: [], state: [], pause: ['id', 'paused'], drop: ['id'] };
+    if (!keys[kind]) return Promise.resolve({ error: 'no', code: 'no' });
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var b = body && typeof body === 'object' ? body : {}, send = {};
+    keys[kind].forEach(function (k) { if (b[k] !== undefined && b[k] !== null) send[k] = b[k]; });
+    return ask('/v1/emergency/' + kind, send, session).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
+    });
+  }
+  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, secret: secret, emergency: emergency, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
 })();

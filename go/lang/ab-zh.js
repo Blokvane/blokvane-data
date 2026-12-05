@@ -502,5 +502,12 @@ BVAB.add('zh', {
   "Checking this browser...": "正在检查这个浏览器...",
   "Checked. Go back to the Blokvane app.": "已检查。请回到 Blokvane 应用。",
   "Run the test in Chrome": "在 Chrome 中运行测试",
-  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "这部手机的广告拦截是在 Chrome 中设置的，所以它在 Chrome 中拦截，测试也只有在那里才准确。在这里运行会显示 0%。"
+  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "这部手机的广告拦截是在 Chrome 中设置的，所以它在 Chrome 中拦截，测试也只有在那里才准确。在这里运行会显示 0%。",
+  "When it opens on Android": "在 Android 上开放后",
+  "Ads blocked everywhere": "处处拦截广告",
+  "In every app and every browser on this phone, games too.": "在这部手机的所有应用和所有浏览器中，游戏里也一样。",
+  "Try it free for a day": "免费试用一天",
+  "1 day free after you sign in. No card.": "登录后免费 1 天。不需要银行卡。",
+  "Then $2.49 a month": "之后每月 $2.49",
+  "For this phone, less by the year. Stop any time.": "这部手机专用，按年付更便宜。随时可以停止。"
 });

@@ -1,0 +1,58 @@
+/* The page that opens a KeyVane emergency kit: the same night sky and glass card as a secret message (../s/s.css), with
+   the kit itself laid out like a careful letter: the note first, then each thing on its own card, secrets hidden until
+   asked for. Light when the phone or computer is light; prints cleanly. */
+.app.wide { max-width: 760px; }
+.card.wait .facts li, .card.ready .facts li { text-align: start; }
+.askbox { margin-top: 6px; }
+.askbox .hint.warn { color: var(--text); font-weight: 600; }
+.askbox .hint.bad { color: var(--bad); font-weight: 700; }
+.askbox .hint:empty { display: none; }
+.seal.open { filter: drop-shadow(0 12px 18px rgba(47, 203, 126, .45)) hue-rotate(80deg) saturate(1.2); }
+.card.kitcard { text-align: start; padding: 26px 22px 22px; }
+.card.kitcard h1, .card.kitcard > .sub { text-align: center; }
+.card.kitcard > .sub { margin-bottom: 18px; }
+.letter { margin: 0 0 18px; padding: 16px 18px 18px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 221, 85, .14), rgba(255, 174, 26, .08)); border: 1px solid rgba(255, 203, 46, .45); }
+.letter figcaption { font-weight: 800; color: var(--gold2); margin: 0 0 6px; }
+@media (prefers-color-scheme: light) { .letter figcaption { color: #8a5a00; } .letter { border-color: rgba(201, 130, 0, .4); } }
+.letter blockquote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 17px/1.6 'BV Nunito', system-ui, sans-serif; unicode-bidi: plaintext; }
+.row.tools { margin: 0 0 4px; }
+@media (min-width: 420px) { .row.tools { grid-template-columns: 1fr 1fr; } }
+.in.find { margin: 10px 0 6px; font: 600 16px/1.3 'BV Nunito', system-ui, sans-serif; min-height: 48px; }
+.kit { display: grid; gap: 10px; margin-top: 8px; }
+.fold { font: 700 15px/1.3 'BV Fredoka', 'BV Nunito', system-ui, sans-serif; color: var(--dim); margin: 14px 4px 0; text-transform: none; }
+.it { background: var(--well); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 10px; }
+.it header { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.it .av { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 17px/1 'BV Fredoka', system-ui, sans-serif; background: #2f63c8; }
+.av.c0 { background: #d9483b; } .av.c1 { background: #c4620f; } .av.c2 { background: #9c7a00; } .av.c3 { background: #2b8a3e; }
+.av.c4 { background: #0b7f86; } .av.c5 { background: #2f63c8; } .av.c6 { background: #6f4bc9; } .av.c7 { background: #b23a7e; }
+.it .nm { display: flex; flex-direction: column; min-width: 0; }
+.it .nm b { font-size: 17px; overflow-wrap: anywhere; }
+.it .nm small { color: var(--dim); font-size: 14px; }
+.rows { display: grid; }
+.fr { display: grid; grid-template-columns: minmax(96px, 30%) 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--line); }
+.fk { color: var(--dim); font-size: 14px; font-weight: 700; }
+.fr .v { font: 600 15.5px/1.4 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; overflow-wrap: anywhere; min-width: 0; unicode-bidi: plaintext; }
+.fr .v a { color: var(--text); }
+.fx { display: flex; gap: 6px; }
+.mini { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 10px; padding: 6px 10px; min-height: 34px; font: 700 13.5px/1 'BV Nunito', system-ui, sans-serif; cursor: pointer; }
+.mini:hover { border-color: var(--gold2); }
+.mini.ok { border-color: var(--ok); color: var(--ok); }
+.mini:focus-visible, .in.find:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.nt { border-top: 1px solid var(--line); padding: 8px 2px 4px; }
+.nt p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.hint.none { text-align: center; }
+.care { margin: 20px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--well); }
+.care p { margin: 4px 0 0; color: var(--dim); }
+@media (max-width: 520px) {
+  .fr { grid-template-columns: 1fr auto; }
+  .fr .fk { grid-column: 1 / -1; }
+}
+@media print {
+  :root { --text: #000; --dim: #333; --line: #bbb; --well: #fff; }
+  body { background: #fff !important; color: #000; }
+  .top, footer, .tools, .hint.small, .in.find, .mini, .live { display: none !important; }
+  .card { box-shadow: none; border: 0; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
+  .app.wide { max-width: none; padding: 0; }
+  .it { break-inside: avoid; }
+  .letter { background: #fff; border-color: #999; }
+}

@@ -1884,7 +1884,7 @@
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
       arg = arg && typeof arg === 'object' ? arg : {};
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv'].includes(op)) out.error = 'no';
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv', 'driveKvPut', 'driveKvList', 'driveKvGet', 'driveKvDrop', 'secretMake', 'secretDrop', 'secretLook', 'emSave', 'emCheckin', 'emState', 'emPause', 'emDrop'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
@@ -1903,9 +1903,26 @@
                 else if (op === 'drivePull') out.data = await DRIVE.pull({ copy: arg.copy === true });
                 else if (op === 'driveForget') out.data = await DRIVE.forget();
                 else if (op === 'driveKv') out.data = await DRIVE.kv();
+                // (the copy of a vault made on this phone: put there, listed, fetched, removed)
+                else if (op === 'driveKvPut') out.data = await DRIVE.kvPut(arg.name, arg.text);
+                else if (op === 'driveKvList') out.data = await DRIVE.kvList();
+                else if (op === 'driveKvGet') out.data = await DRIVE.kvGet(arg.name);
+                else if (op === 'driveKvDrop') out.data = await DRIVE.kvDrop(arg.name);
                 else out.data = DRIVE.state();
               } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.code = String((e && e.code) || 'error').slice(0, 20); }
             }
+          }
+          // KeyVane's emergency access from this phone (the kit locked by the app; pass.js carries only that)
+          else if (op.startsWith('em')) {
+            const a = pass.get();
+            const r = typeof BVPASS === 'undefined' || !BVPASS.emergency ? { error: 'no', code: 'no' } : await BVPASS.emergency(op.slice(2).toLowerCase(), arg, a && a.session);
+            if (r && r.error) { out.error = String(r.error).slice(0, 200); out.code = String(r.code || 'error').slice(0, 20); } else out.data = r;
+          }
+          // a self-destructing message from KeyVane on this phone (locked by the app; pass.js carries only that)
+          else if (op.startsWith('secret')) {
+            const a = pass.get();
+            const r = typeof BVPASS === 'undefined' || !BVPASS.secret ? { error: 'no', code: 'no' } : await BVPASS.secret(op.slice(6).toLowerCase(), arg, a && a.session);
+            if (r && r.error) { out.error = String(r.error).slice(0, 200); out.code = String(r.code || 'error').slice(0, 20); } else out.data = r;
           }
           else if (op === 'packState') out.data = PACK ? PACK.state() : { on: false, saved: false };
           else if (op === 'packDrop') out.data = PACK ? await PACK.drop() : { on: false, saved: false };

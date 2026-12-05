@@ -9,7 +9,10 @@
 // - reads the slideshows, makes their pieces with the extension's own code (tv-build.js, unchanged), fetches only the
 //   pictures and videos this phone does not have yet, and hands the new list to the copy (BVTVPACK.adopt).
 // The player, the screens, their links and passes stay as the computer last sent them. Nothing goes to a server of
-// Blokvane's, and nothing is ever written to the Drive from here.
+// Blokvane's, and nothing of the sync is ever written to the Drive from here.
+//
+// One thing this page does write, when the person asks for it: the copy of a KeyVane vault made on this phone
+// (kvPut, at the end of this file). It is a file of its own beside the sync, never a part of it.
 //
 // The whole copy can come this way too. A copy travels straight from the computer to the phone, and straight does not
 // work from everywhere (another Wi-Fi, some networks). So the computer also puts its copy for a phone in the Drive
@@ -278,7 +281,50 @@ var BVTVDRIVE = (function () {
     } catch (e) { throw fail(e); }
   }
 
+  // ---------- KeyVane's own copy: a vault made on this phone, kept in the person's own Drive too ----------
+  // The app hands over its vault exactly as it keeps it: locked with the master password, which never leaves the app.
+  // This page only carries that locked text to the app's own hidden folder of the Drive, and back when the person
+  // gets a new phone. It needs the sign-in to Google and nothing else: no sync, and no sync password. The file has a
+  // name of its own ("keyvane-phone-..."), which the computer's sync never reads, changes or removes.
+  const KV_COPY = /^keyvane-phone-[a-z0-9]{1,24}\.bin$/, KV_MAX = 1400000;
+  async function kvPut(name, text) {
+    try {
+      if (!KV_COPY.test(String(name)) || typeof text !== 'string' || text.length < 20) throw err('That is not a vault.', 'bad');
+      const bytes = new TextEncoder().encode(text);
+      if (bytes.length > KV_MAX) throw err('This vault is too big to keep in Google Drive for now.', 'big');
+      const { store } = await driveOf();
+      const m = await store.put(name, bytes);
+      return { name, size: m && m.size ? m.size : bytes.length, at: Date.now() };
+    } catch (e) { throw fail(e); }
+  }
+  // the copies there are (a person may have more than one vault), newest first
+  async function kvList() {
+    try {
+      const { store } = await driveOf();
+      const all = await store.list();
+      return { files: [...all].filter(([n]) => KV_COPY.test(n)).map(([n, m]) => ({ name: n, size: m.size || 0, at: Date.parse(String(m.rev || '').split(':').slice(1).join(':')) || 0 })).sort((a, b) => b.at - a.at).slice(0, 20) };
+    } catch (e) { throw fail(e); }
+  }
+  async function kvGet(name) {
+    try {
+      if (!KV_COPY.test(String(name))) throw err('That is not a vault.', 'bad');
+      const { store } = await driveOf();
+      const b = await store.get(name);
+      if (!b) throw err('There is no copy of your vault in your Google Drive.', 'nocopy');
+      if (b.length > KV_MAX) throw err('This vault is too big for the phone for now.', 'big');
+      return { name, text: td.decode(b) };
+    } catch (e) { throw fail(e); }
+  }
+  async function kvDrop(name) {
+    try {
+      if (!KV_COPY.test(String(name))) throw err('That is not a vault.', 'bad');
+      const { store } = await driveOf();
+      await store.del(name);
+      return { name, gone: true };
+    } catch (e) { throw fail(e); }
+  }
+
   const state = () => ({ signedIn: signedIn(), hasKey: !!keys, busy: !!(job && (job.state === 'reading' || job.state === 'files')), step: job ? job.state : '', done: job ? job.done : 0, total: job ? job.total : 0,
     same: !!(job && job.same), error: job && job.state === 'failed' ? job.error : '', code: job && job.state === 'failed' ? job.code : '', at: lastAt });
-  return { ready, setToken, open, pull, forget, state, kv };
+  return { ready, setToken, open, pull, forget, state, kv, kvPut, kvList, kvGet, kvDrop };
 })();

@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '33';
+  const V = '38';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -185,6 +185,15 @@
     return ol;
   }
   function bullets(parent, list) { const ul = el('ul', 'plain', parent); for (const t of list) el('li', '', ul, t); return ul; }
+  // While Android is "soon": what it will do there, and what it will cost, so nobody has to guess
+  function soonInfo(parent) {
+    el('div', 'sec', parent, T('When it opens on Android'));
+    steps(parent, [
+      [T('Ads blocked everywhere'), T('In every app and every browser on this phone, games too.')],
+      [T('Try it free for a day'), T('1 day free after you sign in. No card.')],
+      [T('Then $2.49 a month'), T('For this phone, less by the year. Stop any time.')]
+    ]);
+  }
 
   // a sheet from the bottom. The phone's Back closes it.
   let closeSheet = null;
@@ -864,6 +873,7 @@
       if (soon) {
         const b = btn(T('Coming soon on Android'), { kind: 'go', icon: 'clock' }, v); b.disabled = true;
         el('p', 'under', v, T('You can run the Ad Blocker Test today: it is under "Test" below.'));
+        soonInfo(v);
         const st = el('div', 'stack', v); st.style.marginTop = '16px';
         btn(T('Sign in'), {}, st, () => signIn());
         btn(T('Get Blokvane for your computer'), { href: SITE + '/download' }, st);
@@ -914,6 +924,7 @@
       dial(v, 'off', T('Soon'), 'Android');
       const b = btn(T('Coming soon on Android'), { kind: 'go', icon: 'clock' }, v); b.disabled = true;
       el('p', 'under', v, T('Nothing was changed on this phone or on your licenses.'));
+      soonInfo(v);
       el('div', 'sec', v, T('What works today'));
       const ls = el('div', 'list', v);
       row(ls, 'hex', T('Run the Ad Blocker Test'), T('See what gets through on this phone right now'), () => go('test'));

@@ -502,5 +502,12 @@ BVAB.add('es', {
   "Checking this browser...": "Comprobando este navegador...",
   "Checked. Go back to the Blokvane app.": "Comprobado. Vuelve a la app Blokvane.",
   "Run the test in Chrome": "Hacer la prueba en Chrome",
-  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "El bloqueo de anuncios de este teléfono se configuró en Chrome, así que es en Chrome donde bloquea y donde la prueba dice la verdad. Hecha aquí, mostraría 0%."
+  "Ad blocking on this phone was set up in Chrome, so Chrome is where it blocks and where the test tells the truth. Run here, it would show 0%.": "El bloqueo de anuncios de este teléfono se configuró en Chrome, así que es en Chrome donde bloquea y donde la prueba dice la verdad. Hecha aquí, mostraría 0%.",
+  "When it opens on Android": "Cuando abra en Android",
+  "Ads blocked everywhere": "Anuncios bloqueados en todas partes",
+  "In every app and every browser on this phone, games too.": "En todas las apps y todos los navegadores de este teléfono, también en los juegos.",
+  "Try it free for a day": "Pruébalo gratis un día",
+  "1 day free after you sign in. No card.": "1 día gratis después de iniciar sesión. Sin tarjeta.",
+  "Then $2.49 a month": "Después, $2.49 al mes",
+  "For this phone, less by the year. Stop any time.": "Para este teléfono, menos si pagas por año. Para cuando quieras."
 });
