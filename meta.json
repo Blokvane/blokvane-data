@@ -1,0 +1,178 @@
+{
+ "format": 1,
+ "made": "2026-12-05T17:09:54.699Z",
+ "ads": {
+  "v": "ba0f02ac760f9c71",
+  "sha256": "8ad9bd8521759878b2bb59849d2ec51996b4439dfb382bb62188aede8c16b752",
+  "bytes": 9604300,
+  "rules": 20870,
+  "sites": 216725,
+  "patterns": 17143,
+  "hide": 38440,
+  "base": "a202612041657",
+  "baseSha256": "ec32d2fe8cf0a2082f082d48f4785efbd98bde6bd9a54cc53200a9c3c92b054a",
+  "baseMade": "2026-12-04T16:57:16.976Z",
+  "deltaSha256": "2da5d7a61a88cbc1802c3bf6ae62e08c9ec6385218c1d6e18c39cb93b65eae4f",
+  "deltaBytes": 17179,
+  "made": "2026-12-05T17:09:54.699Z"
+ },
+ "security": {
+  "v": "db06ffc7c9709951",
+  "base": "b202612020857",
+  "baseSha256": "5ded157f644825041048dad192f6de12a0c1d95d385ccecf94d7a76758fd72c7",
+  "baseMade": "2026-12-02T08:57:10.645Z",
+  "deltaSha256": "48527eed7b5cf9ff2af029ee3aecbbc92c4c82774c19c75143c408d763499f70",
+  "deltaBytes": 98113,
+  "count": 564739,
+  "malware": 3325,
+  "phishing": 561414,
+  "from": [
+   {
+    "name": "Phishing.Database",
+    "sites": 391261
+   },
+   {
+    "name": "uBlock Origin filters: Badware risks",
+    "sites": 3338
+   },
+   {
+    "name": "MetaMask eth-phishing-detect",
+    "sites": 118318
+   },
+   {
+    "name": "polkadot{.js} phishing list",
+    "sites": 54796
+   },
+   {
+    "name": "TweetFeed",
+    "sites": 930
+   }
+  ],
+  "made": "2026-12-05T17:09:54.699Z"
+ },
+ "hints": {
+  "v": "4a5065a7a4605569",
+  "crowded": [
+   "000webhostapp.com",
+   "arweave.net",
+   "atwebpages.com",
+   "blogspot.am",
+   "blogspot.bg",
+   "blogspot.fi",
+   "blogspot.hr",
+   "blogspot.is",
+   "blogspot.li",
+   "blogspot.lu",
+   "blogspot.md",
+   "blogspot.sn",
+   "blogspot.tw",
+   "blogspot.ug",
+   "cf-ipfs.com",
+   "co.vu",
+   "crabdance.com",
+   "dweb.link",
+   "ewp.live",
+   "ey.r.appspot.com",
+   "filesusr.com",
+   "fleek.co",
+   "framer.ai",
+   "framer.app",
+   "glitch.me",
+   "infura-ipfs.io",
+   "mybluehost.me",
+   "nftstorage.link",
+   "qwo231sdx.club",
+   "r2.dev",
+   "raw.ic0.app",
+   "repl.co",
+   "replit.dev",
+   "rj.r.appspot.com",
+   "runcloud.link",
+   "sspl.com.au",
+   "surge.sh",
+   "swtest.ru",
+   "tmweb.ru",
+   "trycloudflare.com",
+   "tw1.ru",
+   "typedream.app",
+   "uc.r.appspot.com",
+   "usrfiles.com",
+   "w3s.link",
+   "wcnv20.cn",
+   "webcindario.com",
+   "weeblysite.com",
+   "wixstudio.com",
+   "wl.r.appspot.com",
+   "xsph.ru",
+   "yolasite.com"
+  ],
+  "baits": [
+   "downcb",
+   "login"
+  ]
+ },
+ "phone": {
+  "v": "c6642bb9102b0367",
+  "sha256": "97013541f9a68c7be7dea8b9ca6cd06be727a3534c66481e4e0e49d5c8e906ff",
+  "bytes": 57956,
+  "names": 2339,
+  "popups": 2333,
+  "fixes": 6,
+  "endings": [],
+  "keep": 0,
+  "made": "2026-12-05T07:38:41.863Z",
+  "patterns": 485
+ },
+ "sources": [
+  {
+   "name": "EasyList and EasyPrivacy",
+   "home": "https://easylist.to",
+   "license": "GPLv3 or CC BY-SA 3.0"
+  },
+  {
+   "name": "uBlock Origin filters (uAssets): uBlock filters, privacy, quick fixes, unbreak, resource abuse, cookie notices, badware risks",
+   "home": "https://github.com/uBlockOrigin/uAssets",
+   "license": "GPLv3"
+  },
+  {
+   "name": "AdGuard DNS filter",
+   "home": "https://github.com/AdguardTeam/AdGuardSDNSFilter",
+   "license": "GPLv3"
+  },
+  {
+   "name": "AdmiraList",
+   "home": "https://github.com/jkrejcha/AdmiraList",
+   "license": "CC0 1.0 (public domain)"
+  },
+  {
+   "name": "Phishing.Database",
+   "home": "https://github.com/Phishing-Database/Phishing.Database",
+   "license": "MIT, Copyright (c) 2018-2025 Mitchell Krog, Nissar Chababy and the Phishing.Database Contributors"
+  },
+  {
+   "name": "uBlock Origin filters: Badware risks",
+   "home": "https://github.com/uBlockOrigin/uAssets",
+   "license": "GPLv3"
+  },
+  {
+   "name": "MetaMask eth-phishing-detect",
+   "home": "https://github.com/MetaMask/eth-phishing-detect",
+   "license": "DBAD Public License 1.2, Copyright (C) 2018 kumavis"
+  },
+  {
+   "name": "polkadot{.js} phishing list",
+   "home": "https://github.com/polkadot-js/phishing",
+   "license": "Apache License 2.0"
+  },
+  {
+   "name": "TweetFeed",
+   "home": "https://github.com/0xDanielLopez/TweetFeed",
+   "license": "CC0 1.0 (public domain)"
+  },
+  {
+   "name": "Chrome UX Report, most-visited sites (crux-top-lists)",
+   "home": "https://github.com/zakird/crux-top-lists",
+   "license": "CC BY 4.0 (the Chrome UX Report, by Google)"
+  }
+ ]
+}
