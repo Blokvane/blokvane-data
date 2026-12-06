@@ -1499,5 +1499,10 @@ BVI18N.add("zh", {
 "Type the TV's code": "输入电视上的码",
 "A Chromecast or a Google TV. The game opens there, and you play right here.": "Chromecast 或 Google TV。游戏在那里打开，你就在这里玩。",
 "Play on this phone": "在这部手机上玩",
-"The game and your own answers together on this screen. Good for a quick try.": "游戏和你的答案一起显示在这个屏幕上。适合快速试玩。"
+"The game and your own answers together on this screen. Good for a quick try.": "游戏和你的答案一起显示在这个屏幕上。适合快速试玩。",
+"This is part of Blokvane Pro": "这是 Blokvane Pro 的一部分",
+"This account doesn't have Blokvane Pro.": "这个账户没有 Blokvane Pro。",
+"Already have Blokvane Pro? Sign in with that email and everything opens here too.": "已经有 Blokvane Pro？用那个邮箱登录，这里也会全部打开。",
+"Turn on Screen Mirroring so the TV shows this iPhone. Then tap the button: the game and your own answers show together.": "打开“屏幕镜像”，让电视显示这台 iPhone。然后点按钮：游戏和你自己的答案会一起显示。",
+"Turn on Cast or Smart View so the TV shows this phone. Then tap the button: the game and your own answers show together.": "打开“投放”或 Smart View，让电视显示这部手机。然后点按钮：游戏和你自己的答案会一起显示。"
 });

@@ -492,6 +492,8 @@ var BVPLAY = (() => {
         pl.cap = +m.cap || 0;
         // (the words and settings this phone already has: only what's new is sent to it)
         pl.sv = typeof m.sv === 'string' ? m.sv.slice(0, 24) : '';
+        // (the phone runs Blokvane from Google Play or the App Store: see proOffer)
+        pl.sh = m.sh === 'play' || m.sh === 'appstore' ? m.sh : '';
         if ('lg' in m) setPlayerLang(pl, m.lg);
         if (teamsOn() && !pl.team) pl.team = P.TEAMS[players.size % Math.min(4, +settings.teamN || 2)][0];
         const isNew = !p;
@@ -1529,6 +1531,10 @@ var BVPLAY = (() => {
     for (const t of ['Blokvane Pro', 'There is so much more in here', 'One license opens everything Blokvane does, in the games and far beyond them.', 'a month', 'For each device. Pay by the year and save. Cancel any time.',
       'Scan to get Blokvane Pro', 'This game unlocks right here, and you keep playing with your points.', 'Hosting? Tap Get Blokvane Pro on your phone.'].concat(PRO_WHY.map(w => w[1]))) tx[t] = await P.tr(t);
     if (my !== run || phase !== 'end' || fullHere()) return;
+    // (a host whose phone has Blokvane from a store: the TV shows no price and no code to the website's prices. From the
+    // App Store's copy, Pro is got on the host's phone; Google Play's copy sells nothing, so nothing is offered at all)
+    const hp = players.get(host), shop = hp && hp.sh || '';
+    if (shop === 'play') return;
     const old = stage.querySelector('.pro-ov'); if (old) old.remove();
     const ov = el('div', 'pro-ov', stage);
     el('div', 'pro-glow a', ov); el('div', 'pro-glow b', ov);
@@ -1543,15 +1549,20 @@ var BVPLAY = (() => {
     const why = el('div', 'pro-why', l);
     PRO_WHY.forEach((w, i) => { const y = el('div', 'pro-y', why); y.style.animationDelay = (0.5 + i * 0.12) + 's'; el('i', '', y, w[0]).setAttribute('aria-hidden', 'true'); el('span', '', y, tx[w[1]]); });
     const r = el('div', 'pro-r', box);
-    const pr = el('div', 'pro-price', r);
-    el('b', '', pr, '$2.49'); el('span', '', pr, tx['a month']);
-    el('small', 'pro-fine', r, tx['For each device. Pay by the year and save. Cancel any time.']);
-    const q = el('div', 'pro-qr', r);
-    try { q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 })); } catch (e) {}
-    el('b', 'pro-scan', r, tx['Scan to get Blokvane Pro']);
-    el('span', 'pro-url', r, 'blokvane.com/pricing').dir = 'ltr';
-    el('p', 'pro-back', r, tx['This game unlocks right here, and you keep playing with your points.']);
-    el('p', 'pro-foot', ov, tx['Hosting? Tap Get Blokvane Pro on your phone.']);
+    if (shop === 'appstore') {
+      el('b', 'pro-scan', r, tx['Hosting? Tap Get Blokvane Pro on your phone.']);
+      el('p', 'pro-back', r, tx['This game unlocks right here, and you keep playing with your points.']);
+    } else {
+      const pr = el('div', 'pro-price', r);
+      el('b', '', pr, '$2.49'); el('span', '', pr, tx['a month']);
+      el('small', 'pro-fine', r, tx['For each device. Pay by the year and save. Cancel any time.']);
+      const q = el('div', 'pro-qr', r);
+      try { q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 })); } catch (e) {}
+      el('b', 'pro-scan', r, tx['Scan to get Blokvane Pro']);
+      el('span', 'pro-url', r, 'blokvane.com/pricing').dir = 'ltr';
+      el('p', 'pro-back', r, tx['This game unlocks right here, and you keep playing with your points.']);
+      el('p', 'pro-foot', ov, tx['Hosting? Tap Get Blokvane Pro on your phone.']);
+    }
     boo(false);
   }
   // "thank you": Pro is on. The same game goes on by itself (a game that can't, like a Dominoes match that is over,

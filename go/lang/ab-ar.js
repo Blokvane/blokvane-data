@@ -509,5 +509,21 @@ BVAB.add('ar', {
   "Try it free for a day": "جرّبه مجانًا ليوم واحد",
   "1 day free after you sign in. No card.": "يوم واحد مجانًا بعد تسجيل الدخول. دون بطاقة.",
   "Then $2.49 a month": "ثم 2.49 دولار شهريًا",
-  "For this phone, less by the year. Stop any time.": "لهذا الهاتف، وأقل عند الدفع سنويًا. أوقفه متى شئت."
+  "For this phone, less by the year. Stop any time.": "لهذا الهاتف، وأقل عند الدفع سنويًا. أوقفه متى شئت.",
+  "A license for this phone comes with Blokvane Pro on your account.": "تأتي رخصة هذا الهاتف مع Blokvane Pro في حسابك.",
+  "Your App Store subscription": "اشتراكك في App Store",
+  "Then it is part of Blokvane Pro": "بعد ذلك يصبح جزءاً من Blokvane Pro",
+  "Couldn't add the setting. Try again.": "تعذّرت إضافة الإعداد. حاول مجدداً.",
+  "Blokvane is ready in Settings. Switch it on there to start.": "Blokvane جاهز في الإعدادات. فعّله هناك لتبدأ.",
+  "Then switch it on in Settings": "ثم فعّله في الإعدادات",
+  "Open Settings, then General, \"VPN & Device Management\", DNS, and tap Blokvane.": "افتح الإعدادات، ثم «عام»، ثم «الشبكة الافتراضية الخاصة وإدارة الجهاز»، ثم DNS، واضغط Blokvane.",
+  "Add Blokvane to Settings": "أضف Blokvane إلى الإعدادات",
+  "Tap \"Add Blokvane to Settings\"": "اضغط «أضف Blokvane إلى الإعدادات»",
+  "A message asks whether Blokvane may add DNS settings: tap Allow.": "تسألك رسالة إن كان يمكن لـ Blokvane إضافة إعدادات DNS: اضغط «السماح».",
+  "Blokvane takes its setting off this device by itself.": "يزيل Blokvane إعداده من هذا الجهاز بنفسه.",
+  "Couldn't take the setting off. Try again.": "تعذّرت إزالة الإعداد. حاول مجدداً.",
+  "It stops ads and trackers that come from ad and tracking companies' own servers, on the sites you open in Chrome.": "يوقف الإعلانات والمتتبعات القادمة من خوادم شركات الإعلانات والتتبع، في المواقع التي تفتحها في Chrome.",
+  "Ads blocked in Chrome": "إعلانات محظورة في Chrome",
+  "On every site you open in Chrome on this phone.": "في كل موقع تفتحه في Chrome على هذا الهاتف.",
+  "In Chrome on this phone. Set up once, in about a minute.": "في Chrome على هذا الهاتف. تُعِدّه مرة واحدة في نحو دقيقة."
 });

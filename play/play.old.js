@@ -665,6 +665,7 @@ var BVPLAY = (() => {
         if (!p) pl.away = false;
         pl.cap = +m.cap || 0;
         pl.sv = typeof m.sv === "string" ? m.sv.slice(0, 24) : "";
+        pl.sh = m.sh === "play" || m.sh === "appstore" ? m.sh : "";
         if ("lg" in m) setPlayerLang(pl, m.lg);
         if (teamsOn() && !pl.team) pl.team = P.TEAMS[players.size % Math.min(4, +settings.teamN || 2)][0];
         const isNew = !p;
@@ -2332,6 +2333,8 @@ var BVPLAY = (() => {
         "Hosting? Tap Get Blokvane Pro on your phone."
       ].concat(PRO_WHY.map((w) => w[1]))) tx2[t] = yield P.tr(t);
       if (my !== run || phase !== "end" || fullHere()) return;
+      const hp = players.get(host), shop = hp && hp.sh || "";
+      if (shop === "play") return;
       const old = stage.querySelector(".pro-ov");
       if (old) old.remove();
       const ov = el("div", "pro-ov", stage);
@@ -2355,19 +2358,24 @@ var BVPLAY = (() => {
         el("span", "", y, tx2[w[1]]);
       });
       const r = el("div", "pro-r", box2);
-      const pr = el("div", "pro-price", r);
-      el("b", "", pr, "$2.49");
-      el("span", "", pr, tx2["a month"]);
-      el("small", "pro-fine", r, tx2["For each device. Pay by the year and save. Cancel any time."]);
-      const q = el("div", "pro-qr", r);
-      try {
-        q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 }));
-      } catch (e) {
+      if (shop === "appstore") {
+        el("b", "pro-scan", r, tx2["Hosting? Tap Get Blokvane Pro on your phone."]);
+        el("p", "pro-back", r, tx2["This game unlocks right here, and you keep playing with your points."]);
+      } else {
+        const pr = el("div", "pro-price", r);
+        el("b", "", pr, "$2.49");
+        el("span", "", pr, tx2["a month"]);
+        el("small", "pro-fine", r, tx2["For each device. Pay by the year and save. Cancel any time."]);
+        const q = el("div", "pro-qr", r);
+        try {
+          q.appendChild(BVQR.svgOf(PRO_LINK, { border: 1 }));
+        } catch (e) {
+        }
+        el("b", "pro-scan", r, tx2["Scan to get Blokvane Pro"]);
+        el("span", "pro-url", r, "blokvane.com/pricing").dir = "ltr";
+        el("p", "pro-back", r, tx2["This game unlocks right here, and you keep playing with your points."]);
+        el("p", "pro-foot", ov, tx2["Hosting? Tap Get Blokvane Pro on your phone."]);
       }
-      el("b", "pro-scan", r, tx2["Scan to get Blokvane Pro"]);
-      el("span", "pro-url", r, "blokvane.com/pricing").dir = "ltr";
-      el("p", "pro-back", r, tx2["This game unlocks right here, and you keep playing with your points."]);
-      el("p", "pro-foot", ov, tx2["Hosting? Tap Get Blokvane Pro on your phone."]);
       boo(false);
     });
   }

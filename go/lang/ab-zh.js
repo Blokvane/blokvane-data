@@ -509,5 +509,21 @@ BVAB.add('zh', {
   "Try it free for a day": "免费试用一天",
   "1 day free after you sign in. No card.": "登录后免费 1 天。不需要银行卡。",
   "Then $2.49 a month": "之后每月 $2.49",
-  "For this phone, less by the year. Stop any time.": "这部手机专用，按年付更便宜。随时可以停止。"
+  "For this phone, less by the year. Stop any time.": "这部手机专用，按年付更便宜。随时可以停止。",
+  "A license for this phone comes with Blokvane Pro on your account.": "这部手机的许可随你账户中的 Blokvane Pro 一起提供。",
+  "Your App Store subscription": "你的 App Store 订阅",
+  "Then it is part of Blokvane Pro": "之后它属于 Blokvane Pro",
+  "Couldn't add the setting. Try again.": "无法添加该设置。请重试。",
+  "Blokvane is ready in Settings. Switch it on there to start.": "Blokvane 已在“设置”中准备好。到那里开启即可开始。",
+  "Then switch it on in Settings": "然后在“设置”中开启",
+  "Open Settings, then General, \"VPN & Device Management\", DNS, and tap Blokvane.": "打开“设置”，然后依次打开“通用”、“VPN 与设备管理”、DNS，再点 Blokvane。",
+  "Add Blokvane to Settings": "将 Blokvane 添加到“设置”",
+  "Tap \"Add Blokvane to Settings\"": "点“将 Blokvane 添加到‘设置’”",
+  "A message asks whether Blokvane may add DNS settings: tap Allow.": "会弹出消息询问是否允许 Blokvane 添加 DNS 设置：点“允许”。",
+  "Blokvane takes its setting off this device by itself.": "Blokvane 会自行从这台设备上移除它的设置。",
+  "Couldn't take the setting off. Try again.": "无法移除该设置。请重试。",
+  "It stops ads and trackers that come from ad and tracking companies' own servers, on the sites you open in Chrome.": "它会拦截来自广告和跟踪公司自家服务器的广告和跟踪器，作用于你在 Chrome 中打开的网站。",
+  "Ads blocked in Chrome": "在 Chrome 中拦截广告",
+  "On every site you open in Chrome on this phone.": "作用于你在这部手机的 Chrome 中打开的每个网站。",
+  "In Chrome on this phone. Set up once, in about a minute.": "在这部手机的 Chrome 中。只需设置一次，大约一分钟。"
 });

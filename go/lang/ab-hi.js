@@ -509,5 +509,21 @@ BVAB.add('hi', {
   "Try it free for a day": "एक दिन मुफ़्त आज़माएँ",
   "1 day free after you sign in. No card.": "साइन इन करने के बाद 1 दिन मुफ़्त। कोई कार्ड नहीं।",
   "Then $2.49 a month": "फिर $2.49 महीना",
-  "For this phone, less by the year. Stop any time.": "इस फ़ोन के लिए, साल भर का लें तो कम। जब चाहें बंद करें।"
+  "For this phone, less by the year. Stop any time.": "इस फ़ोन के लिए, साल भर का लें तो कम। जब चाहें बंद करें।",
+  "A license for this phone comes with Blokvane Pro on your account.": "इस फ़ोन का लाइसेंस आपके खाते के Blokvane Pro के साथ आता है।",
+  "Your App Store subscription": "आपकी App Store सदस्यता",
+  "Then it is part of Blokvane Pro": "उसके बाद यह Blokvane Pro का हिस्सा है",
+  "Couldn't add the setting. Try again.": "सेटिंग जोड़ी नहीं जा सकी। फिर कोशिश करें।",
+  "Blokvane is ready in Settings. Switch it on there to start.": "Blokvane सेटिंग में तैयार है। शुरू करने के लिए वहाँ इसे चालू करें।",
+  "Then switch it on in Settings": "फिर सेटिंग में इसे चालू करें",
+  "Open Settings, then General, \"VPN & Device Management\", DNS, and tap Blokvane.": "सेटिंग खोलें, फिर \"सामान्य\", \"VPN और डिवाइस प्रबंधन\", DNS, और Blokvane पर टैप करें।",
+  "Add Blokvane to Settings": "Blokvane को सेटिंग में जोड़ें",
+  "Tap \"Add Blokvane to Settings\"": "\"Blokvane को सेटिंग में जोड़ें\" पर टैप करें",
+  "A message asks whether Blokvane may add DNS settings: tap Allow.": "एक संदेश पूछता है कि क्या Blokvane DNS सेटिंग जोड़ सकता है: \"अनुमति दें\" पर टैप करें।",
+  "Blokvane takes its setting off this device by itself.": "Blokvane अपनी सेटिंग इस डिवाइस से खुद हटा देता है।",
+  "Couldn't take the setting off. Try again.": "सेटिंग हटाई नहीं जा सकी। फिर कोशिश करें।",
+  "It stops ads and trackers that come from ad and tracking companies' own servers, on the sites you open in Chrome.": "यह विज्ञापन और ट्रैकिंग कंपनियों के अपने सर्वर से आने वाले विज्ञापन और ट्रैकर रोकता है, उन साइटों पर जो आप Chrome में खोलते हैं।",
+  "Ads blocked in Chrome": "Chrome में विज्ञापन बंद",
+  "On every site you open in Chrome on this phone.": "इस फ़ोन पर Chrome में खोली गई हर साइट पर।",
+  "In Chrome on this phone. Set up once, in about a minute.": "इस फ़ोन पर Chrome में। एक बार सेट करें, लगभग एक मिनट में।"
 });

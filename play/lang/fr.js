@@ -1499,5 +1499,10 @@ BVI18N.add("fr", {
 "Type the TV's code": "Saisir le code de la télé",
 "A Chromecast or a Google TV. The game opens there, and you play right here.": "Un Chromecast ou une Google TV. Le jeu s’ouvre là-bas, et vous jouez ici même.",
 "Play on this phone": "Jouer sur ce téléphone",
-"The game and your own answers together on this screen. Good for a quick try.": "Le jeu et vos réponses ensemble sur cet écran. Parfait pour un essai rapide."
+"The game and your own answers together on this screen. Good for a quick try.": "Le jeu et vos réponses ensemble sur cet écran. Parfait pour un essai rapide.",
+"This is part of Blokvane Pro": "Ceci fait partie de Blokvane Pro",
+"This account doesn't have Blokvane Pro.": "Ce compte n’a pas Blokvane Pro.",
+"Already have Blokvane Pro? Sign in with that email and everything opens here too.": "Vous avez déjà Blokvane Pro ? Connectez-vous avec cet e-mail et tout s’ouvre ici aussi.",
+"Turn on Screen Mirroring so the TV shows this iPhone. Then tap the button: the game and your own answers show together.": "Activez la Recopie de l’écran pour que la télé affiche cet iPhone. Puis touchez le bouton : le jeu et vos réponses s’affichent ensemble.",
+"Turn on Cast or Smart View so the TV shows this phone. Then tap the button: the game and your own answers show together.": "Activez Caster ou Smart View pour que la télé affiche ce téléphone. Puis touchez le bouton : le jeu et vos réponses s’affichent ensemble."
 });

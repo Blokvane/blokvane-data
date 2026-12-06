@@ -11,10 +11,14 @@
 (() => {
   'use strict';
   const L = BVLIVE, C = BVWT_CORE;
-  const VERSION = '71';
+  const VERSION = '72';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is): the app has every part
   // of Blokvane as a tab, so the cards that offer the other apps and "Make it an app" are left out.
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
+  // Inside a store's copy of the app ('play': Google Play, 'appstore': the iPhone and iPad app), which says so the same
+  // way: these pages never show the website's prices or its pay box there. On an iPhone, Blokvane Pro is the app's own
+  // in-app purchase (the button hands over to the app); in Google Play's copy nothing is sold at all.
+  const STORE = (/\bBlokvaneStore\/(\w+)/.exec(navigator.userAgent) || [])[1] || '';
   // (inside the app the Remote gets the app's own soft lights behind it: go.css, html.in-app)
   if (NATIVE) document.documentElement.classList.add('in-app');
   // Inside the app nothing is "a page" or "a browser": the few lines that say so are said the app's way, wherever
@@ -1196,6 +1200,8 @@
   }
   // "Get Blokvane": where it is, and sharing it
   function getCard(parent, o = {}) {
+    // (a store's copy of the app: the Blokvane Pro card, which knows what that store allows)
+    if (STORE) return pro.card(parent, { small: true, lead: o.title || '' });
     const c = el('div', 'card gm-get', parent);
     el('h2', '', c, o.title || gt('No Blokvane yet?'));
     el('p', 'muted', c, o.text || gt('Get Blokvane on your computer (it\'s at blokvane.com), then sign in here to host games. Or ask a friend who has it to host: once they\'re in, you join without signing in.'));
@@ -1258,6 +1264,7 @@
     },
     // the card. o: { small (no list of reasons), note (a line under the button) }
     card(parent, o = {}) {
+      if (STORE === 'play') return pro.neutral(parent, o);
       const c = el('div', 'procard' + (o.small ? ' small' : ''), parent);
       el('i', 'pc-glow', c);
       if (o.lead) el('p', 'pc-lead', c, o.lead);
@@ -1272,9 +1279,12 @@
       const more = el('button', 'pc-more', c); more.type = 'button';
       el('i', '', more, '✨').setAttribute('aria-hidden', 'true'); el('span', '', more, pt('See everything Blokvane does')); el('b', '', more, '›').setAttribute('aria-hidden', 'true');
       more.onclick = () => { buzz('tap'); if (NATIVE && window.BvNative && BvNative.postMessage) { try { BvNative.postMessage(JSON.stringify({ k: 'promore' })); return; } catch (e) {} } window.open(SITE + 'features', '_blank', 'noopener'); };
-      const pr = el('div', 'pc-price', c);
-      const amt = el('div', 'pc-amt', pr); amt.dir = 'ltr'; el('b', '', amt, '$2.49'); el('span', '', amt, pt('a month'));
-      el('small', '', pr, pt('For each device. Pay by the year and save. Cancel any time.'));
+      // (the website's price: not in a store's copy of the app, where the App Store shows its own price for the country)
+      if (!STORE) {
+        const pr = el('div', 'pc-price', c);
+        const amt = el('div', 'pc-amt', pr); amt.dir = 'ltr'; el('b', '', amt, '$2.49'); el('span', '', amt, pt('a month'));
+        el('small', '', pr, pt('For each device. Pay by the year and save. Cancel any time.'));
+      }
       const go = el('button', 'pc-go', c); go.type = 'button'; el('span', '', go, pt('Get Blokvane Pro'));
       go.onclick = () => { pro.buy(); };
       el('p', 'pc-note', c, o.note || pt('You come right back here, with everything unlocked.'));
@@ -1285,6 +1295,21 @@
       again.onclick = async () => { again.disabled = true; pro.until = Math.max(pro.until, Date.now() + 60e3); const ok = (await pro.look()) || (await pro.pcLook()); again.disabled = false; if (!ok) toast(pt('Not yet. It can take a moment after paying.')); };
       pro.cards.add(c);
       if (pro.until > Date.now()) c.classList.add('waiting');
+      return c;
+    },
+    // Google Play's copy of the app: no price, no way to buy, no place that sells. What this needs, and signing in.
+    neutral(parent, o = {}) {
+      const c = el('div', 'procard small', parent);
+      el('i', 'pc-glow', c);
+      if (o.lead) el('p', 'pc-lead', c, o.lead);
+      const hd = el('div', 'pc-hd', c);
+      const b = el('div', 'pc-boo', hd); b.innerHTML = BOO_SVG;
+      const ht = el('div', 'pc-ht', hd);
+      el('span', 'pc-k', ht, 'Blokvane Pro');
+      el('h2', '', ht, pt('This is part of Blokvane Pro'));
+      const a = pass.get();
+      el('p', 'pc-s', c, a ? pt('This account doesn\'t have Blokvane Pro.') : pt('Already have Blokvane Pro? Sign in with that email and everything opens here too.'));
+      if (!a) { const go = el('button', 'pc-go', c); go.type = 'button'; el('span', '', go, pt('Sign in')); go.onclick = () => { buzz('tap'); signInScreen(); }; }
       return c;
     },
     // (the computer this phone is connected to said something needs Pro: after buying, the computer is asked to look
@@ -1892,7 +1917,7 @@
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
       arg = arg && typeof arg === 'object' ? arg : {};
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv', 'driveKvPut', 'driveKvList', 'driveKvGet', 'driveKvDrop', 'secretMake', 'secretDrop', 'secretLook', 'emSave', 'emCheckin', 'emState', 'emPause', 'emDrop', 'me', 'setupPut', 'kvLink'].includes(op)) out.error = 'no';
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv', 'driveKvPut', 'driveKvList', 'driveKvGet', 'driveKvDrop', 'secretMake', 'secretDrop', 'secretLook', 'emSave', 'emCheckin', 'emState', 'emPause', 'emDrop', 'me', 'setupPut', 'kvLink', 'acctDel', 'acctDelDone', 'storeToken', 'storeSync'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
@@ -1926,6 +1951,21 @@
             const r = typeof BVPASS === 'undefined' || !BVPASS.me ? { error: 'no', code: 'no' } : op === 'me' ? await BVPASS.me(a && a.session, pass.device(), pass.hint()) : await BVPASS.setup(a && a.session, arg);
             if (r && r.error) { out.error = String(r.error).slice(0, 200); out.code = String(r.code || 'error').slice(0, 20); if (r.kv) out.kv = r.kv; } else out.data = r;
             if (op === 'me' && r && !r.error && a && (a.pro !== (r.pro === true) || (r.plan && a.plan !== r.plan))) { a.pro = r.pro === true; if (r.plan) a.plan = r.plan; pass.set(a); }
+          }
+          // deleting the account from the app's More: a code is emailed first, then the code deletes it (pass.js)
+          else if (op === 'acctDel' || op === 'acctDelDone') {
+            const a = pass.get();
+            const r = typeof BVPASS === 'undefined' || !BVPASS.account ? { error: 'no', code: 'no' } : await BVPASS.account(op === 'acctDel' ? 'start' : 'finish', arg, a && a.session);
+            if (r && r.error) { out.error = String(r.error).slice(0, 300); out.code = String(r.code || 'error').slice(0, 20); } else out.data = r;
+          }
+          // the iPhone app's in-app purchase: the account's code for Apple, then Apple's signed word on the purchase,
+          // which Blokvane's server checks and puts on this account (pass.js)
+          else if (op === 'storeToken' || op === 'storeSync') {
+            const a = pass.get();
+            const body = op === 'storeSync' ? { jws: Array.isArray(arg.jws) ? arg.jws.slice(0, 20) : [], device_id: pass.device(), hint: pass.hint() } : {};
+            const r = typeof BVPASS === 'undefined' || !BVPASS.store ? { error: 'no', code: 'no' } : await BVPASS.store(op === 'storeToken' ? 'token' : 'sync', body, a && a.session);
+            if (r && r.error) { out.error = String(r.error).slice(0, 300); out.code = String(r.code || 'error').slice(0, 20); } else out.data = r;
+            if (op === 'storeSync' && r && !r.error && r.pro === true && a && (!a.pro || a.plan !== 'pro')) { a.pro = true; a.plan = 'pro'; pass.set(a); }
           }
           // KeyVane's emergency access from this phone (the kit locked by the app; pass.js carries only that)
           else if (op.startsWith('em')) {
@@ -2038,7 +2078,7 @@
   }
 
   // ---------- off we go ----------
-  window.GO = { el, icon, boo, swBoo, lookRow, BOO_SVG, toast, buzz, flash, sheet, btn, field, input, seg, toggle, store, view, hero, foot, qr, confetti, def, need, script, webUrl, safeBlob, okImage,
+  window.GO = { shop: STORE, el, icon, boo, swBoo, lookRow, BOO_SVG, toast, buzz, flash, sheet, btn, field, input, seg, toggle, store, view, hero, foot, qr, confetti, def, need, script, webUrl, safeBlob, okImage,
     native: NATIVE, computer, pairs, savePair, forgetPair, member, deviceName, plat, route, VERSION, installApp, installCard, installSteps, standalone, reconnect, backCard, ownRow, thisPhone, appsCard, moreScreen, getSheet, canGet, say: null, get pc() { return pc; },
     games: GAMES, pass, pro, signInScreen, getCard, tellApp: o => tellApp(o), shareGames, shareInvite, lang: () => (GAMES ? gl : window.BVI18N ? BVI18N.pick() : 'en'), gt, appDir };
   // (a small helper the browser needs to offer "Install" for this page; it never stores anything, see sw.js)

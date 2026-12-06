@@ -864,7 +864,8 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
   };
   // "it's me": the name and the Boo, what this phone understands (cap 3: the lobby in two parts, the heartbeat, results
   // with their question's number), and the words and settings it already has (sv), so the TV only sends what's new
-  const joinMsg = more => Object.assign({ k: 'join', name: G.name, av: G.av, cap: 3, sv: G.sv || '', lg: G.plang || '' }, more || {});
+  // (sh: which copy of the Blokvane app this phone is, if any: a host from a store's copy gets no website price on the TV)
+  const joinMsg = more => Object.assign({ k: 'join', name: G.name, av: G.av, cap: 3, sv: G.sv || '', lg: G.plang || '', sh: GO.shop || '' }, more || {});
   // (a player who picked their own language sees the game's name in it too, not in the TV's)
   const gameName = () => { const l = G.lobby || {}; return (ownLang(l) && typeof l.gen === 'string' && l.gen ? T(L.clean(l.gen, 60)) : l.gname) || T('Party games'); };
   // (the game's clock on this phone: it stands still while the host has the game paused, so a question's time left, its
@@ -2406,10 +2407,11 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
     }
     howtoCard(wz, l);
     // (the free games: one line that says so, and opens what Blokvane Pro is)
-    if (GO.pro && l.free && !l.full && !GO.pro.has()) {
+    // (not in Google Play's copy of the app, which never offers to buy; the iPhone's copy shows no website price)
+    if (GO.pro && l.free && !l.full && !GO.pro.has() && GO.shop !== 'play') {
       const ps = el('button', 'pt-prostrip', wz); ps.type = 'button';
       el('i', '', ps, '⭐').setAttribute('aria-hidden', 'true');
-      const pt2 = el('span', '', ps); el('b', '', pt2, T('This is the free game')); el('small', '', pt2, T('Everything Blokvane does: $2.49 a month'));
+      const pt2 = el('span', '', ps); el('b', '', pt2, T('This is the free game')); el('small', '', pt2, GO.shop ? T('There is so much more in here') : T('Everything Blokvane does: $2.49 a month'));
       el('em', '', ps, T('Get Blokvane Pro'));
       ps.onclick = () => { buzz('tap'); GO.pro.sheet({ note: T('You come right back here, with every choice open.') }); };
     }
@@ -4540,7 +4542,10 @@ html.no-flexgap .pt-multi-all > * + * { margin-left: 8px; }
       const ways = [
         ['📺', T('A TV with a web browser'), T('Samsung, LG, Fire TV and most smart TVs have one. Open it and go to this address. The TV then shows up here, under TVs near you.'), true],
         ['💻', T('A computer and a TV'), T('Open the same address in Chrome or Edge on the computer and press "Cast to a TV" there. Or plug the computer into the TV with an HDMI cable.')],
-        ['📱', T('This phone on the TV'), T('Turn on Screen Mirroring (iPhone) or Cast / Smart View (Android) so the TV shows this phone. Then tap the button: the game and your own answers show together.'), false, true],
+        // (each phone is told its own way only: an iPhone's Screen Mirroring, or Cast and Smart View on Android)
+        ['📱', T('This phone on the TV'), GO.plat && GO.plat() === 'ios' ? T('Turn on Screen Mirroring so the TV shows this iPhone. Then tap the button: the game and your own answers show together.')
+          : GO.plat && GO.plat() === 'android' ? T('Turn on Cast or Smart View so the TV shows this phone. Then tap the button: the game and your own answers show together.')
+            : T('Turn on Screen Mirroring (iPhone) or Cast / Smart View (Android) so the TV shows this phone. Then tap the button: the game and your own answers show together.'), false, true],
         ['🔗', T('Any other screen'), T('A tablet or a laptop works just as well: "Send a link to the screen" above gives you a link to open there.')]
       ];
       const ol = el('ol', 'pt-how', sh);

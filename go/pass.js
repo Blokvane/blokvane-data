@@ -203,5 +203,33 @@ var BVPASS = (function () {
       return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline', kv: r.data && r.data.kv || null };
     });
   }
-  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, secret: secret, emergency: emergency, me: me, setup: setup, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
+  // 11. deleting the account from the app (the app asks, signed in): start emails a code to the account's address
+  //     -> { id, poll }; finish(id, poll, code) deletes the account and everything kept with it -> { ok }
+  function account(kind, body, session) {
+    if (kind !== 'start' && kind !== 'finish') return Promise.resolve({ error: 'no', code: 'no' });
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var b = body && typeof body === 'object' ? body : {}, send = {};
+    if (kind === 'finish') { send.id = String(b.id || '').slice(0, 64); send.poll = String(b.poll || '').slice(0, 100); send.code = String(b.code || '').replace(/[^0-9]/g, '').slice(0, 8); }
+    return ask('/v1/account/delete/' + kind, send, session).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
+    });
+  }
+  // 12. the iPhone app's in-app purchase (signed in): token -> { token } (the account's code Apple keeps with the
+  //     purchase); sync({ jws, device_id, hint }) -> { pro, plan, ends_at } once Blokvane's server checked Apple's word
+  function store(kind, body, session) {
+    if (kind !== 'token' && kind !== 'sync') return Promise.resolve({ error: 'no', code: 'no' });
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var b = body && typeof body === 'object' ? body : {}, send = {};
+    if (kind === 'sync') {
+      send.jws = (Array.isArray(b.jws) ? b.jws : []).filter(function (x) { return typeof x === 'string' && x.length < 20000; }).slice(0, 20);
+      if (/^[0-9a-f]{32}$/.test(String(b.device_id || ''))) send.device_id = b.device_id;
+      if (/^[0-9a-f]{32}$/.test(String(b.hint || ''))) send.hint = b.hint;
+    }
+    return ask('/v1/store/apple/' + kind, send, session).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
+    });
+  }
+  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, secret: secret, emergency: emergency, me: me, setup: setup, account: account, store: store, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
 })();

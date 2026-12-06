@@ -66,6 +66,15 @@ GO.def('shield', (kind, parts) => {
   };
   // a link that looks like a button, to blokvane.com (it opens in the browser)
   function site(parent, text, path, kind) {
+    // (a store's copy of the app never opens the website's prices or pay box: on an iPhone the app's own Blokvane Pro
+    // opens instead, and Google Play's copy shows nothing here)
+    if (GO.shop && /^\/(pricing|account)/.test(path)) {
+      if (GO.shop !== 'appstore' || !GO.native) { const n = el('span', '', parent); n.hidden = true; return n; }
+      const b = el('button', 'btn full ' + (kind || 'ghost'), parent); b.type = 'button';
+      el('span', '', b, text);
+      b.onclick = () => { try { BvNative.postMessage(JSON.stringify({ k: 'pro' })); } catch (e) {} };
+      return b;
+    }
     const a = el('a', 'btn full ' + (kind || 'ghost'), parent);
     a.href = SITE + path; a.target = '_blank'; a.rel = 'noopener';
     el('span', '', a, text);
@@ -187,7 +196,7 @@ GO.def('shield', (kind, parts) => {
   }
 
   // ---------------------------------------------------------------- licenses and the devices on them
-  const fromWhere = d => (d.source === 'org' ? 'A license from ' + d.from : d.source === 'given' ? 'A license ' + d.from + ' gave you' : d.source === 'gift' ? 'A license Blokvane gave you' : 'Your own license');
+  const fromWhere = d => (d.source === 'org' ? 'A license from ' + d.from : d.source === 'given' ? 'A license ' + d.from + ' gave you' : d.source === 'gift' ? 'A license Blokvane gave you' : d.source === 'appstore' ? 'Your App Store subscription' : 'Your own license');
   async function takeLicense(again) {
     const r = await ask('/v1/license/activate', { browser: 'phone', name: GO.deviceName(), caps: ['feat'] });
     if (!r.ok) { toast(why(r), 'bad'); buzz('bad'); }

@@ -32,6 +32,9 @@
   say('One moment...');
   $('go').textContent = T('Back to Blokvane');
   var okState = function (s) { return typeof s === 'string' && /^[0-9a-f]{16,64}$/.test(s); };
+  // (the Blokvane app on an iPhone or iPad takes its own blokvane:// link: Apple's sign-in window hands it straight back
+  // to the app. Android's link names the app, so only Blokvane can take it.)
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var h = location.hash.slice(1), search = new URLSearchParams(location.search);
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   // 0. back from Microsoft's sign-in for OneDrive (the app opened it, with a number it made up and a secret only the
@@ -39,7 +42,8 @@
   if (search.has('state') && (search.has('code') || search.has('error'))) {
     var ms = search.get('state') || '', code = search.get('code') || '';
     if (search.get('error') || !okState(ms) || ms.length !== 32 || !/^[A-Za-z0-9._~*!-]{10,4096}$/.test(code)) { say('OneDrive was not connected', 'Go back to Blokvane and try again.'); return; }
-    var back = 'intent://onedrive?state=' + ms + '&code=' + encodeURIComponent(code) + '#Intent;scheme=blokvane;package=com.blokvane.app;end';
+    var back = IOS ? 'blokvane://onedrive?state=' + ms + '&code=' + encodeURIComponent(code)
+      : 'intent://onedrive?state=' + ms + '&code=' + encodeURIComponent(code) + '#Intent;scheme=blokvane;package=com.blokvane.app;end';
     say('OneDrive is connected', 'Tap the button to go back to Blokvane.');
     $('go').href = back;
     $('go').hidden = false;
@@ -71,7 +75,8 @@
     return;
   }
   // (the permission is in the link's own address too: some browsers drop a link's extras)
-  var link = 'intent://sync?state=' + state + '&exp=' + exp + '&t=' + encodeURIComponent(token) + '#Intent;scheme=blokvane;package=com.blokvane.app;S.token=' + encodeURIComponent(token) + ';S.exp=' + exp + ';end';
+  var link = IOS ? 'blokvane://sync?state=' + state + '&exp=' + exp + '&t=' + encodeURIComponent(token)
+    : 'intent://sync?state=' + state + '&exp=' + exp + '&t=' + encodeURIComponent(token) + '#Intent;scheme=blokvane;package=com.blokvane.app;S.token=' + encodeURIComponent(token) + ';S.exp=' + exp + ';end';
   say('Google Drive is connected', 'Tap the button to go back to Blokvane.');
   $('go').href = link;
   $('go').hidden = false;

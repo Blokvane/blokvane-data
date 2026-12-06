@@ -21,11 +21,14 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '39';
+  const V = '40';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
   const NATIVE = /\bBlokvaneApp\//.test(navigator.userAgent);
+  // A store's copy of the app ('play': Google Play, 'appstore': iPhone and iPad) says so too: no website prices and no
+  // pay box here. On an iPhone a license comes with Blokvane Pro, bought in the app itself; Google Play's copy never sells.
+  const STORE = (/\bBlokvaneStore\/(\w+)/.exec(navigator.userAgent) || [])[1] || '';
   const API = BVPASS.api, SITE = 'https://blokvane.com';
   const HERE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const APP_URL = HERE + 'adblock.html';
@@ -62,6 +65,16 @@
   // itself a Mac; nothing is assumed then.)
   const IOS = +((/(?:iPhone|iPad|iPod)[^)]*? OS (\d+)_/.exec(ua) || [])[1] || 0);
   const tooOld = () => plat() === 'ios' && IOS > 0 && IOS < 14;
+  // Inside Blokvane's iPhone and iPad app from the App Store: the app adds its own DNS setting (Apple's way for an app,
+  // NEDNSSettingsManager), so no profile is downloaded. appDnsDo asks the app ('set' with this phone's address, 'off')
+  // and waits up to 20 seconds for its answer ({ ok, on }).
+  const appDns = () => plat() === 'ios' && NATIVE && STORE === 'appstore';
+  let dnsAsk = null;
+  const appDnsDo = (op, url) => new Promise(res => {
+    const t = setTimeout(() => { dnsAsk = null; res({}); }, 20000);
+    dnsAsk = r => { clearTimeout(t); res(r); };
+    try { BvNative.postMessage(JSON.stringify({ k: 'dns', op, url: url || '' })); } catch (e) { clearTimeout(t); dnsAsk = null; res({}); }
+  });
   // (Safari itself, not Chrome, Firefox or Edge on an iPhone, and not a page opened inside another app)
   const SAFARI = /Version\/[\d.]+.*Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   // (Chrome itself on Android, where the ad blocking setting lives: not Samsung Internet, Edge, Opera, or a page inside another app)
@@ -196,9 +209,10 @@
   function soonInfo(parent) {
     el('div', 'sec', parent, T('When it opens on Android'));
     steps(parent, [
-      [T('Ads blocked everywhere'), T('In every app and every browser on this phone, games too.')],
+      // (Google Play's copy blocks in the browser only: Chrome)
+      STORE === 'play' ? [T('Ads blocked in Chrome'), T('On every site you open in Chrome on this phone.')] : [T('Ads blocked everywhere'), T('In every app and every browser on this phone, games too.')],
       [T('Try it free for a day'), T('1 day free after you sign in. No card.')],
-      [T('Then $2.49 a month'), T('For this phone, less by the year. Stop any time.')]
+      STORE ? [T('Then it is part of Blokvane Pro'), T('A license for this phone comes with Blokvane Pro on your account.')] : [T('Then $2.49 a month'), T('For this phone, less by the year. Stop any time.')]
     ]);
   }
 
@@ -604,6 +618,10 @@
   }
   // "Get a license": blokvane.com opens with the same person signed in (a link that works once, for two minutes)
   function licenseSheet(to) {
+    // (a store's copy of the app: the iPhone's own Blokvane Pro, bought in the app; Google Play's copy only says what a
+    // license comes with, and what can be done without buying: ask an organization, or move a license)
+    if (STORE === 'appstore' && NATIVE) { try { BvNative.postMessage(JSON.stringify({ k: 'pro' })); return; } catch (e) {} }
+    if (STORE) { storeLicenseSheet(); return; }
     sheet(to === 'account' ? T('Your plan') : T('Get a license'), (sh, close) => {
       el('p', 'lede', sh, to === 'account' ? T('Change or cancel your plan, see your invoices and give a license to someone on blokvane.com.')
         : T('A license keeps ads blocked on this phone. One license covers one device: a phone, a tablet or a computer.'));
@@ -618,16 +636,7 @@
         st.insertBefore(a, st.firstChild);
         el('p', 'muted small', st, signedIn ? T('You are signed in there already. When you are done, come back here: this phone picks up its license by itself.')
           : T('Sign in there with the same email. When you are done, come back here.'));
-        if (S && S.license && S.license.can_ask && S.license.can_ask.length && to !== 'account') {
-          for (const o of S.license.can_ask) {
-            const b = btn(o.asked ? T('Asked {name}. Waiting for an answer', { name: o.name }) : T('Ask {name} for a license', { name: o.name }), {}, st, async () => {
-              const r = await ask('/v1/license/request', { org: o.id, device: deviceName(), note: '' });
-              if (!r.ok) { toast(why(r), 'bad'); return; }
-              toast(T('Asked. Your administrator gets a message.'), 'ok'); close(); load(true);
-            });
-            if (o.asked) b.disabled = true;
-          }
-        }
+        if (to !== 'account') askButtons(st, close);
         if (S && S.license && S.license.total > 0 && !S.license.on && to !== 'account') btn(T('Use a license another device has'), {}, st, () => { close(); devicesSheet(); });
       };
       ask('/v1/auth/site', { to: to === 'account' ? 'account' : 'pricing' }).then(r => {
@@ -635,6 +644,27 @@
         const u = r.ok && typeof r.data.url === 'string' && r.data.url.indexOf(SITE + '/') === 0 ? r.data.url : '';
         show(u || fallback, !!u);
       });
+    });
+  }
+  // "Ask {name} for a license": the organizations this person is in may give one (never a purchase)
+  function askButtons(st, close) {
+    if (!(S && S.license && S.license.can_ask && S.license.can_ask.length)) return;
+    for (const o of S.license.can_ask) {
+      const b = btn(o.asked ? T('Asked {name}. Waiting for an answer', { name: o.name }) : T('Ask {name} for a license', { name: o.name }), {}, st, async () => {
+        const r = await ask('/v1/license/request', { org: o.id, device: deviceName(), note: '' });
+        if (!r.ok) { toast(why(r), 'bad'); return; }
+        toast(T('Asked. Your administrator gets a message.'), 'ok'); close(); load(true);
+      });
+      if (o.asked) b.disabled = true;
+    }
+  }
+  function storeLicenseSheet() {
+    sheet(T('This phone has no license'), (sh, close) => {
+      el('p', 'lede', sh, T('A license for this phone comes with Blokvane Pro on your account.'));
+      const st = el('div', 'stack', sh);
+      askButtons(st, close);
+      if (S && S.license && S.license.total > 0 && !S.license.on) btn(T('Use a license another device has'), {}, st, () => { close(); devicesSheet(); });
+      btn(T('Not now'), {}, st, () => close());
     });
   }
   // the devices on this person's licenses: take one off, and this phone can use its license
@@ -669,6 +699,8 @@
   // how to take ad blocking off the phone again
   function offSteps(parent) {
     const p = plat();
+    // (the app's own setting: the app takes it away itself, with "Switch it off" below)
+    if (appDns()) { el('p', 'muted', parent, T('Blokvane takes its setting off this device by itself.')); return; }
     steps(parent, p === 'ios' ? [
       [T('Open the Settings app'), T('Tap General, then "VPN & Device Management".')],
       [T('Tap "Blokvane ad blocking"'), T('Then tap "Remove Profile" and type the passcode.')]
@@ -679,11 +711,19 @@
   }
   function offSheet() {
     sheet(T('Switch off ad blocking'), (sh, close) => {
-      el('p', 'muted', sh, T('Do this on the phone first, so it goes back to its normal lookups:'));
+      const own = appDns();
+      if (!own) el('p', 'muted', sh, T('Do this on the phone first, so it goes back to its normal lookups:'));
       offSteps(sh);
       el('p', 'note', sh, T('Nothing else was changed on this phone. After these steps it is exactly as it was before.'));
       const st = el('div', 'stack', sh);
-      btn(T('I did that. Switch it off'), { cls: 'bad' }, st, async () => {
+      const off = btn(own ? T('Switch it off') : T('I did that. Switch it off'), { cls: 'bad' }, st, async () => {
+        // (inside the iPhone app: its own setting comes off first; if it would not, nothing else is changed)
+        if (own) {
+          off.disabled = true;
+          const x = await appDnsDo('off');
+          off.disabled = false;
+          if (!x.ok) { toast(T("Couldn't take the setting off. Try again."), 'bad'); return; }
+        }
         const r = await ask('/v1/phone/dns/off');
         if (!r.ok) { toast(why(r), 'bad'); return; }
         store.del('shield:dns'); close(); toast(T('Switched off.'), 'ok'); await load(true); draw();
@@ -698,6 +738,24 @@
     if (!u) {
       el('p', '', parent, T("This app no longer has this phone's address (its memory was cleared). Make a new one and do the steps again: the old one stops working."));
       btn(T('Make a new address'), { kind: 'go' }, parent, () => make());
+      return;
+    }
+    // Inside the iPhone and iPad app: Apple's own way for an app to set where a device looks names up (its DNS settings),
+    // so no profile is downloaded at all. The app adds the setting; the person switches it on once in Settings.
+    if (appDns()) {
+      const go = btn(T('Add Blokvane to Settings'), { kind: 'go', icon: 'shield' }, parent, async () => {
+        go.disabled = true;
+        const r = await appDnsDo('set', u.doh);
+        go.disabled = false;
+        if (!r.ok) { toast(T("Couldn't add the setting. Try again."), 'bad'); return; }
+        toast(r.on ? T('Ad blocking is on.') : T('Blokvane is ready in Settings. Switch it on there to start.'), 'ok');
+      });
+      go.style.marginBottom = '4px';
+      steps(parent, [
+        [T('Tap "Add Blokvane to Settings"'), T('A message asks whether Blokvane may add DNS settings: tap Allow.')],
+        [T('Then switch it on in Settings'), T('Open Settings, then General, "VPN & Device Management", DNS, and tap Blokvane.')],
+        [T('Come back here'), T('This page notices by itself. It takes a few seconds.')]
+      ]);
       return;
     }
     if (p === 'ios') {
@@ -724,8 +782,9 @@
       }
       return;
     }
-    // Android (open only for the owner's own accounts until it is ready for everyone)
-    if (S && S.android_whole && u.hostname) {
+    // Android (open only for the owner's own accounts until it is ready for everyone). Google Play's copy of the app
+    // blocks in the browser only (Google Play does not allow an app to stop the ads of other apps): Chrome there.
+    if (S && S.android_whole && u.hostname && STORE !== 'play') {
       el('h3', '', parent, T('The whole phone'));
       copyBox(parent, u.hostname, T("This phone's name"));
       steps(parent, [
@@ -754,7 +813,8 @@
     if (open) d.open = true;
     el('summary', '', d, T("What it blocks, and what it can't"));
     bullets(d, [
-      T("It stops ads and trackers that come from ad and tracking companies' own servers: in apps, games, news sites and browsers."),
+      STORE === 'play' && plat() === 'android' ? T("It stops ads and trackers that come from ad and tracking companies' own servers, on the sites you open in Chrome.")
+        : T("It stops ads and trackers that come from ad and tracking companies' own servers: in apps, games, news sites and browsers."),
       T('It also stops ad servers hidden under a site\'s own name. Every hour Blokvane checks whether a web ending (like ".cfd") is used almost only by ad companies; if one is, new addresses there are stopped too, before any list has them.'),
       T('It cannot remove the ads inside YouTube, or in other apps that send their ads from the same servers as their videos.'),
       T('Where an ad was, an empty space can stay. A sponsored link at the top of search results may not open: use the normal result under it.'),
@@ -871,7 +931,7 @@
       el('div', 'eyebrow', v, 'Blokvane Ad Blocker');
       headline(v, T('Block ads on *this phone.*'));
       el('p', 'lede', v, soon ? T('Ad blocking for Android phones is almost ready. Today it works on iPhone and iPad.')
-        : T('In every app and every browser. Set up once, in about a minute.'));
+        : STORE === 'play' && p === 'android' ? T('In Chrome on this phone. Set up once, in about a minute.') : T('In every app and every browser. Set up once, in about a minute.'));
       dial(v, 'off', T('Off'), T('Ad blocking'));
       if (I.open === 'none') {
         const c = el('div', 'card', v);
@@ -1115,12 +1175,14 @@
     tint(test, testedHere() ? (live === 'yes' ? 'good' : live === 'no' ? 'bad' : '') : '');
     tint(row(ls, 'off', T('Block a website'), (S.blocked || []).length ? T('{n} blocked', { n: num(S.blocked.length) }) : T('Pick sites this phone should not open'), sitesSheet), (S.blocked || []).length ? 'good' : '');
     // (only with a server that closes Meta's ad name the smart way: an older one would close it for good, Facebook too)
-    if ((S.smart || []).includes('meta')) onOff(row(ls, 'game', T('Ads from Meta in games'), metaOn() ? T('On: blocked on this phone') : T('Off: they can still show'), metaSheet), metaOn());
+    // (Google Play's copy of the app blocks in the browser only: Google Play does not allow an app to stop the ads of
+    // other apps, so this switch for the ads inside games is left out there)
+    if ((S.smart || []).includes('meta') && STORE !== 'play') onOff(row(ls, 'game', T('Ads from Meta in games'), metaOn() ? T('On: blocked on this phone') : T('Off: they can still show'), metaSheet), metaOn());
     onOff(row(ls, 'lock', T('Strict blocking'), S.strict ? T('On: it blocks even what phones leave open') : T('Off. See what it does'), strictSheet), S.strict);
     // (inside the Blokvane app for Android this page has no More of its own: what it had about this phone is here)
     if (NATIVE) {
       row(ls, 'refresh', T('Show the steps again'), '', () => sheet(T('Show the steps again'), sh => { setup(sh); }));
-      row(ls, 'off', T('Switch it off and remove it'), T('Two steps on the phone, then it is as it was before'), offSheet);
+      row(ls, 'off', T('Switch it off and remove it'), appDns() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
       row(ls, 'info', T('Good to know'), T('What it can do, what it cannot, and a few warnings'), goodToKnow);
     }
     limits(v);
@@ -2212,9 +2274,11 @@
       if (S) {
         const L = S.license, F = S.free_day;
         row(ls, 'shield', L.on ? T('This phone is on a license') : F.on ? T('Free day: {left} left', { left: leftText(F.ends - now()) }) : T('This phone has no license'),
-          L.on ? (L.source === 'org' ? T('From {name}', { name: L.from }) : L.source === 'given' ? T('Given to you by {name}', { name: L.from }) : L.source === 'gift' ? T('A gift from Blokvane') : T('Your own license'))
+          L.on ? (L.source === 'org' ? T('From {name}', { name: L.from }) : L.source === 'given' ? T('Given to you by {name}', { name: L.from }) : L.source === 'appstore' ? T('Your App Store subscription') : L.source === 'gift' ? T('A gift from Blokvane') : T('Your own license'))
             : L.total > 0 ? T('{used} of {total} licenses in use', { used: num(L.in_use), total: num(L.total) }) : T('No license on this email yet'), L.total > 0 ? devicesSheet : () => licenseSheet());
-        row(ls, 'heart', L.has_own ? T('Your plan on blokvane.com') : T('Get a license'), L.has_own ? T('Change it, cancel it, see your invoices') : T('Keeps ads blocked on this phone'), () => licenseSheet(L.has_own ? 'account' : ''));
+        // (a store's copy of the app: no plan on the website to manage here; on an iPhone the app's own Pro may give a license)
+        if (!STORE) row(ls, 'heart', L.has_own ? T('Your plan on blokvane.com') : T('Get a license'), L.has_own ? T('Change it, cancel it, see your invoices') : T('Keeps ads blocked on this phone'), () => licenseSheet(L.has_own ? 'account' : ''));
+        else if (STORE === 'appstore' && !L.on && !(L.total > 0)) row(ls, 'heart', T('Get a license'), T('Keeps ads blocked on this phone'), () => licenseSheet());
       }
       row(ls, 'out', T('Sign out'), '', signOutSheet);
     }
@@ -2228,7 +2292,7 @@
         el('summary', '', det, T('Show the steps again'));
         setup(det);
       }
-      row(ls, 'off', T('Switch it off and remove it'), T('Two steps on the phone, then it is as it was before'), offSheet);
+      row(ls, 'off', T('Switch it off and remove it'), appDns() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
     }
     if (NATIVE) {
       ls = el('div', 'list', v);
@@ -2316,6 +2380,8 @@
     // 'account' is the plan page, anything else the prices. The app is told the link, or '' when there is none.)
     siteLink: async to => {
       const where = to === 'account' ? 'account' : 'pricing';
+      // (a store's copy of the app never opens the website's pay box)
+      if (STORE) { try { BvNative.postMessage(JSON.stringify({ k: 'site', url: '', to: where })); } catch (e) {} return; }
       let url = '';
       if (acct()) { const r = await ask('/v1/auth/site', { to: where }); if (r.ok && typeof r.data.url === 'string' && r.data.url.indexOf(SITE + '/') === 0) url = r.data.url; }
       if (url) wantLicense = Date.now() + 40 * 60000;
@@ -2341,6 +2407,8 @@
     // (More in the app has the license lines too: a tap opens the same sheets as here)
     license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'buy') licenseSheet(L && L.has_own ? 'account' : ''); else if (which === 'put') go('home'); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
   };
+  // (the iPhone app's answer about its own DNS setting: appDnsDo waits for it)
+  if (NATIVE) window.bvApp.dnsNative = r => { const f = dnsAsk; dnsAsk = null; if (f) f(r && typeof r === 'object' ? r : {}); };
   // the app is told who is signed in, each time that changes (its More shows it)
   let toldApp = null;
   const tellApp = () => {

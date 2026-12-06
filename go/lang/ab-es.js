@@ -509,5 +509,21 @@ BVAB.add('es', {
   "Try it free for a day": "Pruébalo gratis un día",
   "1 day free after you sign in. No card.": "1 día gratis después de iniciar sesión. Sin tarjeta.",
   "Then $2.49 a month": "Después, $2.49 al mes",
-  "For this phone, less by the year. Stop any time.": "Para este teléfono, menos si pagas por año. Para cuando quieras."
+  "For this phone, less by the year. Stop any time.": "Para este teléfono, menos si pagas por año. Para cuando quieras.",
+  "A license for this phone comes with Blokvane Pro on your account.": "Una licencia para este teléfono viene con Blokvane Pro en tu cuenta.",
+  "Your App Store subscription": "Tu suscripción del App Store",
+  "Then it is part of Blokvane Pro": "Después, es parte de Blokvane Pro",
+  "Couldn't add the setting. Try again.": "No se pudo añadir el ajuste. Vuelve a intentarlo.",
+  "Blokvane is ready in Settings. Switch it on there to start.": "Blokvane está listo en Ajustes. Actívalo allí para empezar.",
+  "Then switch it on in Settings": "Después actívalo en Ajustes",
+  "Open Settings, then General, \"VPN & Device Management\", DNS, and tap Blokvane.": "Abre Ajustes, luego General, \"VPN y gestión de dispositivos\", DNS, y toca Blokvane.",
+  "Add Blokvane to Settings": "Añadir Blokvane a Ajustes",
+  "Tap \"Add Blokvane to Settings\"": "Toca \"Añadir Blokvane a Ajustes\"",
+  "A message asks whether Blokvane may add DNS settings: tap Allow.": "Un mensaje pregunta si Blokvane puede añadir ajustes DNS: toca Permitir.",
+  "Blokvane takes its setting off this device by itself.": "Blokvane quita su ajuste de este dispositivo por sí mismo.",
+  "Couldn't take the setting off. Try again.": "No se pudo quitar el ajuste. Vuelve a intentarlo.",
+  "It stops ads and trackers that come from ad and tracking companies' own servers, on the sites you open in Chrome.": "Detiene los anuncios y rastreadores que vienen de los servidores de las empresas de publicidad y rastreo, en los sitios que abres en Chrome.",
+  "Ads blocked in Chrome": "Anuncios bloqueados en Chrome",
+  "On every site you open in Chrome on this phone.": "En todos los sitios que abres en Chrome en este teléfono.",
+  "In Chrome on this phone. Set up once, in about a minute.": "En Chrome en este teléfono. Se configura una vez, en un minuto más o menos."
 });
