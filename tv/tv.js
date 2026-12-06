@@ -201,7 +201,7 @@
     helloN++;
     helloT = setTimeout(hello, helloN < 5 ? 2000 * helloN : 15000);
     // the first time, with nothing to play yet: say what to do when the computer doesn't answer
-    if (!started && helloN === 6) say('Waiting for your computer', 'Turn on the computer with your slideshows and open Chrome there (Blokvane needs to be on). This screen connects by itself.', { small: 'Still looking. You can leave this screen on.' });
+    if (!started && helloN === 6) say('Waiting for your computer', 'Turn on the computer with your slideshows, and open Blokvane in Chrome there, or ScreenVane at blokvane.com/studio. This screen connects by itself.', { small: 'Still looking. You can leave this screen on.' });
   }
 
   // ---------- the direct connection ----------

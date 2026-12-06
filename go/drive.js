@@ -1,6 +1,7 @@
 // Blokvane on the phone: signing in to Google Drive for "newer slideshows from your Drive" (tvdrive.js), and the way
 // back from Microsoft's sign-in for OneDrive (the app keeps the person's passwords there when they choose it). Also
-// the way to Google Drive for KeyVane on the web (blokvane.com/kv), which reads the person's vault there.
+// the way to Google Drive for KeyVane on the web (blokvane.com/kv), which reads the person's vault there, and for the
+// Slideshow Studio on the website (blokvane.com/studio), which keeps the person's slideshows there.
 // Google does not allow its sign-in inside an app's own pages, so the Blokvane app opens this page in the phone's
 // browser. It sends the person to Google's own page, where they allow Blokvane to reach its own hidden folder in
 // their Drive and nothing else. Google hands back a permission that lasts an hour; this page hands it to the
@@ -11,8 +12,8 @@
   // Blokvane's public app id at Google (the same as the extension's lib/cloud-config.js; not a secret)
   var CLIENT = '665437214-n4t902s0g6qe2jcujdvfbpinvcbjps18.apps.googleusercontent.com';
   var HERE = location.origin + location.pathname;
-  // KeyVane on the web, the only other place this page ever hands a permission to
-  var WEB_KV = 'https://blokvane.com/kv';
+  // KeyVane on the web and the Slideshow Studio on the website, the only other places this page ever hands a permission to
+  var WEB_KV = 'https://blokvane.com/kv', WEB_SV = 'https://blokvane.com/studio';
   var $ = function (id) { return document.getElementById(id); };
   // (the few words of this page in the phone's own language; English when it is another one)
   var W = {
@@ -45,8 +46,9 @@
     setTimeout(function () { try { location.href = back; } catch (e) {} }, 300);
     return;
   }
-  // 1. from the app, or from KeyVane on the web (blokvane.com/kv, with #kv.<number>): off to Google
-  var m = /^(go|kv)\.([0-9a-f]{16,64})$/.exec(h);
+  // 1. from the app, from KeyVane on the web (blokvane.com/kv, with #kv.<number>) or from the Studio on the website
+  //    (blokvane.com/studio, with #sv.<number>): off to Google
+  var m = /^(go|kv|sv)\.([0-9a-f]{16,64})$/.exec(h);
   if (m) {
     try { sessionStorage.setItem('bvdrive:state', m[2]); sessionStorage.setItem('bvdrive:to', m[1]); } catch (e) {}
     say('Opening Google...');
@@ -63,9 +65,9 @@
   var exp = Math.max(60, Math.min(3600, +q.get('expires_in') || 3600));
   // (KeyVane on the web: the permission goes back to that one page, in the part of its address that never reaches a
   // server; the page believes it only with the number it made up for this sign-in, in this same tab)
-  if (to === 'kv') {
-    say('Google Drive is connected', 'Back to KeyVane...');
-    location.replace(WEB_KV + '#g.' + state + '.' + exp + '.' + encodeURIComponent(token));
+  if (to === 'kv' || to === 'sv') {
+    say('Google Drive is connected', to === 'kv' ? 'Back to KeyVane...' : 'One moment...');
+    location.replace((to === 'kv' ? WEB_KV : WEB_SV) + '#g.' + state + '.' + exp + '.' + encodeURIComponent(token));
     return;
   }
   // (the permission is in the link's own address too: some browsers drop a link's extras)
