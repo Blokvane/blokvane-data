@@ -109,7 +109,9 @@ var BVPASS = (function () {
     var c = String(code || '').replace(/[^0-9]/g, '');
     if (c.length !== 8) return Promise.resolve({ error: 'Type the 8 numbers from the email.' });
     return ask('/v1/auth/code', { id: id, poll: poll, code: c, device_id: device || undefined }).then(function (r) {
-      if (r.ok && typeof r.data.session === 'string') return { session: r.data.session, email: norm(r.data.email) };
+      // (pro and plan: what the server says this person has, with the sign-in itself, so nothing about free days is
+      // ever shown to someone with Pro, not even for a moment)
+      if (r.ok && typeof r.data.session === 'string') return { session: r.data.session, email: norm(r.data.email), pro: r.data.pro === true, plan: typeof r.data.plan === 'string' ? r.data.plan : '' };
       return { error: r.status ? (r.data.message || 'That code is not right. Check the email and try again.') : OFFLINE, code: r.data.error || '' };
     });
   }
@@ -179,5 +181,27 @@ var BVPASS = (function () {
       return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
     });
   }
-  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, secret: secret, emergency: emergency, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
+  // 10. who is signed in, whether they have Pro, and what they set up on any device (KeyVane's vault and where it is
+  //     kept, the cloud they chose, Sync, the TV screens): never a secret, and nothing from inside a vault.
+  //     me(session, device, hint) -> { email, pro, plan, setup } or { error, code }; setup(session, patch) -> { setup }
+  function me(session, device, hint) {
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var b = {};
+    if (/^[0-9a-f]{32}$/.test(String(device || ''))) b.device_id = device;
+    if (/^[0-9a-f]{32}$/.test(String(hint || ''))) b.hint = hint;
+    return ask('/v1/me', b, session).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline' };
+    });
+  }
+  function setup(session, patch) {
+    if (!session) return Promise.resolve({ error: 'Sign in first.', code: 'signed_out' });
+    var p = patch && typeof patch === 'object' ? patch : {}, send = { by: 'phone' };
+    ['cloud', 'kv', 'tv', 'replace'].forEach(function (k) { if (p[k] !== undefined) send[k] = p[k]; });
+    return ask('/v1/setup/put', { setup: send }, session).then(function (r) {
+      if (r.ok) return r.data;
+      return { error: r.status ? (r.data.message || 'That didn\'t work. Try again in a minute.') : OFFLINE, code: r.status ? (r.data.error || 'error') : 'offline', kv: r.data && r.data.kv || null };
+    });
+  }
+  return { start: start, finish: finish, forGame: forGame, lend: lend, lendCheck: lendCheck, lendEnd: lendEnd, site: site, signOut: signOut, secret: secret, emergency: emergency, me: me, setup: setup, ok: ok, okScreen: okScreen, okLend: okLend, read: read, norm: norm, api: API };
 })();

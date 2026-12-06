@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '38';
+  const V = '39';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -43,6 +43,13 @@
   const acct = () => { const p = store.get('games:acct', null); return p && typeof p === 'object' && typeof p.session === 'string' && p.session && typeof p.email === 'string' ? p : null; };
   const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
   const device = () => { let d = store.get('games:dev', ''); if (!/^[0-9a-f]{32}$/.test(d)) { d = hex(16); store.set('games:dev', d); } return d; };
+  // Inside the Blokvane app, this phone's id is the app's: the app keeps it for good (signing out, a new version and the
+  // pages' own storage being cleared change nothing), with a hint that stays the same when the app is installed again,
+  // so Blokvane's server always knows this phone and its license. The page waits a moment for the app's word before it
+  // asks the server anything (bvApp.dev).
+  const hint = () => { const h = store.get('games:hint', ''); return /^[0-9a-f]{32}$/.test(h) ? h : ''; };
+  let devIn = null;
+  const devReady = /\bBlokvaneApp\//.test(navigator.userAgent) ? new Promise(r => { devIn = r; setTimeout(r, 2500); try { BvNative.postMessage(JSON.stringify({ k: 'dev?', have: String(store.get('games:dev', '') || '') })); } catch (e) { r(); } }) : Promise.resolve();
   const urls = () => { const u = store.get('shield:dns', null), a = acct(); return u && typeof u.token === 'string' && /^[a-f0-9]{32}$/.test(u.token) && (!u.email || !a || u.email === a.email) ? u : null; };
   function signedOutHere() { for (const k of ['games:acct', 'games:passes', 'games:pass', 'shield:sum']) store.del(k); live = 'unknown'; }
 
@@ -227,12 +234,14 @@
 
   // ---------------------------------------------------------------- Blokvane's server
   const OFFLINE = () => T("Can't reach Blokvane right now. Check the internet and try again.");
-  function ask(path, body, o) {
+  async function ask(path, body, o) {
+    await devReady;
     const a = acct(), headers = { 'Content-Type': 'application/json' };
     if (a && !(o && o.anon)) headers.Authorization = 'Bearer ' + a.session;
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 15000);
-    return fetch(API + path, { method: 'POST', headers, body: JSON.stringify(Object.assign({ device_id: device(), plat: plat() }, body || {})), credentials: 'omit', cache: 'no-store', signal: ctl.signal })
+    const h = hint();
+    return fetch(API + path, { method: 'POST', headers, body: JSON.stringify(Object.assign({ device_id: device(), plat: plat() }, h ? { hint: h } : {}, body || {})), credentials: 'omit', cache: 'no-store', signal: ctl.signal })
       .then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d && typeof d === 'object' ? d : {} }), () => ({ ok: false, status: r.status, data: {} })))
       .then(x => { clearTimeout(t); return x; }, () => { clearTimeout(t); return { ok: false, status: 0, data: {} }; });
   }
@@ -410,6 +419,8 @@
   async function adopt(dev, quiet) {
     if (!/^[0-9a-f]{32}$/.test(dev) || dev === device()) return false;
     store.set('games:dev', dev); store.del('shield:dns');
+    // (the app keeps this id from now on: it is this phone's)
+    try { if (NATIVE) BvNative.postMessage(JSON.stringify({ k: 'dev', id: dev })); } catch (e) {}
     await load(true);
     live = 'yes'; liveAt = Date.now();
     if (!quiet) toast(T('This phone is already protected. Welcome back.'), 'ok');
@@ -2261,6 +2272,16 @@
   function go(t) { if (t === tab) { draw(); try { scrollTo(0, 0); } catch (e) {} return; } location.hash = t === 'home' ? '' : '#' + t; }
   // what the Blokvane app for Android may ask this page: open one of its parts, use a language, use a look
   if (NATIVE) window.bvApp = {
+    // the app's word: this phone's id and hint (see devReady). A change of id means another phone to the server: what
+    // is shown is asked for again.
+    dev: (id, h) => {
+      if (!/^[0-9a-f]{32}$/.test(String(id || ''))) { if (devIn) devIn(); return; }
+      const was = store.get('games:dev', '');
+      store.set('games:dev', id);
+      if (/^[0-9a-f]{32}$/.test(String(h || ''))) store.set('games:hint', h);
+      if (devIn) { devIn(); devIn = null; }
+      if (was && was !== id) { S = null; Sfor = ''; drawn = ''; load(); }
+    },
     go: t => { if (TABS.some(x => x[0] === t)) go(t); },
     lang: async code => { if (!LANGS.some(l => l[0] === code) || code === lang) return; own.set('lang', code); await setLang(code); labMade = false; labEl.textContent = ''; draw(); },
     look: t => { if (window.BVTHEME && ['auto', 'light', 'dark'].includes(t)) { BVTHEME.set(t); draw(); } },
@@ -2343,7 +2364,7 @@
     // "Free and Pro" page never promises it before it is)
     const I = info();
     const soon = plat() === 'android' && (a && S ? !S.available || S.android !== 'yes' : I.open === 'none' || I.droid !== 'all');
-    const msg = JSON.stringify({ k: 'acct', days, all, soon, ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
+    const msg = JSON.stringify({ k: 'acct', days, all, soon, ads: a && S ? String(phase()) : '', stopped, email: a ? String(a.email).slice(0, 120) : '', pro: !!(a && S && S.pro === true), lic: L ? { on: !!L.on, total: n(L.total), used: n(L.in_use), free: n(L.free), own: !!L.has_own, freeDay: !!(F && F.on) } : null });
     if (!NATIVE || msg === toldApp) return;
     toldApp = msg;
     try { if (window.BvNative && BvNative.postMessage) BvNative.postMessage(msg); } catch (err) {}

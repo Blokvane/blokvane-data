@@ -1111,8 +1111,10 @@
     // (may this phone host? signed in, and the server said its email has a plan)
     host() { const p = pass.get(); return p && p.plan ? p : null; },
     clear() { const p = pass.get(); store.del('games:acct'); store.del('games:passes'); store.del('games:pass'); if (p && typeof BVPASS !== 'undefined') BVPASS.signOut(p.session).catch(() => {}); },
-    // (this phone's own id for Blokvane's server, made here once: it only ties a sign-in to this phone)
+    // (this phone's own id for Blokvane's server: inside the Blokvane app it is the app's, kept by the app for good,
+    // see bvApp.dev; made here once otherwise. It only ties a sign-in to this phone.)
     device() { let d = store.get('games:dev', ''); if (!/^[0-9a-f]{32}$/.test(d)) { d = C.hex(C.rand(16)); store.set('games:dev', d); } return d; },
+    hint() { const h = store.get('games:hint', ''); return /^[0-9a-f]{32}$/.test(h) ? h : ''; },
     // A pass for this phone in one game (mid: its own id in that game), or null. pass.why then says why not: 'signed_out',
     // 'no_plan' (signed in, but that email has no Blokvane Pro and no running trial) or 'offline'. A pass that still has
     // an hour to go is used again, and when the server can't be reached, one that hasn't run out still works.
@@ -1834,7 +1836,7 @@
   // game and this player together on this phone, 'home'), look(t) and lang(code) are the app's look and language.
   const tellApp = o => { try { if (NATIVE && window.BvNative && BvNative.postMessage) BvNative.postMessage(JSON.stringify(o)); } catch (e) {} };
   const appBack = () => { const b = store.get('party:back', null); return b && typeof b.s === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(b.s) && L.okId(b.tv) && Date.now() - (+b.at || 0) < 3 * 3600e3 ? b : null; };
-  const appHome = () => { const a = pass.get(), b = appBack(); tellApp({ k: 'home', email: a ? String(a.email).slice(0, 120) : '', plan: a ? String(a.plan || '') : '', back: b ? (typeof b.name === 'string' && b.name ? L.clean(b.name, 40) : '1') : '' }); };
+  const appHome = () => { const a = pass.get(), b = appBack(); tellApp({ k: 'home', email: a ? String(a.email).slice(0, 120) : '', plan: a ? String(a.plan || '') : '', pro: !!(a && a.pro === true), back: b ? (typeof b.name === 'string' && b.name ? L.clean(b.name, 40) : '1') : '' }); };
   // the computer the app's TV screens page talks to, and this phone's own copy of the TV screens (tvpack.js): looked
   // after every few seconds while a copy is kept (fresh while the computer is there, standing in for it while it is not)
   const tvSince = Date.now();
@@ -1845,6 +1847,12 @@
   }
   if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
+    // the app's word: this phone's id and hint, kept by the app for good (adblock.js says why)
+    dev: (id, h) => {
+      if (!/^[0-9a-f]{32}$/.test(String(id || ''))) return;
+      store.set('games:dev', id);
+      if (/^[0-9a-f]{32}$/.test(String(h || ''))) store.set('games:hint', h);
+    },
     // "Start a game" in the app's own sheet: the TVs near this phone as they come and go ('on', 'again', 'off'), a game
     // started on one of them, and the game and language for the TV this phone hosts next (after its code was scanned
     // or typed, or a cast; want() with no game takes that wish back: a plain "Join a game" follows no wish). The
@@ -1884,7 +1892,7 @@
       const out = { k: 'tv', id: String(id == null ? '' : id).slice(0, 40), op: String(op).slice(0, 20) };
       const PACK = typeof BVTVPACK !== 'undefined' ? BVTVPACK : null;
       arg = arg && typeof arg === 'object' ? arg : {};
-      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv', 'driveKvPut', 'driveKvList', 'driveKvGet', 'driveKvDrop', 'secretMake', 'secretDrop', 'secretLook', 'emSave', 'emCheckin', 'emState', 'emPause', 'emDrop'].includes(op)) out.error = 'no';
+      if (!['screens', 'screenPreview', 'slides', 'slidesWhere', 'screenShows', 'screenPlay', 'screenAdd', 'screenAddState', 'packState', 'packSize', 'packSave', 'packDrop', 'driveState', 'driveToken', 'driveOpen', 'drivePull', 'driveForget', 'driveKv', 'driveKvPut', 'driveKvList', 'driveKvGet', 'driveKvDrop', 'secretMake', 'secretDrop', 'secretLook', 'emSave', 'emCheckin', 'emState', 'emPause', 'emDrop', 'me', 'setupPut', 'kvLink'].includes(op)) out.error = 'no';
       else {
         // (not connected yet: this phone connects by itself to the computer it knows, the one used last when it knows
         // several, so nobody has to open the Remote tab first)
@@ -1912,6 +1920,13 @@
               } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); out.code = String((e && e.code) || 'error').slice(0, 20); }
             }
           }
+          // who is signed in, whether they have Pro, and what they set up on any device (pass.js: /v1/me, /v1/setup/put)
+          else if (op === 'me' || op === 'setupPut') {
+            const a = pass.get();
+            const r = typeof BVPASS === 'undefined' || !BVPASS.me ? { error: 'no', code: 'no' } : op === 'me' ? await BVPASS.me(a && a.session, pass.device(), pass.hint()) : await BVPASS.setup(a && a.session, arg);
+            if (r && r.error) { out.error = String(r.error).slice(0, 200); out.code = String(r.code || 'error').slice(0, 20); if (r.kv) out.kv = r.kv; } else out.data = r;
+            if (op === 'me' && r && !r.error && a && (a.pro !== (r.pro === true) || (r.plan && a.plan !== r.plan))) { a.pro = r.pro === true; if (r.plan) a.plan = r.plan; pass.set(a); }
+          }
           // KeyVane's emergency access from this phone (the kit locked by the app; pass.js carries only that)
           else if (op.startsWith('em')) {
             const a = pass.get();
@@ -1923,6 +1938,16 @@
             const a = pass.get();
             const r = typeof BVPASS === 'undefined' || !BVPASS.secret ? { error: 'no', code: 'no' } : await BVPASS.secret(op.slice(6).toLowerCase(), arg, a && a.session);
             if (r && r.error) { out.error = String(r.error).slice(0, 200); out.code = String(r.code || 'error').slice(0, 20); } else out.data = r;
+          }
+          // KeyVane, the same vault on this phone and on the computer it is connected to (the computer's bg-live2.js
+          // kvLink: the vault goes in parts, still locked with the vault key)
+          else if (op === 'kvLink') {
+            if (!c) { out.none = true; out.paired = false; }
+            else {
+              if (!c.here()) { await c.ready; await new Promise(r => setTimeout(r, 2000)); }
+              if (!c.here()) { out.off = true; out.error = 'off'; }
+              else { out.pc = String(c.name || '').slice(0, 40); try { out.data = await c.ask('kvLink', arg, { timeout: 20000 }); } catch (e) { out.error = String((e && e.message) || e).slice(0, 200); } }
+            }
           }
           else if (op === 'packState') out.data = PACK ? PACK.state() : { on: false, saved: false };
           else if (op === 'packDrop') out.data = PACK ? await PACK.drop() : { on: false, saved: false };
@@ -1963,7 +1988,7 @@
     },
     signState: () => {
       const st = store.get('games:signing', null), a = pass.get();
-      if (a) tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || '') });
+      if (a) tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || ''), pro: a.pro === true });
       else if (st && typeof st.id === 'string' && Date.now() - (+st.at || 0) < 15 * 60000) tellApp({ k: 'sign', step: 'code', email: String(st.email || '') });
       else tellApp({ k: 'sign', step: 'none' });
     },
@@ -1978,12 +2003,12 @@
         return;
       }
       store.del('games:signing');
-      const acct = { email: r.email || st.email, session: r.session, plan: '', at: Date.now() };
+      // (the server said with the sign-in whether this person has Pro and which games they host: the app knows at once)
+      const acct = { email: r.email || st.email, session: r.session, plan: r.plan || '', pro: r.pro === true, at: Date.now() };
       pass.set(acct);
-      const plan = await pass.check();
-      if (plan === null) { acct.plan = 'pro'; pass.set(acct); }
+      if (!acct.plan) { const plan = await pass.check(); if (plan === null) { acct.plan = 'pro'; pass.set(acct); } }
       const a = pass.get() || acct;
-      tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || '') });
+      tellApp({ k: 'sign', step: 'done', email: String(a.email).slice(0, 120), plan: String(a.plan || ''), pro: a.pro === true });
       if (GAMES && !L.parse(location.hash)) gamesHome();
     },
     open: async (what, id, extra) => {
