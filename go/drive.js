@@ -14,6 +14,10 @@
   var HERE = location.origin + location.pathname;
   // KeyVane on the web and the Slideshow Studio on the website, the only other places this page ever hands a permission to
   var WEB_KV = 'https://blokvane.com/kv', WEB_SV = 'https://blokvane.com/studio';
+  // Blokvane's extension on a computer signs in to Google through this page too (Google then names blokvane.com on its
+  // own page, and sends people back only here). These are Blokvane's own copies of the extension, the only ones this
+  // page ever hands an answer to: the Chrome Web Store's, and the one Blokvane is tried out with before a release.
+  var EXT = ['cfocimpgajfghdpcehioknmnckhmjfhi', 'dopbblaabmhlajfoaiegijimbnogmmje'];
   var $ = function (id) { return document.getElementById(id); };
   // (the few words of this page in the phone's own language; English when it is another one)
   var W = {
@@ -64,6 +68,22 @@
   var q = new URLSearchParams(h), want = '', to = '';
   try { want = sessionStorage.getItem('bvdrive:state') || ''; to = sessionStorage.getItem('bvdrive:to') || ''; sessionStorage.removeItem('bvdrive:state'); sessionStorage.removeItem('bvdrive:to'); } catch (e) {}
   var token = q.get('access_token') || '', state = q.get('state') || '';
+  // 2a. back from Google for Blokvane's extension (its sign-in window asked Google itself, with a number of its own
+  //     that begins with x and the copy's id): hand Google's answer, a yes or a no, to that copy and only to it. The
+  //     address it goes to opens nothing in a browser: only that copy's own sign-in window can take it, and the
+  //     extension believes it only with the number it made up.
+  var X = /^x([a-p]{32})([0-9a-f]{32})$/.exec(state);
+  if (X) {
+    var out = new URLSearchParams(), err = q.get('error') || '';
+    if (EXT.indexOf(X[1]) < 0) { say('Nothing to do here', 'Open this from Blokvane.'); return; }
+    if (err) out.set('error', /^[a-z_]{1,40}$/.test(err) ? err : 'error');
+    else if (token && /^[A-Za-z0-9._~+\/=-]{20,4096}$/.test(token)) { out.set('access_token', token); out.set('expires_in', String(Math.max(60, Math.min(3600, +q.get('expires_in') || 3600)))); }
+    else { say('Nothing to do here', 'Open this from Blokvane.'); return; }
+    out.set('state', state);
+    say(err ? 'Google Drive was not connected' : 'Google Drive is connected', 'One moment...');
+    location.replace('https://' + X[1] + '.chromiumapp.org/sync#' + out.toString());
+    return;
+  }
   if (q.get('error')) { say('Google Drive was not connected', 'Go back to Blokvane and try again.'); return; }
   if (!token || !/^[A-Za-z0-9._~+\/=-]{20,4096}$/.test(token) || !okState(state) || state !== want) { say('Nothing to do here', 'Open this from Blokvane.'); return; }
   var exp = Math.max(60, Math.min(3600, +q.get('expires_in') || 3600));

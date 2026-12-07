@@ -1,0 +1,9 @@
+/* The page of an invitation to a shared KeyVane folder: the same night sky and glass card as a secret message
+   (../s/s.css), with the three steps as a list to follow. */
+.steps { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: step; text-align: start; }
+.steps li { background: var(--well); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 10px 46px; position: relative; counter-increment: step; line-height: 1.45; }
+[dir="rtl"] .steps li { padding: 10px 46px 10px 14px; }
+.steps li::before { content: counter(step); position: absolute; inset-inline-start: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--gold2); color: #1a1200; font-weight: 800; font-size: 14px; }
+.safe { margin: 14px 0 0; }
+a.btn { display: grid; place-items: center; text-decoration: none; box-sizing: border-box; text-align: center; }
