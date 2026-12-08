@@ -16,8 +16,9 @@
   var WEB_KV = 'https://blokvane.com/kv', WEB_SV = 'https://blokvane.com/studio';
   // Blokvane's extension on a computer signs in to Google through this page too (Google then names blokvane.com on its
   // own page, and sends people back only here). These are Blokvane's own copies of the extension, the only ones this
-  // page ever hands an answer to: the Chrome Web Store's, and the one Blokvane is tried out with before a release.
-  var EXT = ['cfocimpgajfghdpcehioknmnckhmjfhi', 'dopbblaabmhlajfoaiegijimbnogmmje'];
+  // page ever hands an answer to: the Chrome Web Store's, the one Blokvane is tried out with before a release, and
+  // the one in Microsoft Edge Add-ons.
+  var EXT = ['cfocimpgajfghdpcehioknmnckhmjfhi', 'dopbblaabmhlajfoaiegijimbnogmmje', 'babaanicmancgfomocdojomakpncbcia'];
   var $ = function (id) { return document.getElementById(id); };
   // (the few words of this page in the phone's own language; English when it is another one)
   var W = {
