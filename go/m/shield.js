@@ -7,7 +7,7 @@
 // A phone has no browser extension, so it is protected one level lower. Every app and browser first asks "where does
 // this site live?" (a name lookup). With ad blocking on, the phone asks Blokvane, and for ad and tracking companies
 // Blokvane answers "nowhere", so their ads never load. iPhones and iPads get one small settings profile; Android takes
-// a name in "Private DNS" (the whole phone) or an address in Chrome (the browser).
+// a name in "Private DNS" (the whole phone); where Blokvane has no service for that, an address in Chrome (the browser).
 //
 // These pages are the one part of the phone app that needs a sign-in (an email and the code sent to it, like hosting
 // a game): the phone takes one of your licenses, exactly like a computer. One license, one device.
@@ -615,18 +615,19 @@ GO.def('shield', (kind, parts) => {
       return;
     }
     if (p === 'android') {
-      if (S.android && u.hostname) {
+      // (a phone whose address was made before the whole-phone service existed did not get its name then: it is put
+      // together here from the service's name, which Blokvane says in S.dot. Google Play's copy of the app never
+      // shows this part: Google Play does not allow an app to stop the ads of other apps.)
+      const name = u.hostname || (S.android && typeof S.dot === 'string' && /^[a-z0-9.-]{4,80}$/.test(S.dot) ? u.token + '.' + S.dot : '');
+      if (S.android && name && GO.shop !== 'play') {
         el('h3', '', box, 'The whole phone');
-        copyBox(box, u.hostname, 'This phone\'s name');
+        copyBox(box, name, 'This phone\'s name');
         steps(box, [
           ['copy', 'Copy the name above', 'It is this phone\'s own. Don\'t share it.'],
           ['gear', 'Open Settings, then Network and internet', 'On a Samsung: Connections, then More connection settings.'],
           ['lock', 'Tap Private DNS', 'Pick "Private DNS provider hostname", paste the name, and tap Save.'],
           ['refresh', 'Come back here', 'Tap "Check now".']
         ]);
-        const d = el('details', 'sh-again', box);
-        el('summary', '', d, 'Or only in Chrome');
-        chromeSteps(d, u);
       } else {
         chromeSteps(box, u);
         el('p', 'muted small', box, 'This covers what you open in Chrome. Blocking in every app on Android is being added.').style.marginTop = '10px';

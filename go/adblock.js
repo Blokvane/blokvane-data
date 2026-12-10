@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '40';
+  const V = '41';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -69,12 +69,41 @@
   // NEDNSSettingsManager), so no profile is downloaded. appDnsDo asks the app ('set' with this phone's address, 'off')
   // and waits up to 20 seconds for its answer ({ ok, on }).
   const appDns = () => plat() === 'ios' && NATIVE && STORE === 'appstore';
-  let dnsAsk = null;
-  const appDnsDo = (op, url) => new Promise(res => {
-    const t = setTimeout(() => { dnsAsk = null; res({}); }, 20000);
+  // Inside Blokvane's Android app from blokvane.com: the app has a one-tap switch for the whole phone, and says so in
+  // what the browser says it is ("BlokvaneDns/"). Android asks the person once whether Blokvane may do this; from
+  // then on the app passes the phone's lookups to Blokvane itself, so there is nothing to paste and no settings to
+  // open. Google Play's copy does not have it: Google Play does not allow an app to stop the ads of other apps.
+  const appVpn = () => plat() === 'android' && NATIVE && STORE !== 'play' && /\bBlokvaneDns\//.test(ua);
+  // The Chrome way (one address pasted into Chrome's "Use secure DNS") is what Google Play's copy does on Android, and
+  // what is left when Blokvane's server has no service for the whole phone. Wherever the whole phone can be covered
+  // it is not offered: the whole phone covers Chrome too.
+  const chromeWay = () => plat() === 'android' && (STORE === 'play' || !(S && S.android_whole));
+  // Inside the Android app with the whole phone covered, this app's own lookups pass through Blokvane too, so the page
+  // tests by itself, as in a browser. (The Chrome way, and the iPhone app, are tested outside the app.)
+  const elsewhere = () => NATIVE && !(plat() === 'android' && !chromeWay());
+  // This phone's own name at the service for the whole phone. A phone whose address was made before that service
+  // existed did not get its name then: it is put together here (Blokvane says the service's name, S.dot).
+  const dotName = u => (!u ? '' : u.hostname || (S && typeof S.dot === 'string' && /^[a-z0-9.-]{4,80}$/.test(S.dot) ? u.token + '.' + S.dot : ''));
+  // (one question to the app at a time: each waits for the one before it. Android's own question can stay on the
+  // screen for a while, so a "set" there may wait much longer than the 20 seconds an iPhone needs.)
+  let dnsAsk = null, dnsLine = Promise.resolve();
+  const appDnsDo = (op, url, opt) => (dnsLine = dnsLine.then(() => new Promise(res => {
+    const t = setTimeout(() => { dnsAsk = null; res({}); }, (opt && opt.wait) || 20000);
     dnsAsk = r => { clearTimeout(t); res(r); };
-    try { BvNative.postMessage(JSON.stringify({ k: 'dns', op, url: url || '' })); } catch (e) { clearTimeout(t); dnsAsk = null; res({}); }
-  });
+    try { BvNative.postMessage(JSON.stringify({ k: 'dns', op, url: url || '', quiet: !!(opt && opt.quiet) })); } catch (e) { clearTimeout(t); dnsAsk = null; res({}); }
+  })));
+  // What the Android app last said about its switch, or null: on, and what the phone's own "Private DNS" setting holds
+  // (pdns), since Android asks a service named there before any app's switch. 'other': another service is named, and
+  // the switch cannot block until that setting is on "Automatic". 'ours': one of Blokvane's names, typed in by hand
+  // (that keeps working; the switch takes over once the setting is on "Automatic"). '': it names none. The app tells
+  // only which of the three, never the name. True when something changed.
+  let vpnInfo = null;
+  function vpnNote(r) {
+    if (!r || !r.have) return false;
+    const was = vpnInfo ? vpnInfo.pdns + (vpnInfo.on ? '1' : '0') : '';
+    vpnInfo = { on: !!r.on, pdns: r.pdns === 'ours' || r.pdns === 'other' ? r.pdns : '' };
+    return was !== vpnInfo.pdns + (vpnInfo.on ? '1' : '0');
+  }
   // (Safari itself, not Chrome, Firefox or Edge on an iPhone, and not a page opened inside another app)
   const SAFARI = /Version\/[\d.]+.*Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   // (Chrome itself on Android, where the ad blocking setting lives: not Samsung Internet, Edge, Opera, or a page inside another app)
@@ -334,6 +363,7 @@
       const t = await ask('/v1/license/activate', { browser: 'phone', name: deviceName(), caps: ['feat'] });
       if (t.ok) { toast(T('This phone is on your license now.'), 'ok'); return load(quiet); }
     }
+    vpnKeep();
     if (!quiet) draw();
     return S;
   }
@@ -368,16 +398,17 @@
   // pass through Chrome's "Use secure DNS", where the phone's address was pasted. So the question is asked in
   // Chrome: the app opens Chrome on this page's small check (#probe, at the bottom of this file) for a moment, and
   // this page then asks Blokvane whether it came through. That is only done when a button asks for it (byHand);
-  // by itself the page goes by when Blokvane last heard from this phone.
+  // by itself the page goes by when Blokvane last heard from this phone. (With the whole phone covered, by the app's
+  // one-tap switch or by Private DNS, the app's own lookups pass through Blokvane too: the page asks by itself.)
   function verify(tries, byHand) {
     if (liveBusy) return liveBusy;
-    if (NATIVE && !byHand) {
+    if (elsewhere() && !byHand) {
       const heard = S && S.dns && S.dns.last_used > 0 && now() - S.dns.last_used < 1200;
       if (heard) { live = 'yes'; liveAt = Date.now(); }
       else if (live === 'unknown') { live = 'no'; liveAt = Date.now(); }
       return Promise.resolve(live);
     }
-    if (NATIVE) {
+    if (elsewhere()) {
       if (!acct() || !S || !S.check || !/^dnscheck\.[a-z0-9.-]+$/.test(S.check)) return Promise.resolve(live);
       liveBusy = (async () => {
         const nonce = hex(12);
@@ -408,6 +439,10 @@
         if (p && p.seen && p.mine && p.device && await adopt(p.device, true)) { got = 'yes'; break; }
         if (p && p.seen && !p.mine) { liveOther = true; break; }
       }
+      // (inside the app: the test question got no answer, but Blokvane heard from this very phone in the last two
+      // minutes. Its lookups do pass through Blokvane then; the question may not have made it out of the app's own
+      // browser. The phone is protected all the same.)
+      if (got === 'no' && !liveOther && NATIVE && S && S.dns && S.dns.on && S.dns.last_used > 0 && now() - S.dns.last_used < 120) got = 'yes';
       live = got; liveAt = Date.now(); liveBusy = null;
       return got;
     })();
@@ -577,8 +612,52 @@
     // (a new address: nothing on the phone uses it yet, so the steps come next. The page tests every few seconds)
     live = 'no'; liveAt = Date.now();
     await load(true);
+    // (inside the Android app from blokvane.com the app's own switch goes on right away: Android asks once, and the
+    // page then tests by itself. A "no" to Android's question leaves the button on the page.)
+    if (appVpn() && dotName(urls()) && await vpnOn(false)) { draw(); await verify(3); await load(true); }
     draw();
     try { scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  }
+  // The Android app's one-tap switch: on, with this phone's own name. quiet: only putting back what was on (Android's
+  // question is never shown for that). Says whether it is on.
+  async function vpnOn(quiet) {
+    const name = dotName(urls());
+    if (!appVpn() || !name) return false;
+    const r = await appDnsDo('set', name, { quiet, wait: quiet ? 20000 : 180000 });
+    vpnNote(r);
+    if (r.on) { live = 'unknown'; liveAt = 0; return true; }
+    if (!quiet) toast(r.why === 'no' ? T('Android asked, and the answer was no. Tap "Turn it on" to be asked again.') : T("Couldn't turn it on. Try again."), 'bad');
+    return false;
+  }
+  // How the app's switch is, asked at every look (the person may be back from the phone's settings). Once: a switch
+  // that was left on and is not running, as after the app was closed by force, is put back, quietly.
+  let vpnKept = false, vpnLooking = false;
+  async function vpnKeep() {
+    if (vpnLooking || !appVpn() || !S || !S.dns || !S.dns.on || !urls()) return;
+    vpnLooking = true;
+    const r = await appDnsDo('state');
+    vpnLooking = false;
+    const changed = vpnNote(r);
+    if (!vpnKept) {
+      vpnKept = true;
+      if (r.have && r.want && !r.on && await vpnOn(true)) { await verify(2); draw(); return; }
+    }
+    if (changed) draw();
+  }
+  // The phone's own "Private DNS" setting comes before the switch. When it names another service, that is said
+  // plainly, with the way to "Automatic"; when it names Blokvane (set by hand before), how to hand over to the switch.
+  const privateDnsBack = () => [
+    [T('Open Settings, then Network and internet'), T('On a Samsung: Connections, then More connection settings.')],
+    [T('Tap Private DNS'), T('Pick "Automatic", and tap Save.')]
+  ];
+  function vpnHint(parent) {
+    const pd = vpnInfo ? vpnInfo.pdns : '';
+    if (!pd) return;
+    el('p', 'note', parent, pd === 'other' ? T('This phone\'s "Private DNS" setting names another service. Android asks that one first, so Blokvane cannot block until it is set to "Automatic".')
+      : vpnInfo.on ? T('The switch is on. Private DNS on this phone is still set by hand: set it to "Automatic" and the switch takes over.')
+        : T('Private DNS on this phone was set by hand, and that keeps working. To use the switch instead: turn it on, then set Private DNS to "Automatic".'));
+    steps(parent, privateDnsBack());
+    btn(T('Open Settings'), { icon: 'gear' }, parent, () => appDnsDo('settings')).style.marginTop = '10px';
   }
   // the one button: sign in if needed, take a free license or start the free day, then make this phone's address
   async function turnOn() {
@@ -701,22 +780,39 @@
     const p = plat();
     // (the app's own setting: the app takes it away itself, with "Switch it off" below)
     if (appDns()) { el('p', 'muted', parent, T('Blokvane takes its setting off this device by itself.')); return; }
+    const byHand = privateDnsBack();
+    // (the Android app's own switch goes off by itself too. Whoever pasted the name into Private DNS by hand takes it
+    // out there: until then the phone keeps asking Blokvane, which still answers it, with nothing blocked. When the
+    // app sees that the setting holds one of Blokvane's names, that is said openly, not kept behind a question.)
+    if (appVpn()) {
+      el('p', 'muted', parent, T('Blokvane takes its switch off this phone by itself.'));
+      if (vpnInfo && vpnInfo.pdns === 'ours') {
+        el('p', 'note', parent, T('Private DNS on this phone was set by hand. Set it back first, so the phone goes back to its normal lookups:'));
+        steps(parent, byHand);
+        btn(T('Open Settings'), { icon: 'gear' }, parent, () => appDnsDo('settings')).style.marginTop = '10px';
+        return;
+      }
+      const d = el('details', 'more', parent);
+      el('summary', '', d, T('Did you set Private DNS by hand? Then set it back first'));
+      steps(d, byHand);
+      return;
+    }
     steps(parent, p === 'ios' ? [
       [T('Open the Settings app'), T('Tap General, then "VPN & Device Management".')],
       [T('Tap "Blokvane ad blocking"'), T('Then tap "Remove Profile" and type the passcode.')]
-    ] : [
-      [T('In Chrome: Settings, then "Privacy and security"'), T('Tap "Use secure DNS" and pick the first choice again.')],
-      [T('If you used Private DNS'), T('Open Settings, then Network and internet, then Private DNS, and pick "Automatic".')]
-    ]);
+    ] : chromeWay() ? [
+      [T("Open Chrome's settings"), T('In the Chrome app, tap the three dots at the top, then Settings, then "Privacy and security".')],
+      [T('Tap "Use secure DNS"'), T('Pick the first choice again.')]
+    ] : byHand);
   }
   function offSheet() {
     sheet(T('Switch off ad blocking'), (sh, close) => {
-      const own = appDns();
-      if (!own) el('p', 'muted', sh, T('Do this on the phone first, so it goes back to its normal lookups:'));
+      const own = appDns(), sw = appVpn();
+      if (!own && !sw) el('p', 'muted', sh, T('Do this on the phone first, so it goes back to its normal lookups:'));
       offSteps(sh);
       el('p', 'note', sh, T('Nothing else was changed on this phone. After these steps it is exactly as it was before.'));
       const st = el('div', 'stack', sh);
-      const off = btn(own ? T('Switch it off') : T('I did that. Switch it off'), { cls: 'bad' }, st, async () => {
+      const off = btn(own || sw ? T('Switch it off') : T('I did that. Switch it off'), { cls: 'bad' }, st, async () => {
         // (inside the iPhone app: its own setting comes off first; if it would not, nothing else is changed)
         if (own) {
           off.disabled = true;
@@ -724,6 +820,8 @@
           off.disabled = false;
           if (!x.ok) { toast(T("Couldn't take the setting off. Try again."), 'bad'); return; }
         }
+        // (inside the Android app: its own switch goes off first, and the phone's lookups go their normal way again)
+        if (sw) { off.disabled = true; await appDnsDo('off'); off.disabled = false; }
         const r = await ask('/v1/phone/dns/off');
         if (!r.ok) { toast(why(r), 'bad'); return; }
         store.del('shield:dns'); close(); toast(T('Switched off.'), 'ok'); await load(true); draw();
@@ -782,21 +880,43 @@
       }
       return;
     }
-    // Android (open only for the owner's own accounts until it is ready for everyone). Google Play's copy of the app
-    // blocks in the browser only (Google Play does not allow an app to stop the ads of other apps): Chrome there.
-    if (S && S.android_whole && u.hostname && STORE !== 'play') {
-      el('h3', '', parent, T('The whole phone'));
-      copyBox(parent, u.hostname, T("This phone's name"));
-      steps(parent, [
-        [T('Copy the name above'), T("It is this phone's own. Don't share it.")],
-        [T('Open Settings, then Network and internet'), T('On a Samsung: Connections, then More connection settings.')],
-        [T('Tap Private DNS'), T('Pick "Private DNS provider hostname", paste the name, and tap Save.')],
-        [T('Come back here'), T('This page notices by itself. It takes a few seconds.')]
-      ]);
-      const d = el('details', 'more', parent);
-      el('summary', '', d, T('Or only in Chrome'));
-      chromeSteps(d, u);
-    } else chromeSteps(parent, u);
+    // Android, the whole phone (open only for the owner's own accounts until it is ready for everyone). Google Play's
+    // copy of the app blocks in the browser only (Google Play does not allow an app to stop the ads of other apps):
+    // the Chrome way there, and wherever Blokvane has no service for the whole phone.
+    const name = dotName(u);
+    if (chromeWay() || !name) return chromeSteps(parent, u);
+    if (!appVpn()) return privateDns(parent, name);
+    // Inside the Android app from blokvane.com: the app's own switch. One tap, and Android asks once.
+    const on = btn(T('Turn it on'), { kind: 'go', icon: 'shield' }, parent, async () => {
+      on.disabled = true;
+      const ok = await vpnOn(false);
+      on.disabled = false;
+      if (!ok) return;
+      draw();
+      await verify(3);
+      await load(true);
+      draw();
+      if (live === 'yes') toast(T('Ad blocking is on.'), 'ok');
+    });
+    el('p', 'muted small', parent, T("Android asks once whether Blokvane may do this: tap OK. A small key shows at the top of the screen while it is on. Only this phone's lookups pass through the app, nothing else.")).style.marginTop = '10px';
+    vpnHint(parent);
+    const d = el('details', 'more', parent);
+    el('summary', '', d, T('Or by hand, with Private DNS'));
+    privateDns(d, name);
+  }
+  // Android's own setting for the whole phone ("Private DNS"): one name, pasted once. It needs no app at all.
+  function privateDns(parent, name) {
+    const inApp = appVpn();
+    if (!inApp) el('h3', '', parent, T('The whole phone'));
+    copyBox(parent, name, T("This phone's name"));
+    // (inside the app one button does the first two steps: it copies the name and opens the phone's settings)
+    if (inApp) btn(T('Copy the name and open Settings'), { icon: 'copy' }, parent, () => { copy(name, T('Copied.')); appDnsDo('settings'); }).style.marginTop = '10px';
+    steps(parent, [
+      [T('Copy the name above'), T("It is this phone's own. Don't share it.")],
+      [T('Open Settings, then Network and internet'), T('On a Samsung: Connections, then More connection settings.')],
+      [T('Tap Private DNS'), T('Pick "Private DNS provider hostname", paste the name, and tap Save.')],
+      [T('Come back here'), T('This page notices by itself. It takes a few seconds.')]
+    ]);
   }
   function chromeSteps(parent, u) {
     copyBox(parent, u.doh, T("This phone's address"));
@@ -1006,7 +1126,10 @@
     if (ph === 'start') {
       el('div', 'eyebrow', v, T('This phone'));
       headline(v, T('Block ads on *this phone.*'));
-      el('p', 'lede', v, p === 'ios' ? T('In every app and every browser. One tap here, then four taps in Settings.') : T('One tap here, then one address to paste on the phone.'));
+      el('p', 'lede', v, p === 'ios' ? T('In every app and every browser. One tap here, then four taps in Settings.')
+        : chromeWay() ? T('One tap here, then one address to paste on the phone.')
+          : appVpn() ? T('In every app and every browser. One tap here, and one OK when Android asks.')
+            : T("In every app and every browser. One tap here, then one name to paste in the phone's settings."));
       dial(v, 'off', T('Off'), T('Ad blocking'));
       if (L.on && !d.licensed) {
         const c = el('div', 'card', v);
@@ -1051,7 +1174,7 @@
       // address when the app still has it; a new one otherwise).
       const before = d.last_used > 0, here = urls();
       const check = async () => {
-        if (NATIVE) toast(T('Checking this browser...'));
+        if (elsewhere()) toast(T('Checking this browser...'));
         const got = await verify(2, true);
         await load(true);
         draw();
@@ -1070,22 +1193,27 @@
           // installs the profile. Nothing new is made, so nothing else stops working)
           el('div', 'label', v, T('Set it up again'));
           setup(el('div', 'card', v));
-          btn(NATIVE ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
+          btn(elsewhere() ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
           v.appendChild(st);
         } else {
           btn(T('Set it up again'), { kind: 'go', icon: 'shield' }, st, () => make());
           el('p', 'under', v, T('This makes a new address for this phone. The old one stops blocking, so the steps have to be done again.'));
-          btn(NATIVE ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
-          if (p === 'android' && !CHROME && /^https:\/\//.test(APP_URL)) btn(T('Open this page in Chrome'), { href: 'intent://' + APP_URL.slice(8) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(APP_URL) + ';end' }, st);
+          btn(elsewhere() ? T('Check in Chrome') : T('Test again'), { icon: 'refresh' }, st, check);
+          if (p === 'android' && chromeWay() && !CHROME && /^https:\/\//.test(APP_URL)) btn(T('Open this page in Chrome'), { href: 'intent://' + APP_URL.slice(8) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(APP_URL) + ';end' }, st);
         }
         el('div', 'label', v, T('The usual reasons')).style.marginTop = '18px';
         bullets(v, p === 'ios' ? [
           T('The profile was removed from this phone. Install it again with the steps on this page.'),
           T('Is "iCloud Private Relay" on? It sends Safari\'s lookups past Blokvane. Switch it off in Settings: your name at the top, then iCloud, then Private Relay.'),
           T('A VPN app does the same while it is connected.')
-        ] : [
+        ] : chromeWay() ? [
           T('The setting was removed from Chrome. Do the steps on this page again.'),
           T('On Android, ad blocking is a setting inside Chrome. If this page is open in another browser, or inside another app, open it in Chrome.'),
+          T('A VPN app sends lookups past Blokvane while it is connected.')
+        ] : [
+          appVpn() ? T("Another VPN app took the switch's place, or it was turned off in the phone's settings. Android runs one at a time: turn it on again here.")
+            : T("Private DNS was set back in the phone's settings. Do the steps on this page again."),
+          ...(appVpn() ? [T('Is "Private DNS" in the phone\'s settings set to another service? Android asks that one first: set it to "Automatic".')] : []),
           T('A VPN app sends lookups past Blokvane while it is connected.')
         ]);
         btn(T('Switch it off'), {}, el('div', 'stack', v), offSheet);
@@ -1107,8 +1235,14 @@
         T('Look in Settings, General, "VPN & Device Management": "Blokvane ad blocking" has to be in the list there.'),
         T('Is "iCloud Private Relay" on? It sends Safari\'s lookups past Blokvane. Switch it off in Settings: your name at the top, then iCloud, then Private Relay.'),
         T('A VPN app does the same while it is connected.')
+      ] : appVpn() ? [
+        T('Is "Private DNS" in the phone\'s settings set to another service? Android asks that one first: set it to "Automatic".'),
+        T("Another VPN app took the switch's place, or it was turned off in the phone's settings. Android runs one at a time: turn it on again here."),
+        // (for whoever pasted the name into Private DNS by hand)
+        T('Look at the setting again: the name has to be there in full, with nothing before or after it.')
       ] : [
-        T('Look at the setting again: the address has to be there in full, with nothing before or after it.'),
+        chromeWay() ? T('Look at the setting again: the address has to be there in full, with nothing before or after it.')
+          : T('Look at the setting again: the name has to be there in full, with nothing before or after it.'),
         T('A VPN app sends lookups past Blokvane while it is connected.')
       ]);
       if (F.on) el('p', 'under', v, T('Your free day is running: {left} left.', { left: leftText(F.ends - now()) }));
@@ -1182,7 +1316,7 @@
     // (inside the Blokvane app for Android this page has no More of its own: what it had about this phone is here)
     if (NATIVE) {
       row(ls, 'refresh', T('Show the steps again'), '', () => sheet(T('Show the steps again'), sh => { setup(sh); }));
-      row(ls, 'off', T('Switch it off and remove it'), appDns() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
+      row(ls, 'off', T('Switch it off and remove it'), appDns() || appVpn() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
       row(ls, 'info', T('Good to know'), T('What it can do, what it cannot, and a few warnings'), goodToKnow);
     }
     limits(v);
@@ -1719,10 +1853,11 @@
   // looked up for a minute. It says so. When the last pause ended is kept on this phone: see resumedNow.)
   let labMade = false, resumedAt = +own.get('resumed', 0) || 0;
   function test(v) {
-    // Inside the Blokvane app for Android the test cannot run here: ad blocking was set up in Chrome, and what this
-    // app itself looks up does not pass through Chrome. Run here, the test would say "nothing blocked" however well
-    // it works. So it is run in Chrome, one tap away.
-    if (NATIVE) {
+    // Inside the Blokvane app for Android, the Chrome way: the test cannot run here. Ad blocking was set up in Chrome,
+    // and what this app itself looks up does not pass through Chrome. Run here, the test would say "nothing blocked"
+    // however well it works. So it is run in Chrome, one tap away. (With the whole phone covered, by the app's one-tap
+    // switch or by Private DNS, the test runs right here: this app's own lookups are covered too.)
+    if (elsewhere()) {
       labEl.hidden = true;
       const c = el('div', 'card', v); c.style.marginTop = '8px';
       el('h3', '', c, T('Run the test in Chrome'));
@@ -2292,7 +2427,7 @@
         el('summary', '', det, T('Show the steps again'));
         setup(det);
       }
-      row(ls, 'off', T('Switch it off and remove it'), appDns() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
+      row(ls, 'off', T('Switch it off and remove it'), appDns() || appVpn() ? T('Blokvane takes its setting off this device by itself.') : T('Two steps on the phone, then it is as it was before'), offSheet);
     }
     if (NATIVE) {
       ls = el('div', 'list', v);
