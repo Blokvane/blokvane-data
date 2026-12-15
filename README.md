@@ -163,13 +163,28 @@ home screen, and the Blokvane app (which shows it as its own Monitor screen and 
 scanned code).
 
 - What is after the `#` says what to do: nothing (the first page), `c.<secret>` (this device is the
-  camera of that monitor) or `w.<secret>` (watch it). The secret is the whole key. The older
-  `index.html#mon.<secret>` and `#monv.<secret>` links are handed over by `go/m/camera.js`.
+  camera of that monitor), `w.<secret>` (watch it) or `all` (every camera this device watches, on
+  one screen). The secret is the whole key. The older `index.html#mon.<secret>` and
+  `#monv.<secret>` links are handed over by `go/m/camera.js`. A watching device can also show a
+  code itself ("Show a code"): the phone that scans it becomes the camera.
 - The two devices meet in a room made from the secret (`go/live-kit.js`, label `bvmon`), then
   picture and sound go straight from one to the other (WebRTC). What a watching device asks of the
   camera, and what the camera tells it, goes on that same line. Nothing passes through Blokvane's
   server, there is no account, and there is no relay for the picture: on a mobile network that
   does not let two devices connect directly, the page says so.
+- Alerts while Monitor is closed on the watching phone (`go/mon-push.js`, `go/sw.js`): that phone
+  asks its browser for notifications and hands the address it gets to the camera, over their own
+  line. The camera locks each alert for that one phone (RFC 8291) and gives it to Blokvane's
+  server (`POST https://blokvane.com/v1/mon/push`), which signs it as coming from Blokvane (RFC
+  8292) and passes it on to the browser maker's notification service. The server can't read it and
+  keeps nothing. `sw.js` shows it, in the phone's language, and a tap opens the camera. An iPhone
+  or iPad does this only from the icon on the Home Screen. Inside the Blokvane app for Android the
+  app itself keeps watching in the background instead (a lasting notification, and one for each
+  alert).
+- "Show on a TV" opens this same page on the TV as `monitor.html?tv=1#w.<secret>`: the TV watches
+  the camera like any other device. From Chrome on Android and from the Blokvane app that is
+  Google Cast, to Blokvane's own screen on the TV (`play/cast.html`, which shows the page in a
+  frame); on a computer it is the browser's own "Cast" window; an iPhone mirrors its screen.
 - Talking back needs no reconnecting: the watching device's first offer already carries a silent
   sound track, and "Talk" puts the microphone in its place.
 - `go/mon-sense.js` is what the camera notices by itself, all on the camera device: loud sound
@@ -182,16 +197,29 @@ scanned code).
   `tools/test-monitor.js`.
 - The camera's microphone is asked for without the browser's noise suppression: with it, a baby's
   cry is no longer recognized (measured).
-- `go/mon-clips.js` keeps the list of events and, only when recording is on, a short clip of each,
-  in the camera device's own browser storage. A watching device plays a clip by asking the camera
-  for it.
+  The same model says what a sound was ("A voice", "Music", "Knocking"...), for the list a person
+  reads: a name is given only when the model is sure, and the sound stays "Sound" otherwise. Each
+  name was measured with 2,540 real recordings (the table is in `tools/test-monitor.js`).
+- `go/mon-clips.js` keeps the list of events, about twelve seconds of the sound of each one (from
+  two and a half seconds before the noise began, as a plain WAV file) and, only when recording is
+  on, a short clip of each, in the camera device's own browser storage. A watching device plays a
+  sound or a clip by asking the camera for it. The few voice messages a person records for the
+  room are kept there too, until that person removes them.
+- The camera can play in the room: eight calming sounds made note by note on the device (one of
+  them can start by itself when it hears crying), the recorded voice messages, and short sounds
+  that make a pet look up. A camera that is stopped, or whose page leaves the phone's screen, goes
+  silent at once.
+- The report draws the last hours as one line of time from the camera's own list: what it noticed,
+  the longest quiet stretch, and when the camera was not on.
 - `go/stores.js` holds the app's addresses in the stores. They are empty until the app is in a
   store; then every page offers "Get the app".
 - `.well-known/assetlinks.json` lets Android open `go/monitor.html` in the Blokvane app (it names
   the app and the key the app is signed with: when that key changes, the fingerprint here changes
   too).
 - Its words in six more languages are in `go/lang/mon-<code>.js`. `node tools/test-monitor.js`
-  checks them, the files and the page's rules.
+  checks them, the files and the page's rules, that an alert is locked the standard way (the very
+  bytes of the example in RFC 8291), how a sound gets its name, and that the sound of an event
+  starts before the noise.
 
 ## Party games on any browser (`play/`, `go/`)
 

@@ -4,6 +4,8 @@
 //   sound     how loud it is next to how quiet the room usually is; says when it gets loud
 //   smart     what kind of sound it is: a baby crying, a dog barking, a cat, a cough, glass breaking. A small model
 //             (YAMNet, in ml/) run by the browser. Checked with real recordings: see tools/test-monitor.js.
+//   names     what a sound was, in a word, for the list a person reads: a voice, music, knocking, water... (the same
+//             model; a name is given only when it is sure, and "Sound" stays "Sound" otherwise)
 //   motion    how much of the picture changed since half a second ago; a lamp switched on is not movement
 //   who       people, dogs and cats in the picture (a small model, EfficientDet-Lite0, in ml/); needs some light
 //   engine    turns all of that into events: one event while something goes on, over a few seconds after it stops
@@ -142,6 +144,65 @@ var BVSENSE = (() => {
     cough: { idx: [42], min: 0.50, need: 1 },                    // Cough
     glass: { idx: [435, 437, 463], min: 0.40, need: 1 }          // Glass, Shatter, Smash/crash
   };
+  // ---------------------------------------------------------------- what a sound was, in a word
+  // The model gives every second of sound 521 scores, one for each kind of sound it knows. The kind with the highest
+  // score names that second, when that kind belongs to one of the groups below and its score reaches the group's
+  // "min". An event gets the name most of its seconds agree on, when at least "need" of them do (namer(), below).
+  // The numbers were chosen with 2,540 real recordings (the 2,000 clips of the ESC-50 collection, 428 clips of people
+  // talking and 112 of music), each put through this very code: with them, every name below was right at least 93
+  // times in 100, and a recording it could not name stayed "Sound". tools/test-monitor.js lists what was measured.
+  const rng = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; };
+  const NAMES = {
+    voice: { idx: [0, 1, 2, 3, 4, 5, 63, 64, 65].concat(rng(6, 18), rng(24, 32)), min: 0.7, need: 1 },   // talking, shouting, laughing, singing
+    cry: { idx: [19, 20, 21, 22], min: 0.6, need: 2 },                       // a baby crying, sobbing
+    music: { idx: rng(132, 194).concat(rng(203, 276)), min: 0.8, need: 3 },  // music, and every instrument
+    bells: { idx: rng(195, 202), min: 0.5, need: 2 },                        // a bell, chimes
+    cough: { idx: [42, 43, 44], min: 0.5, need: 2 },                         // coughing, sneezing
+    breath: { idx: [23, 36, 37, 38, 39, 40], min: 0.6, need: 2 },            // breathing, snoring
+    steps: { idx: [46, 47, 48], min: 0.4, need: 2 },                         // footsteps
+    clap: { idx: [58, 61, 62], min: 0.5, need: 2 },                          // clapping
+    dog: { idx: rng(69, 75).concat([117]), min: 0.7, need: 2 },              // a dog
+    cat: { idx: rng(76, 80), min: 0.5, need: 2 },                            // a cat
+    bird: { idx: rng(106, 116), min: 0.6, need: 2 },                         // a bird
+    knock: { idx: [353, 354], min: 0.5, need: 2 },                           // knocking, tapping
+    glass: { idx: [435, 436, 437, 463, 464], min: 0.5, need: 1 },            // glass breaking, a crash
+    water: { idx: [282, 283, 284, 285, 286, 287, 288, 289, 291, 364, 365, 366, 368, 438, 439, 440, 442, 443, 444, 445, 446, 450], min: 0.5, need: 2 },   // a tap, rain, a flush
+    storm: { idx: [277, 278, 279, 280, 281], min: 0.5, need: 2 },            // thunder, wind
+    alarm: { idx: [304, 313, 316, 317, 318, 319, 349, 350, 382, 389, 390, 391, 392, 393, 394, 475].concat(rng(383, 388)), min: 0.5, need: 2 },   // an alarm, a siren, a phone, a doorbell
+    engine: { idx: rng(294, 303).concat(rng(305, 312), [315], rng(320, 347), [362, 363, 367, 370, 371, 376, 405, 406, 407], rng(412, 419)), min: 0.7, need: 2 },   // a car, a vacuum cleaner, a drill
+    typing: { idx: [378, 379, 380], min: 0.6, need: 2 },                     // a keyboard
+    bang: { idx: rng(420, 430).concat([352, 454, 455, 460]), min: 0.8, need: 2 }   // a bang, a thud, a slam
+  };
+  // kinds of sound that say nothing about what it was ("animal", "inside, small room", "noise"): never the winner
+  const VAGUE = [56, 67, 68, 103, 133, 494, 498].concat(rng(500, 520));
+  // kinds it knows but that get no name here (farm animals, insects and frogs, doors, fire, clocks): when one of
+  // them wins a second, that second has no name, instead of the name of whatever came next
+  const NAME_OF = (() => {
+    const m = new Array(521).fill('');
+    for (const i of VAGUE) m[i] = '-';
+    for (const k in NAMES) for (const i of NAMES[k].idx) if (!m[i]) m[i] = k;
+    return m;
+  })();
+  // one second of sound: sc is the model's scores by number. Gives { name, score }; name is '' when it has none.
+  function nameOf(sc) {
+    let best = -1, bs = 0;
+    for (let i = 0; i < sc.length; i++) { const v = sc[i]; if (v > bs && NAME_OF[i] !== '-') { bs = v; best = i; } }
+    const name = best >= 0 ? NAME_OF[best] : '';
+    return { name: name && bs >= NAMES[name].min ? name : '', score: bs };
+  }
+  // the name of one event, from its seconds: add(name, score) for each, best() says what it is so far ('' = not sure)
+  function namer() {
+    const cnt = {}, sum = {};
+    return {
+      add(name, score) { if (!name || !NAMES[name]) return; cnt[name] = (cnt[name] || 0) + 1; sum[name] = (sum[name] || 0) + (score || 0); },
+      best() {
+        let top = '';
+        for (const k in cnt) if (!top || cnt[k] > cnt[top] || (cnt[k] === cnt[top] && sum[k] > sum[top])) top = k;
+        return top && cnt[top] >= NAMES[top].need ? top : '';
+      }
+    };
+  }
+
   let audioLib = null, visionLib = null;
   const simd = () => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
   const canSmart = () => typeof WebAssembly === 'object' && simd();
@@ -150,17 +211,18 @@ var BVSENSE = (() => {
     if (!audioLib) audioLib = import(HERE + 'ml/tasks-audio.js?v=1').catch(e => { audioLib = null; throw e; });
     return audioLib;
   }
-  // o: { onKind(kind, score) }. on: { cry: true, bark: false, ... } (which kinds to listen for)
+  // o: { onKind(kind, score), onName(name, score) }. on: { cry: true, bark: false, ... } (which kinds to listen for);
+  // more: { name: true } to also say what each second of sound was (onName; name is '' when it cannot tell)
   let clfP = null;
   function smart(o) {
-    let clf = null, state = 'off', on = {}, any = false, hop = 0, heldUntil = 0, tries = 0;
+    let clf = null, state = 'off', on = {}, any = false, naming = false, hop = 0, heldUntil = 0, tries = 0;
     const ring = new Float32Array(15600);
     let filled = 0;
     const hits = {};         // kind -> times of the last windows that said so
     const M = {
       state: () => state,   // 'off' | 'loading' | 'ready' | 'failed' | 'old' (this browser cannot run it)
       last: null,
-      set(v) { on = Object.assign({}, v || {}); any = Object.keys(KINDS).some(k => on[k]); if (any) load(); },
+      set(v, more) { on = Object.assign({}, v || {}); naming = !!(more && more.name); any = naming || Object.keys(KINDS).some(k => on[k]); if (any) load(); },
       hold(ms) { heldUntil = Math.max(heldUntil, now() + ms); },
       unhold(tail) { heldUntil = now() + (tail || 0); },
       // floorDb: the room's quiet, from sound(); the model only runs for something clearly above it
@@ -183,6 +245,7 @@ var BVSENSE = (() => {
         try { cats = clf.classify(win, 16000)[0].classifications[0].categories; } catch (e) { return; }
         const sc = [];
         for (const c of cats) sc[c.index] = c.score;
+        if (naming && o.onName) { try { const n = nameOf(sc); o.onName(n.name, n.score); } catch (e) {} }
         let best = '', bestOver = 0, bestScore = 0;
         for (const k in KINDS) {
           if (!on[k]) continue;
@@ -413,6 +476,6 @@ var BVSENSE = (() => {
     return E;
   }
 
-  return { resampler, ears, sound, smart, motion, who, stir, engine, KINDS, ORDER, WHO, isSound, topOf, canSmart };
+  return { resampler, ears, sound, smart, motion, who, stir, engine, KINDS, NAMES, nameOf, namer, ORDER, WHO, isSound, topOf, canSmart };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BVSENSE;

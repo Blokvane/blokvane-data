@@ -10,9 +10,11 @@
 <!-- What this page may load and talk to (a second lock, in case a mistake in the page ever let someone's text through
      as code): scripts only from Blokvane's own pages, never written into the page or made from text (the two small
      models that tell a cry from a bark and find people in the picture are WebAssembly, from Blokvane's own pages
-     too: that is what 'wasm-unsafe-eval' allows, and nothing else); connections to the free relays where the two
-     devices find each other (sealed messages only) and to nothing else; no frames; nothing from anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' blob: wss:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     too: that is what 'wasm-unsafe-eval' allows, and nothing else), plus Google's own Cast script, fetched only
+     when someone taps "Show on a TV" in Chrome on Android; connections to the free relays where the two devices
+     find each other (sealed messages only) and to Blokvane's server for one thing: a locked alert for a phone that
+     has Monitor closed, which the server passes on and can't read; no frames; nothing from anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' blob: https://blokvane.com wss:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,13 +25,15 @@
 <link rel="apple-touch-icon" href="mon-apple-touch.png">
 <link rel="manifest" href="monitor.webmanifest">
 <script src="theme.js?v=1"></script>
-<link rel="stylesheet" href="monitor.css?v=1">
+<link rel="stylesheet" href="monitor.css?v=2">
 <!-- Blokvane Monitor: a pet or baby monitor made from any two devices (the fourth of Blokvane's small apps, next to
      BV Remote, BV Games and BV Ad Block). One device is the camera and stays in the room; the others watch, listen
      and talk, from the next room or from anywhere. Picture and sound go straight from one device to the other,
-     encrypted by the browser; nothing passes through Blokvane's server and there is no account. The camera can
-     notice sound, movement, a crying baby, a barking dog and more by itself (mon-sense.js), and keep a short clip
-     of each event on the camera device only (mon-clips.js). Its words in six more languages: lang/mon-<code>.js. -->
+     encrypted by the browser; no picture and no sound passes through Blokvane's server, and there is no account.
+     The camera can notice sound, movement, a crying baby, a barking dog and more by itself, and say what a sound
+     was (mon-sense.js). It keeps the sound of what it heard, and a short clip of each event when recording is on,
+     on the camera device only (mon-clips.js). A phone that has Monitor closed can still be told (mon-push.js,
+     sw.js). Its words in six more languages: lang/mon-<code>.js. -->
 </head>
 <body>
 <div id="app" class="app"><noscript>Blokvane Monitor needs JavaScript.</noscript></div>
@@ -39,8 +43,9 @@
 <script src="live-kit.js?v=20"></script>
 <script src="qrcode.js?v=11"></script>
 <script src="stores.js?v=1"></script>
-<script src="mon-sense.js?v=1"></script>
-<script src="mon-clips.js?v=1"></script>
-<script src="monitor.js?v=1"></script>
+<script src="mon-sense.js?v=2"></script>
+<script src="mon-clips.js?v=2"></script>
+<script src="mon-push.js?v=1"></script>
+<script src="monitor.js?v=2"></script>
 </body>
 </html>
