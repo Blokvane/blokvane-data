@@ -154,6 +154,45 @@ with Blokvane's own rules before it is shown, and none of it can run code.
 How they are built and checked (`node boobox/tools/build.js`, `node boobox/tools/check.js`), what
 each file holds and where each part comes from: see [boobox/README.md](boobox/README.md).
 
+## The pet or baby monitor (`go/monitor.html`)
+
+Blokvane Monitor is the fourth small app on `app.blokvane.com/go/` (next to BV Remote, BV Games and
+BV Ad Block): a monitor made from any two devices. One is the camera and stays in the room, the
+others watch, listen and talk. It is one page for every place it runs: a browser, an icon on the
+home screen, and the Blokvane app (which shows it as its own Monitor screen and opens it for a
+scanned code).
+
+- What is after the `#` says what to do: nothing (the first page), `c.<secret>` (this device is the
+  camera of that monitor) or `w.<secret>` (watch it). The secret is the whole key. The older
+  `index.html#mon.<secret>` and `#monv.<secret>` links are handed over by `go/m/camera.js`.
+- The two devices meet in a room made from the secret (`go/live-kit.js`, label `bvmon`), then
+  picture and sound go straight from one to the other (WebRTC). What a watching device asks of the
+  camera, and what the camera tells it, goes on that same line. Nothing passes through Blokvane's
+  server, there is no account, and there is no relay for the picture: on a mobile network that
+  does not let two devices connect directly, the page says so.
+- Talking back needs no reconnecting: the watching device's first offer already carries a silent
+  sound track, and "Talk" puts the microphone in its place.
+- `go/mon-sense.js` is what the camera notices by itself, all on the camera device: loud sound
+  (next to how quiet the room usually is), the kind of sound (a small model, YAMNet), movement (a
+  lamp switched on does not count), a sleeper moving again after ten quiet minutes, and people,
+  dogs and cats coming into the picture (a small model, EfficientDet-Lite0). The models and their
+  engine are in `go/ml/` (MediaPipe Tasks 0.10.21, Apache 2.0; see `go/ml/NOTICE.txt`), about 24 MB,
+  loaded only by a camera that is asked to tell sounds apart or to look for people. How well they
+  work was measured with real recordings and photos; the numbers are at the top of
+  `tools/test-monitor.js`.
+- The camera's microphone is asked for without the browser's noise suppression: with it, a baby's
+  cry is no longer recognized (measured).
+- `go/mon-clips.js` keeps the list of events and, only when recording is on, a short clip of each,
+  in the camera device's own browser storage. A watching device plays a clip by asking the camera
+  for it.
+- `go/stores.js` holds the app's addresses in the stores. They are empty until the app is in a
+  store; then every page offers "Get the app".
+- `.well-known/assetlinks.json` lets Android open `go/monitor.html` in the Blokvane app (it names
+  the app and the key the app is signed with: when that key changes, the fingerprint here changes
+  too).
+- Its words in six more languages are in `go/lang/mon-<code>.js`. `node tools/test-monitor.js`
+  checks them, the files and the page's rules.
+
 ## Party games on any browser (`play/`, `go/`)
 
 The party games (`play/`, the TV) and the phone page (`go/`) also run on older browsers, like the

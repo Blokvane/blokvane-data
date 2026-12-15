@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.blokvane.app",
+      "sha256_cert_fingerprints": [
+        "6D:3F:49:06:0D:E2:F3:88:08:1C:98:03:B0:16:A5:0E:6D:1B:54:51:B3:B6:4C:11:16:54:31:BD:99:50:8B:F3"
+      ]
+    }
+  }
+]

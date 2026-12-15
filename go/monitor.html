@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-app="monitor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0f1326" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f0e6" media="(prefers-color-scheme: light)">
+<meta name="referrer" content="no-referrer">
+<!-- What this page may load and talk to (a second lock, in case a mistake in the page ever let someone's text through
+     as code): scripts only from Blokvane's own pages, never written into the page or made from text (the two small
+     models that tell a cry from a bark and find people in the picture are WebAssembly, from Blokvane's own pages
+     too: that is what 'wasm-unsafe-eval' allows, and nothing else); connections to the free relays where the two
+     devices find each other (sealed messages only) and to nothing else; no frames; nothing from anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' blob: wss:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BV Monitor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Blokvane Monitor</title>
+<link rel="icon" href="mon-192.png">
+<link rel="apple-touch-icon" href="mon-apple-touch.png">
+<link rel="manifest" href="monitor.webmanifest">
+<script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="monitor.css?v=1">
+<!-- Blokvane Monitor: a pet or baby monitor made from any two devices (the fourth of Blokvane's small apps, next to
+     BV Remote, BV Games and BV Ad Block). One device is the camera and stays in the room; the others watch, listen
+     and talk, from the next room or from anywhere. Picture and sound go straight from one device to the other,
+     encrypted by the browser; nothing passes through Blokvane's server and there is no account. The camera can
+     notice sound, movement, a crying baby, a barking dog and more by itself (mon-sense.js), and keep a short clip
+     of each event on the camera device only (mon-clips.js). Its words in six more languages: lang/mon-<code>.js. -->
+</head>
+<body>
+<div id="app" class="app"><noscript>Blokvane Monitor needs JavaScript.</noscript></div>
+<script src="compat.js?v=15"></script>
+<script src="wt-core.js?v=15"></script>
+<script src="wt-net.js?v=21"></script>
+<script src="live-kit.js?v=20"></script>
+<script src="qrcode.js?v=11"></script>
+<script src="stores.js?v=1"></script>
+<script src="mon-sense.js?v=1"></script>
+<script src="mon-clips.js?v=1"></script>
+<script src="monitor.js?v=1"></script>
+</body>
+</html>
