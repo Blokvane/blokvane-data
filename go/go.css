@@ -1203,3 +1203,8 @@ html.no-flexgap .arr-chips > * { margin: 0 8px 8px 0; }
 [dir="rtl"] .procard .pc-more { text-align: right; }
 [dir="rtl"] .procard .pc-more i { margin-right: 0; margin-left: 9px; }
 [dir="rtl"] .procard .pc-more b { margin-left: 0; margin-right: 8px; transform: scaleX(-1); }
+
+/* ---- inside the Blokvane app the bar with the five tabs floats over the foot of the page. The app says how much room
+   it takes (--bv-bar, set by bvApp.bar in go.js); everything that sits at the bottom keeps clear of it, and the
+   page's own ground runs on behind the bar and around it, as on the app's Home. (Without the app's word it is 0.) */
+html.in-app { --safe-b: calc(env(safe-area-inset-bottom, 0px) + var(--bv-bar, 0px)); }

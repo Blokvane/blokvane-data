@@ -1872,6 +1872,27 @@
   }
   if (NATIVE && typeof BVTVPACK !== 'undefined') setInterval(() => { try { if (!BVTVPACK.state().on) return; const c = tvComputer(); if (c) BVTVPACK.tick(c, c.here()); } catch (e) {} }, 5000);
   if (NATIVE) window.bvApp = Object.assign(window.bvApp || {}, {
+    // the app's bar floats over the foot of this page: how much room it takes, so the page ends above it while its
+    // ground runs on behind it (go.css, --bv-bar). True: this page knows how, and the app lets it reach the edge.
+    bar: px => {
+      try {
+        // (the room is counted from the screen's bottom edge. What the phone keeps free there by itself, an iPhone's
+        // home line, is part of that room and not extra, so it is taken off here; and again whenever the page's size
+        // changes, which is when the app lets the page reach the edge)
+        const room = Math.max(0, Math.min(400, +px || 0));
+        const set = () => {
+          let own = 0;
+          try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)'; document.documentElement.appendChild(d); own = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); } catch (e) {}
+          document.documentElement.style.setProperty('--bv-bar', Math.max(0, room - own) + 'px');
+        };
+        set();
+        if (window.__bvBarSet) removeEventListener('resize', window.__bvBarSet);
+        window.__bvBarSet = set;
+        addEventListener('resize', set);
+        setTimeout(set, 350);
+      } catch (e) { return false; }
+      return true;
+    },
     // the app's word: this phone's id and hint, kept by the app for good (adblock.js says why)
     dev: (id, h) => {
       if (!/^[0-9a-f]{32}$/.test(String(id || ''))) return;

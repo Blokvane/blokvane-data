@@ -2471,6 +2471,27 @@
   function go(t) { if (t === tab) { draw(); try { scrollTo(0, 0); } catch (e) {} return; } location.hash = t === 'home' ? '' : '#' + t; }
   // what the Blokvane app for Android may ask this page: open one of its parts, use a language, use a look
   if (NATIVE) window.bvApp = {
+    // the app's bar floats over the foot of this page: how much room it takes (adblock.css, --bv-bar). True: this
+    // page knows how, and the app lets it reach the edge of the screen.
+    bar: px => {
+      try {
+        // (the room is counted from the screen's bottom edge. What the phone keeps free there by itself, an iPhone's
+        // home line, is part of that room and not extra, so it is taken off here; and again whenever the page's size
+        // changes, which is when the app lets the page reach the edge)
+        const room = Math.max(0, Math.min(400, +px || 0));
+        const set = () => {
+          let own = 0;
+          try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)'; document.documentElement.appendChild(d); own = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); } catch (e) {}
+          document.documentElement.style.setProperty('--bv-bar', Math.max(0, room - own) + 'px');
+        };
+        set();
+        if (window.__bvBarSet) removeEventListener('resize', window.__bvBarSet);
+        window.__bvBarSet = set;
+        addEventListener('resize', set);
+        setTimeout(set, 350);
+      } catch (e) { return false; }
+      return true;
+    },
     // the app's word: this phone's id and hint (see devReady). A change of id means another phone to the server: what
     // is shown is asked for again.
     dev: (id, h) => {

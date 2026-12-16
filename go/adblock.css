@@ -587,7 +587,10 @@ html:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh)) .nx-t { font-weight: 700; }
 
 /* ---- inside the Blokvane app for Android: the parts of this page are a switch under its name, at the top. The part
    you are on is the dark pill with its sign; the others are their names. (The app has the bar at the bottom.) ---- */
-html.in-app { --bar: 0px; }
+/* (that bar floats over the foot of this page: the app says how much room it takes, bvApp.bar in adblock.js, and
+   the page ends above it while its paper runs on behind the bar and around it, as on the app's Home) */
+html.in-app { --bar: var(--bv-bar, 0px); }
+html.in-app .sheet { padding-bottom: calc(22px + env(safe-area-inset-bottom) + var(--bv-bar, 0px)); }
 html.in-app .tabs { position: sticky; top: 8px; left: auto; right: auto; bottom: auto; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; padding: 0; margin: 0 0 16px; }
 html.in-app .tabs div { display: flex; grid-gap: 2px; gap: 2px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card);
   box-shadow: 0 3px 0 var(--ink); }

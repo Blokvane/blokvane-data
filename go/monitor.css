@@ -310,8 +310,8 @@ html.bv-day .sky { box-shadow: 0 18px 40px -22px rgba(29, 33, 64, .55); }
 .mood.asleep { box-shadow: 0 0 0 2px rgba(143, 184, 255, .45); }
 .mood.asleep svg { animation: doze 4.2s ease-in-out infinite; }
 .mood.awake { box-shadow: 0 0 0 2px rgba(79, 224, 176, .75); }
-.mood.alert { box-shadow: 0 0 0 2px var(--rose), 0 0 0 0 rgba(255, 125, 146, .6); animation: alarm 1.3s ease-out infinite; }
-.mood.alert svg { animation: hop .65s ease-in-out infinite; }
+.mood.notice { box-shadow: 0 0 0 2px var(--rose), 0 0 0 0 rgba(255, 125, 146, .6); animation: alarm 1.3s ease-out infinite; }
+.mood.notice svg { animation: hop .65s ease-in-out infinite; }
 .mood.off { opacity: .5; }
 @keyframes doze { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(1.5px) scale(.96); } }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
@@ -419,3 +419,15 @@ button, .btn, a { touch-action: manipulation; }
 .alert { transition: opacity .2s; }
 .badge { animation: pop .25s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+/* ---------- the camera's own page: its switches, the whole screen, the lock ---------- */
+/* (a microphone or a speaker that is switched off shows in red, with its picture crossed out) */
+.dk.offd, .dk.offd[aria-pressed] { color: var(--rose); }
+/* (a camera's row of buttons may take two lines for a long word, "Haut-parleur", say) */
+.dock.two { align-items: start; }
+.dock.two .dk span { white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.chip.lockd { color: var(--gold); }
+.field.pin { text-align: center; letter-spacing: .32em; font: 600 24px var(--round); }
+.field.pin::placeholder { letter-spacing: 0; font: 400 16px var(--body); }
+.lockbar { position: relative; z-index: 3; align-self: center; margin: 0 12px calc(var(--bot) + 14px); background: rgba(15, 19, 38, .86); border-color: rgba(255, 209, 102, .45); color: #f6f1e6; transition: opacity .3s ease, transform .3s ease; }
+.lockbar .ic { color: var(--gold); }
+.live.fs.idle .lockbar, .live.fs.idle .noticed { opacity: 0; transform: translateY(14px); pointer-events: none; }

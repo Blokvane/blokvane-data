@@ -19,7 +19,7 @@
 // Its words in six more languages are in lang/mon-<code>.js (checked by tools/test-monitor.js).
 (() => {
   'use strict';
-  const V = '2';
+  const V = '3';
   const L = BVLIVE, C = BVWT_CORE;
   const ua = navigator.userAgent || '';
   // Inside the Blokvane app (it adds its name to what the browser says it is): the app scans codes with the phone's own
@@ -30,10 +30,14 @@
   // (from its mark 0.5 on the app also keeps watching while the phone is locked or another app is in front, shows
   // alerts as the phone's own notifications, fills the whole screen and shows a camera on a TV)
   const APP_BG = NATIVE && APPV >= 0.5;
+  // (from its mark 0.6 on the app keeps the alerts coming after it was closed: its small part that stays opens this
+  // page by itself with nothing to see, "?pocket=1", see pocketPage; it also pins a locked camera to the screen)
+  const APP_POCKET = NATIVE && APPV >= 0.6;
   const QS = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
   // On a TV (a Chromecast, a second screen: "Show on a TV" opened this page there): only the picture, the camera's
   // name and what it notices. There is nothing to tap on a TV.
   const TV = QS.get('tv') === '1';
+  const POCKET = APP_POCKET && QS.get('pocket') === '1';
   const IPAD = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const plat = () => (/iPhone|iPod/.test(ua) || IPAD ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop');
   // (words say "this phone" on a phone and "this device" on a tablet or a computer)
@@ -94,6 +98,9 @@
   function pickLang() {
     const sv = own.get('lang', '');
     if (LANGS.some(l => l[0] === sv)) return sv;
+    // (a TV, and the app's small part that stays: the language of the phone that opened this page there)
+    const ql = QS.get('l');
+    if ((TV || POCKET) && LANGS.some(l => l[0] === ql)) return ql;
     for (const l of (navigator.languages || [navigator.language || 'en'])) { const c = String(l).slice(0, 2).toLowerCase(); if (LANGS.some(x => x[0] === c)) return c; }
     return 'en';
   }
@@ -144,7 +151,7 @@
     flip: 'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z',
     moon: 'M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z', phone: 'M8 2.5h8v19H8zM11 18.5h2', addbox: 'M5 4h14v16H5zM12 8.5v7M8.5 12h7',
     globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z',
-    trash: 'M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13', edit: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', lock: 'M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+    trash: 'M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13', edit: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', lock: 'M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', unlock: 'M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 6.6-1.6',
     music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01',
     people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.2 2.6 3.5 5.5',
     qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
@@ -303,6 +310,8 @@
       stay(h);
       return;
     }
+    // (this device is a locked camera: Monitor opens on the camera, and its PIN is the only way to anything else)
+    if (h === '' && (own.get('lock', null) || {}).on === true && myCam().used) { try { history.replaceState(history.state, '', '#c'); } catch (e) {} if (hashNow() === 'c') return route(); }
     closeSheets();
     if (leave) { try { leave(); } catch (e) {} leave = null; }
     guard = null;
@@ -313,10 +322,13 @@
     root.textContent = '';
     try { scrollTo(0, 0); } catch (e) {}
     const oops = e => { if (shown !== h) return; root.textContent = ''; const d = el('div', 'hub', root), st = el('div', 'state', d); boo(st, 'asleep'); el('h2', '', st, T('That didn\'t work. Try again.')); btn(T('Try again'), { kind: 'go' }, st, () => location.reload()); };
+    // (the app's small part that stays after the app was closed: one camera's alerts, and nothing to see)
+    if (POCKET) { if (kind === 'w' && okSecret(a)) return pocketPage(a).catch(() => native({ k: 'bg', on: false, pocket: true })); native({ k: 'bg', on: false, pocket: true }); return; }
     if (kind === 'c' || kind === 'mon') { const st = wantStart; wantStart = false; return cameraPage(okSecret(a) ? a : '', st).catch(oops); }
     if ((kind === 'w' || kind === 'monv') && okSecret(a)) return watchPage(a, L.okId(b) ? b : '').catch(oops);
     if (kind === 'all' && saved().length > 1) return gridPage().catch(oops);
     if (kind === 'watch') { const l = saved(); if (l.length === 1) { try { history.replaceState(history.state, '', '#w.' + l[0].s); } catch (e) {} return route(); } }
+    if (stale) { freshen(); if (!stale) return; }
     return hub(kind === 'watch');
   }
   addEventListener('hashchange', route);
@@ -668,6 +680,7 @@
       for (const c of saved()) { const m = await camMark(c.s); if (m) cams[m] = c.s; }
       const w = { lang, dir: lang === 'ar' ? 'rtl' : 'ltr', kinds: KIND(), names: NAMES(), some: T('Something'), still: T('Still going on: {what}'), bat: T('The camera\'s battery is low ({n}%)'),
         unplug: T('The camera device was unplugged'), off: T('The camera was stopped'), away: T('The camera is no longer on its phone\'s screen'), test: T('Alerts are on'),
+        mic: T('The microphone was switched off at the camera'), pin: T('Someone is trying PINs at the camera'), broke: T('The locked camera was closed'),
         testSub: T('This is how an alert from this camera arrives.'), cam: T('Camera'), cams };
       const c = await caches.open('bvmon');
       await c.put('words', new Response(JSON.stringify(w), { headers: { 'content-type': 'application/json' } }));
@@ -693,7 +706,16 @@
     } catch (e) { return null; }
   }
   // (a tap on an alert while Monitor is open somewhere: sw.js brings that window forward and says which camera)
-  try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (d && d.k === 'mon-open') { closeSheets(); if (okSecret(d.w) && shown !== 'w.' + d.w) go('w.' + d.w); } }); } catch (e) {}
+  try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (d && d.k === 'mon-open') { closeSheets(); if (okSecret(d.w) && shown !== 'w.' + d.w) go('w.' + d.w); } else if (d && d.k === 'mon-new') { stale = true; freshen(); } }); } catch (e) {}
+  // Monitor opens from the phone's own storage (sw.js), so it is there at once; a newer copy of the page is fetched
+  // behind it. When there is one, the page takes it by itself as soon as it is at rest: on its first page, with
+  // nothing open. A camera that runs, or one that is being watched, is never interrupted for it.
+  let stale = false;
+  function freshen() {
+    if (!stale || POCKET || sheets.length || guard || (shown !== '' && shown !== 'watch')) return;
+    stale = false;
+    try { location.reload(); } catch (e) {}
+  }
 
   // ---------------------------------------------------------------- a camera on a TV
   // "Show on a TV" opens this very page on the TV (monitor.html?tv=1#w.<secret>): the TV watches the camera like any
@@ -936,6 +958,7 @@
       const parts = {};
       const show = v => { for (const k in parts) parts[k].hidden = k !== v; };
       seg([['calm', T('Calming')], ['voice', T('Your voice')], ['fun', T('Fun sounds')]], part || 'calm', show, sh).node.classList.add('tabs');
+      const spkNote = el('p', 'note err', sh, T('The speaker is off at the camera. Switch it on there to talk or play sounds.')); spkNote.hidden = true;
       // ---- calming sounds
       const pc = parts.calm = el('div', 'part', sh);
       const g = el('div', 'lang', pc), bs = {};
@@ -970,6 +993,7 @@
       let sig = null;
       off = live(sh, api, () => {
         const st = api.st() || {};
+        spkNote.hidden = st.spk !== false;
         mark(); stop.disabled = !st.lull;
         tAuto.set((st.set || {}).soothe);
         const vs = st.voices || [], s2 = JSON.stringify(vs) + '|' + (st.saying || '');
@@ -1077,7 +1101,7 @@
         toggle(o6, T('Buzz'), '', mine.get().buzz, v => mine.set({ buzz: v }));
         const way = mine.away ? mine.away.way() : '';
         const note = el('p', 'note', null, '');
-        const say = () => { note.textContent = way === 'app' ? (mine.away.on() ? T('Lock the phone or use another app: Monitor keeps the sound on and shows alerts as notifications. Going back from this camera stops it.') : T('Alerts arrive while Monitor is open here. The screen may dim, but keep Monitor open.'))
+        const say = () => { note.textContent = way === 'app' ? (mine.away.on() ? (APP_POCKET ? T('Lock the phone or use another app: Monitor keeps the sound on and shows alerts as notifications. Leave this camera or close Blokvane, and the alerts stay on until you tap Stop watching on the notification.') : T('Lock the phone or use another app: Monitor keeps the sound on and shows alerts as notifications. Going back from this camera stops it.')) : T('Alerts arrive while Monitor is open here. The screen may dim, but keep Monitor open.'))
           : way === 'web' && mine.away.on() ? T('Alerts reach this device with Monitor closed too. The camera has to stay on: if it is switched off or loses the internet, no alert can come.')
             : T('Alerts arrive while Monitor is open here. The screen may dim, but keep Monitor open.'); };
         if (way === 'web' || way === 'app') {
@@ -1292,6 +1316,15 @@
     let earsOff = null, motT = 0, lvT = 0, engT = 0, idleT = 0, clockT = 0, clip = null, switching = false, lastLoudMsg = 0, lastLv = '', lvAt = 0, lookUntil = 0, stoppedHard = false;
     const viewers = new Map(), recs = new Map(), subs = new Set();
     let kindChosen = cam.t || 'baby', startedAt = 0;
+    // (this device's own microphone and speaker are switched off right here, and only here: a phone that watches
+    // can never switch them back on)
+    let micOff = own.get('micOff', 0) === 1, spkOff = own.get('spkOff', 0) === 1;
+    // The lock: a PIN chosen on a phone that watches (or here). Locked, this page shows the picture and nothing that
+    // changes anything: its buttons are gone, and stopping the camera or leaving its page asks for the PIN first.
+    // (the PIN itself is never kept: only a scrambled form of it, on this device)
+    let lock = (() => { const o = own.get('lock', null); return o && typeof o === 'object' && typeof o.hash === 'string' && typeof o.salt === 'string' ? { on: o.on === true, salt: o.salt, hash: o.hash } : null; })();
+    let pinWrong = 0, pinWait = 0, full = false, hideT = 0;
+    const locked = () => !!(lock && lock.on);
     // when this camera was on, lately: [[from, to], ...] (so a report can tell "quiet" from "not watching")
     let runs = (() => { const l = own.get('runs', []); return Array.isArray(l) ? l.filter(r => Array.isArray(r) && r[0] > 0 && r[1] >= r[0]).slice(-30) : []; })();
     const runTick = () => { if (!on || !runs.length) return; runs[runs.length - 1][1] = Date.now(); own.set('runs', runs); };
@@ -1309,22 +1342,31 @@
     const video = el('video', 'feed', page); video.muted = true; video.playsInline = true; video.autoplay = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', '');
     el('div', 'shade', page);
     const top = el('div', 'l-top', page);
-    tbtn(top, 'x', T('Close'), () => back());
+    // (locked, the X is a lock: it asks for the PIN)
+    const bClose = tbtn(top, 'x', T('Close'), () => { if (locked()) unlockHere(); else back(); });
     const nm = el('div', 'name', top), nb = el('b', '', nm, camName()), ns = el('small', '', nm), pulse = el('i', 'pulse', ns), nt = el('span', '', ns, T('Not started'));
     const chips = el('div', 'chips', top);
     const cRec = el('span', 'chip rec', chips, T('REC')); cRec.hidden = true;
     const cBat = el('span', 'chip', chips); cBat.hidden = true;
+    const cLock = el('span', 'chip lockd', chips); cLock.appendChild(icon('lock')); cLock.appendChild(document.createTextNode(T('Locked'))); cLock.hidden = true;
+    const cMic = el('span', 'chip low', chips); cMic.appendChild(icon('micoff')); cMic.appendChild(document.createTextNode(T('Mic off'))); cMic.hidden = true;
+    // (the picture on the whole screen: the buttons step aside until the screen is touched)
+    const bFull = tbtn(top, 'full', T('Full screen'), () => setFull(!full)); bFull.hidden = true;
     const mid = el('div', 'l-mid', page);
     const noticed = el('div', 'noticed', page); noticed.hidden = true;
     const invite = el('div', 'invite', page); invite.hidden = true;
     const meter = meterRow(page); meter.node.hidden = true;
-    const dock = el('div', 'dock', page); dock.hidden = true;
+    // A camera's own buttons are few: which camera looks, the night light, its microphone, its speaker, a dark
+    // screen, and the rest under More. Sounds for the room, alerts and the report are on the phones that watch.
+    const dock = el('div', 'dock two', page); dock.hidden = true;
     const dLens = dk(dock, 'flip', T('Camera'), () => lensSheet(api));
     const dLight = dk(dock, 'bulb', T('Light'), () => lightSheet(api), 'gold');
-    const dLull = dk(dock, 'music', T('Soothe'), () => lullSheet(api));
-    const dAlert = dk(dock, 'bell', T('Alerts'), () => eventsSheet(api, null));
+    const dMic = dk(dock, 'mic', T('Mic'), () => setMic(micOff));
+    const dSpk = dk(dock, 'vol', T('Speaker'), () => setSpk(spkOff));
     dk(dock, 'moon', T('Dim'), () => dim(true));
     dk(dock, 'more', T('More'), () => moreSheet());
+    // (locked: one button where the row was)
+    const lockBar = btn(T('Locked. Tap to unlock.'), { icon: 'lock' }, page, () => unlockHere()); lockBar.classList.add('lockbar'); lockBar.hidden = true;
     // the screen saver (black, with the time) and the night light (the screen as a warm lamp)
     const ov = el('div', 'dim', page); ov.hidden = true;
     const ovIn = el('div', 'in', ov), ovClock = el('div', 'clock', ovIn, clock()), ovText = el('small', '', ovIn, '');
@@ -1546,7 +1588,7 @@
     // ---- a sound that starts by itself when the baby cries (the person chose which one, how loud and for how long)
     let sootheHold = 0;
     function soothe() {
-      if (!S.soothe || stopped || lull.state() || Date.now() < sootheHold || document.hidden || [...viewers.values()].some(v => v.talk)) return;
+      if (!S.soothe || spkOff || stopped || lull.state() || Date.now() < sootheHold || document.hidden || [...viewers.values()].some(v => v.talk)) return;
       if (!lull.play(S.sootheKind, S.sootheVol, S.sootheMin)) return;
       sootheHold = Date.now() + 60000;
       toAll({ k: 'note', what: 'soothe' });
@@ -1555,7 +1597,7 @@
     function lullSet(o) {
       if (!o || typeof o !== 'object') return;
       if (o.on === false) { if (lull.state()) sootheHold = Date.now() + 10 * 60000; lull.stop(); }
-      else if (o.kind) lull.play(String(o.kind), o.vol, [15, 30, 60].includes(+o.min) ? +o.min : 0);
+      else if (o.kind) { if (spkOff) { toAll({ k: 'note', what: 'spk' }); return; } lull.play(String(o.kind), o.vol, [15, 30, 60].includes(+o.min) ? +o.min : 0); }
       else if (o.vol != null) lull.vol(+o.vol);
     }
     // ---- a few words a person recorded for the room (kept on this device, six at most), and short fun sounds
@@ -1596,6 +1638,7 @@
     async function say(id) {
       sayStop();
       if (!id || stopped || !voices.some(v => v.id === id)) return;
+      if (spkOff) { toAll({ k: 'note', what: 'spk' }); return; }
       const a = audio();
       if (!a) return;
       const me = saying = { id, src: null, g: null };
@@ -1618,6 +1661,7 @@
     }
     function fx(id) {
       if (stopped || Date.now() - fxAt < 400) return;
+      if (spkOff) { toAll({ k: 'note', what: 'spk' }); return; }
       const ms = playFx(String(id));
       if (!ms) return;
       fxAt = Date.now();
@@ -1743,19 +1787,186 @@
     }
 
     // ---- the devices that watch
-    const status = () => ({ k: 'st', v: 2, name: camName(), t: cam.t || kindChosen, calm: eng.current() ? -1 : Math.max(0, Date.now() - (eng.lastEnd() || startedAt)), set: S, smart: smart.state(), who: whoS.state(), dark: mot.luma < 14, lenses: lensList.map(l => ({ i: l.i, f: l.f, n: l.n, cur: l.cur, lb: l.lb })), zoom: zoomCap, torch: torchOk, light, lull: lull.state(), voices: voices.map(v => ({ id: v.id, name: v.name, ms: v.ms })), saying: saying ? saying.id : '', bat, rec: !!clip, can: { rec: BVCLIPS.canRecord(), smart: BVSENSE.canSmart() }, n: viewers.size, talk: [...viewers.values()].some(v => v.talk), push: Object.keys(pushSubs).length });
+    // (how many see the picture: a phone that only waits for alerts is not watching)
+    const seen = () => { let n = 0; for (const v of viewers.values()) if (!v.light) n++; return n; };
+    const status = () => ({ k: 'st', v: 2, name: camName(), t: cam.t || kindChosen, calm: eng.current() ? -1 : Math.max(0, Date.now() - (eng.lastEnd() || startedAt)), set: S, smart: smart.state(), who: whoS.state(), dark: mot.luma < 14, lenses: lensList.map(l => ({ i: l.i, f: l.f, n: l.n, cur: l.cur, lb: l.lb })), zoom: zoomCap, torch: torchOk, light, lull: lull.state(), voices: voices.map(v => ({ id: v.id, name: v.name, ms: v.ms })), saying: saying ? saying.id : '', bat, rec: !!clip, can: { rec: BVCLIPS.canRecord(), smart: BVSENSE.canSmart(), lock: true }, n: seen(), talk: [...viewers.values()].some(v => v.talk), push: Object.keys(pushSubs).length,
+      mic: !micOff, spk: !spkOff, lock: locked() });
     function tell() { if (stopped) return; const s = status(); toAll(s); paint(s); for (const fn of subs) { try { fn(); } catch (e) {} } }
     function paint(s) {
       nb.textContent = s.name;
-      if (on) { nt.textContent = s.talk ? T('Someone is talking through this camera') : viewers.size === 1 ? T('On. 1 device is watching.') : viewers.size ? T('On. {n} devices are watching.', { n: viewers.size }) : T('On. Nobody is watching.'); pulse.className = 'pulse on'; }
+      if (on) { nt.textContent = s.talk ? T('Someone is talking through this camera') : seen() === 1 ? T('On. 1 device is watching.') : seen() ? T('On. {n} devices are watching.', { n: seen() }) : T('On. Nobody is watching.'); pulse.className = 'pulse on'; }
       cRec.hidden = !s.rec;
       cBat.hidden = !(bat && !bat.c && bat.l <= 30);
       if (!cBat.hidden) { cBat.textContent = ''; cBat.appendChild(icon('battery')); cBat.appendChild(document.createTextNode(bat.l + '%')); cBat.classList.toggle('low', bat.l <= 15); }
       dLight.setAttribute('aria-pressed', String(light !== 'off'));
-      dLull.setAttribute('aria-pressed', String(!!s.lull || !!s.saying));
+      // (off shows as a crossed-out picture in red; the word under it stays the same, so it always fits)
+      dMic.setIcon(micOff ? 'micoff' : 'mic'); dMic.setAttribute('aria-pressed', String(!micOff)); dMic.classList.toggle('offd', micOff);
+      dSpk.setIcon(spkOff ? 'mute' : 'vol'); dSpk.setAttribute('aria-pressed', String(!spkOff)); dSpk.classList.toggle('offd', spkOff);
+      cMic.hidden = !(micOff && on);
       dLens.hidden = lensList.length < 2 && !zoomCap;
+      paintLock();
     }
+    // ---- its microphone and its speaker, switched right here
+    const applyMic = () => { try { if (stream) for (const t of stream.getAudioTracks()) t.enabled = !micOff; } catch (e) {} };
+    const applySpk = () => { for (const v of viewers.values()) if (v.au) v.au.muted = spkOff; };
+    function setMic(v) {
+      micOff = !v; own.set('micOff', micOff ? 1 : 0);
+      applyMic();
+      toast(micOff ? T('The microphone is off. The devices that watch hear nothing, and sounds give no alerts.') : T('The microphone is on.'), micOff ? 'bad' : 'ok');
+      // (the people who watch are told: a silent monitor must never look like a quiet room)
+      toAll({ k: 'note', what: 'mic', on: !micOff });
+      if (micOff) pushAll({ t: 'mic' });
+      tell();
+    }
+    function setSpk(v) {
+      spkOff = !v; own.set('spkOff', spkOff ? 1 : 0);
+      if (spkOff) { sayStop(); lull.stop(); }
+      applySpk();
+      toast(spkOff ? T('The speaker is off. Nobody can talk or play sounds through this device.') : T('The speaker is on.'), spkOff ? 'bad' : 'ok');
+      tell();
+    }
+    // ---- the whole screen: the picture takes all of it, and the buttons step aside until the screen is touched
+    const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    function paintFull() {
+      page.classList.toggle('fs', full);
+      bFull.replaceChild(icon(full ? 'unfull' : 'full'), bFull.firstChild); bFull.setAttribute('aria-label', full ? T('Leave full screen') : T('Full screen')); bFull.setAttribute('aria-pressed', String(full));
+      touched();
+    }
+    function touched() {
+      page.classList.remove('idle');
+      clearTimeout(hideT);
+      if (full && !stopped) hideT = setTimeout(() => { if (full && on && !sheets.length && invite.hidden) page.classList.add('idle'); else touched(); }, 3500);
+    }
+    async function setFull(v) {
+      v = !!v;
+      // (inside the app, the app hides the phone's own bars; a camera's screen is never turned on its side for it)
+      if (APP_BG) { full = v; native({ k: 'full', on: v, wide: false }); paintFull(); return; }
+      const de = document.documentElement;
+      try {
+        if (v) {
+          if (de.requestFullscreen) await de.requestFullscreen({ navigationUI: 'hide' });
+          else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+          else { full = true; paintFull(); }
+        } else if (fsNow()) { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); }
+        else { full = false; paintFull(); }
+      } catch (e) { full = v; paintFull(); }
+    }
+    const onFs = () => { full = !!fsNow(); paintFull(); };
+    document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
+    page.addEventListener('pointerdown', touched, { passive: true });
+    appHooks.full = v => { full = !!v; paintFull(); };
+    // (the phone's Back button leaves the whole screen first, then the camera)
+    appHooks.unfull = () => { if (!full) return false; setFull(false); return true; };
+
+    // ---- the lock
+    const PIN_OK = /^\d{4,8}$/;
+    async function pinHash(salt, pin) {
+      const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bvmon-lock|' + salt + '|' + pin)));
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    }
+    // a new PIN (the lock stays on or off, as it is)
+    async function pinNew(pin) {
+      pin = String(pin == null ? '' : pin);
+      if (!PIN_OK.test(pin)) return false;
+      try { const salt = L.newSecret().slice(0, 16); lock = { on: locked(), salt, hash: await pinHash(salt, pin) }; } catch (e) { return false; }
+      own.set('lock', lock);
+      pinWrong = 0; pinWait = 0;
+      return true;
+    }
+    function lockTurn(v) {
+      if (!lock) return false;
+      lock.on = !!v; own.set('lock', lock);
+      pinWrong = 0; pinWait = 0;
+      if (lock.on) { closeSheets(); invite.hidden = true; }
+      // (inside the app on Android, the app also pins itself to the screen while the camera is locked)
+      native({ k: 'lock', on: lock.on });
+      tell();
+      return true;
+    }
+    // what a typed PIN is: 'ok', 'wrong', or 'wait' (too many wrong ones: a pause that grows, and the people who watch are told)
+    async function pinTry(pin) {
+      if (!lock) return 'ok';
+      if (Date.now() < pinWait) return 'wait';
+      pin = String(pin == null ? '' : pin);
+      let right = false;
+      try { right = PIN_OK.test(pin) && (await pinHash(lock.salt, pin)) === lock.hash; } catch (e) {}
+      if (right) { pinWrong = 0; return 'ok'; }
+      pinWrong++;
+      if (pinWrong >= 5) {
+        pinWait = Date.now() + Math.min(600000, 30000 * Math.pow(2, pinWrong - 5));
+        toAll({ k: 'note', what: 'pin' }); pushAll({ t: 'pin' });
+      }
+      return 'wrong';
+    }
+    function pinField(parent, hint) {
+      const f = el('input', 'field pin', parent); f.type = 'password'; f.inputMode = 'numeric'; f.autocomplete = 'off'; f.maxLength = 8; f.placeholder = hint; f.setAttribute('aria-label', hint);
+      f.addEventListener('input', () => { const d = f.value.replace(/\D/g, '').slice(0, 8); if (d !== f.value) f.value = d; });
+      return f;
+    }
+    // the PIN, asked on this device: true when the right one was typed
+    const askPin = (title, text) => new Promise(res => {
+      sheet(title, (sh, close) => {
+        if (text) el('p', 'lead', sh, text);
+        const f = pinField(sh, T('PIN'));
+        const er = el('p', 'note err', sh, ''); er.hidden = true;
+        const b = el('div', 'btns', sh);
+        const tryIt = async () => {
+          const r = await pinTry(f.value);
+          if (r === 'ok') { close(true); return; }
+          f.value = '';
+          er.textContent = r === 'wait' ? T('Too many wrong tries. Wait a little, then try again.') : T('That PIN is not right.');
+          er.hidden = false; buzz('alert');
+        };
+        f.addEventListener('keydown', e => { if (e.key === 'Enter') tryIt(); });
+        btn(T('Unlock'), { kind: 'go', full: true, icon: 'unlock' }, b, tryIt);
+        btn(T('Cancel'), { kind: 'ghost', full: true }, b, () => close(false));
+        setTimeout(() => { try { f.focus(); } catch (e) {} }, 260);
+      }, { onClose: v => res(v === true) });
+    });
+    async function unlockHere() {
+      if (!locked()) return true;
+      if (!(await askPin(T('This camera is locked'), T('Type the PIN to unlock it. It was chosen on the phone that watches this camera, or here.')))) return false;
+      lockTurn(false);
+      toast(T('Unlocked.'), 'ok');
+      return true;
+    }
+    function lockHere() {
+      sheet(T('Lock this camera'), (sh, close) => {
+        el('p', 'lead', sh, T('Locked, this screen shows only the picture. Stopping the camera, closing it or changing anything here asks for the PIN.'));
+        const f = pinField(sh, T('A PIN of 4 to 8 digits'));
+        const er = el('p', 'note err', sh, ''); er.hidden = true;
+        const b = el('div', 'btns', sh);
+        const doIt = async () => {
+          if (!(await pinNew(f.value))) { er.textContent = T('Use 4 to 8 digits.'); er.hidden = false; return; }
+          close(); lockTurn(true); toast(T('The camera is locked.'), 'ok');
+        };
+        f.addEventListener('keydown', e => { if (e.key === 'Enter') doIt(); });
+        btn(T('Lock the camera'), { kind: 'go', full: true, icon: 'lock' }, b, doIt);
+        el('p', 'note', sh, T('A phone that watches this camera can also lock it, unlock it and change the PIN.'));
+      });
+    }
+    // (a phone that watches holds this camera's code: it may lock it, unlock it and choose a new PIN)
+    async function lockFrom(m) {
+      if (typeof m.pin === 'string' && !(await pinNew(m.pin))) return { k: 'no', why: 'pin' };
+      if (m.on === true) { if (!lock) return { k: 'no', why: 'pin' }; lockTurn(true); }
+      else if (m.on === false) lockTurn(false);
+      else tell();
+      return { k: 'ok' };
+    }
+    function paintLock() {
+      const lk = locked();
+      page.classList.toggle('locked', lk);
+      cLock.hidden = !lk;
+      dock.hidden = !on || lk;
+      lockBar.hidden = !(on && lk);
+      bFull.hidden = !on;
+      bClose.replaceChild(icon(lk ? 'lock' : 'x'), bClose.firstChild); bClose.setAttribute('aria-label', lk ? T('Unlock') : T('Close'));
+    }
+    // (a browser asks "Leave this page?" before a locked camera's page is closed; nothing more can be done there)
+    const onUnload = e => { if (locked() && on && !stopped) { e.preventDefault(); e.returnValue = ''; } };
+    if (!NATIVE) addEventListener('beforeunload', onUnload);
     function talk(v, state) {
+      if (state && spkOff) v.P.send({ k: 'note', what: 'spk' });
       v.talk = state;
       const any = [...viewers.values()].some(x => x.talk);
       // (a voice from the camera's own speaker is not something the camera noticed)
@@ -1787,7 +1998,7 @@
     function fromViewer(v, m) {
       const re = x => v.P.send(Object.assign({ r: m.r }, x));
       switch (m.k) {
-        case 'hi': v.name = clean(m.name, 30); v.hidden = m.hidden === true; v.tv = m.tv === true; if (typeof m.dev === 'string' && /^[0-9a-f]{16}$/.test(m.dev)) v.dev = m.dev; tell(); return;
+        case 'hi': v.name = clean(m.name, 30); v.hidden = m.hidden === true; v.tv = m.tv === true; if (m.pocket === true) v.light = true; if (typeof m.dev === 'string' && /^[0-9a-f]{16}$/.test(m.dev)) v.dev = m.dev; tell(); return;
         case 'vis': v.hidden = m.hidden === true; return;
         case 'push': pushSet(v, m); return;
         case 'ping': re({ k: 'pong' }); return;
@@ -1800,6 +2011,7 @@
         case 'say': say(typeof m.id === 'string' ? m.id : ''); return;
         case 'voice': if (typeof m.del === 'string') voiceDel(m.del); return;
         case 'name': rename(m.v); return;
+        case 'lock': lockFrom(m).then(r => re(r)); return;
         case 'talk': talk(v, m.on === true); return;
         case 'q': quality(v, m.v); return;
         case 'evs': BVCLIPS.events(80).then(l => re({ k: 'evs', list: l.map(pub) })); return;
@@ -1812,11 +2024,15 @@
     }
     function viewerIn(P) {
       if (stopped) { P.close(); return; }
-      if (viewers.size >= 4 && !viewers.has(P.id)) { P.send({ k: 'full' }); setTimeout(() => P.close(), 800); return; }
-      const v = { P, au: null, talk: false, busy: false, name: '', dev: '', hidden: false, tv: false };
+      // (four devices can watch at once. A phone that only waits for alerts, the Blokvane app after it was closed, gets
+      // no picture and no sound, so it takes none of those four seats: eight of them at most.)
+      const light = !!(P.wantsMedia && !P.wantsMedia());
+      const seats = [...viewers.values()].filter(x => x.P.id !== P.id && x.light === light).length;
+      if (seats >= (light ? 8 : 4)) { P.send({ k: 'full' }); setTimeout(() => P.close(), 800); return; }
+      const v = { P, au: null, talk: false, busy: false, name: '', dev: '', hidden: false, tv: false, light };
       viewers.set(P.id, v);
       // (what a watching device says into its microphone comes out of this device's speaker)
-      const hear = st => { if (!st || !st.getAudioTracks().length) return; if (!v.au) { v.au = el('audio', '', page); v.au.autoplay = true; } v.au.srcObject = st; v.au.play().catch(() => {}); };
+      const hear = st => { if (!st || !st.getAudioTracks().length) return; if (!v.au) { v.au = el('audio', '', page); v.au.autoplay = true; } v.au.muted = spkOff; v.au.srcObject = st; v.au.play().catch(() => {}); };
       P.onStream = hear;
       if (P.stream) hear(P.stream);
       P.onMsg = m => { try { fromViewer(v, m); } catch (e) {} };
@@ -1853,16 +2069,15 @@
       sheet(camName(), (sh, close) => {
         const b = el('div', 'btns', sh);
         btn(T('Add a phone to watch'), { kind: 'go', full: true, icon: 'qr' }, b, () => { close(); showInvite(); });
-        btn(T('What the camera noticed'), { full: true, icon: 'bell' }, b, () => { close(); eventsSheet(api, null); });
-        btn(T('Report'), { full: true, icon: 'chart' }, b, () => { close(); reportSheet(api, null); });
-        btn(T('Alert settings'), { full: true, icon: 'ear' }, b, () => { close(); alertsSheet(api, null); });
+        btn(T('Lock this camera'), { full: true, icon: 'lock' }, b, () => { close(); lockHere(); });
         btn(T('Rename'), { full: true, icon: 'edit' }, b, () => { close(); nameSheet(cam.name || camName(), n => rename(n)); });
         const o = el('div', 'opt', sh);
         toggle(o, T('Darken the screen by itself'), T('After a minute. The camera keeps working.'), S.autodim, v => applySet({ autodim: v }));
+        el('p', 'note', sh, T('Sounds for the room, alerts and the report are on the phones that watch this camera.'));
         const w = el('div', 'opt', sh); el('b', '', w, T('Watching now'));
         const ul = el('ul', 'who', w);
         if (!viewers.size) el('li', '', ul, T('Nobody.'));
-        for (const v of viewers.values()) { const li = el('li', '', ul); li.appendChild(icon(v.tv ? 'tv' : 'phone')); el('span', '', li, v.name || (R && R.peer(v.P.id) && R.peer(v.P.id).name) || T('A device')); }
+        for (const v of viewers.values()) { const li = el('li', '', ul); li.appendChild(icon(v.light ? 'bell' : v.tv ? 'tv' : 'phone')); el('span', '', li, (v.name || (R && R.peer(v.P.id) && R.peer(v.P.id).name) || T('A device')) + (v.light ? ' · ' + T('alerts only') : '')); }
         // (the phones that are told with Monitor closed: each can be taken off here)
         const devs = Object.keys(pushSubs);
         if (devs.length) {
@@ -1908,6 +2123,7 @@
       try { stream = await openCam(cam.lens || ''); }
       catch (e) { if (ok()) setup(errOf(e)); return; }
       if (!ok() || stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+      applyMic();
       // (what it watches was just chosen: its ready-made choices of what to notice)
       if (!cam.t || cam.t !== kindChosen || !own.get('set', null)) { cam = camSet({ t: kindChosen }); Object.assign(S, PRESET[kindChosen]); own.set('set', S); }
       cam = camSet({ used: 1 });
@@ -1955,11 +2171,15 @@
       try { await join(); } catch (e) {}
       if (!ok() || stopped) return;
       mid.textContent = '';
-      meter.node.hidden = false; dock.hidden = false;
-      showInvite();
+      meter.node.hidden = false; paintLock();
+      if (!locked()) showInvite();
+      if (locked()) native({ k: 'lock', on: true });
       tell(); idle();
       guard = to => {
-        askYes(T('Stop the camera?'), T('The devices that watch it lose the picture until you start it again.'), T('Stop the camera'), T('Keep it on')).then(yes => { if (yes) { guard = null; stopCamera(); if (to === hashNow()) route(); else { try { history.replaceState(history.state, '', to ? '#' + to : location.pathname + location.search); } catch (e) {} route(); } } });
+        // (a locked camera is left only with its PIN, and that unlocks it too)
+        const asked = locked() ? askPin(T('This camera is locked'), T('Type the PIN to stop the camera.')).then(yes => { if (yes) lockTurn(false); return yes; })
+          : askYes(T('Stop the camera?'), T('The devices that watch it lose the picture until you start it again.'), T('Stop the camera'), T('Keep it on'));
+        asked.then(yes => { if (yes) { guard = null; stopCamera(); if (to === hashNow()) route(); else { try { history.replaceState(history.state, '', to ? '#' + to : location.pathname + location.search); } catch (e) {} route(); } } });
       };
     }
     function stopCamera(e) {
@@ -1977,12 +2197,18 @@
       // (every sound this page plays in the room is cut at once: a stopped camera is silent)
       sayStop(); lull.kill(); hush();
       document.removeEventListener('visibilitychange', onHide);
-      appHooks.away = null;
+      document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs);
+      removeEventListener('beforeunload', onUnload);
+      clearTimeout(hideT);
+      appHooks.away = appHooks.full = appHooks.unfull = null;
+      if (full) { full = false; if (APP_BG) native({ k: 'full', on: false }); else { try { if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (er) {} } }
       if (earsOff) { try { earsOff.stop(); } catch (e) {} earsOff = null; }
       smart.stop(); whoS.stop();
       // (the phones that count on alerts hear that there will be none; the ones watching see it on their page)
-      if (wasOn) pushAll({ t: 'off' }, { force: true, keepalive: true });
-      toAll({ k: 'bye' });
+      // (a locked camera that goes away was closed by someone at the camera, or its phone was switched off)
+      const broke = wasOn && locked();
+      if (wasOn) pushAll({ t: broke ? 'broke' : 'off' }, { force: true, keepalive: true });
+      toAll(broke ? { k: 'bye', lock: true } : { k: 'bye' });
       if (R) { const r = R; R = null; setTimeout(() => r.close(), 150); }
       if (stream) { const s2 = stream; setTimeout(() => s2.getTracks().forEach(t => t.stop()), 200); }
       wake(false); bright('auto');
@@ -1993,7 +2219,7 @@
     function away() {
       if (stopped) return;
       sayStop(); lull.kill(); hush();
-      if (on && Date.now() - awayAt > 10 * 60000) { awayAt = Date.now(); toAll({ k: 'note', what: 'away' }); pushAll({ t: 'away' }, { keepalive: true }); }
+      if (on && Date.now() - awayAt > (locked() ? 20000 : 10 * 60000)) { awayAt = Date.now(); toAll({ k: 'note', what: 'away', lock: locked() }); pushAll({ t: locked() ? 'broke' : 'away' }, { keepalive: true }); }
     }
     const onHide = () => { if (document.hidden && (plat() !== 'desktop' || NATIVE)) away(); };
     document.addEventListener('visibilitychange', onHide);
@@ -2003,9 +2229,11 @@
     setup();
     // (straight on from the first page, once this device has been a camera before; the first time it asks what it
     // watches. And a camera that was running a moment ago, before a reload, say, starts again by itself.)
-    if (cam.t && (autostart || Date.now() - (own.get('camOn', 0) || 0) < 10 * 60000)) start();
+    // A locked camera starts by itself whenever its page opens: closing the page and opening it again unlocks nothing.
+    if (cam.t && (autostart || locked() || Date.now() - (own.get('camOn', 0) || 0) < 10 * 60000)) start();
     // (for the checks on this computer: tools/test-monitor.js and the two-phone run)
-    if (TEST) window.__cam = { status, eng, snd, mot, smart, who: whoS, viewers, api, start, setLens, S, fire: k => eng.fire(k), lull, onName, voices: () => voices, link: () => linkOf('w', cam.s), video, subs: () => pushSubs, away, stop: stopCamera };
+    if (TEST) window.__cam = { status, eng, snd, mot, smart, who: whoS, viewers, api, start, setLens, S, fire: k => eng.fire(k), lull, onName, voices: () => voices, link: () => linkOf('w', cam.s), video, subs: () => pushSubs, away, stop: stopCamera,
+      setMic, setSpk, setFull, full: () => full, lock: () => lock, locked, pinNew, lockTurn, pinTry };
   }
 
   // ---------------------------------------------------------------- watching a camera
@@ -2036,7 +2264,8 @@
     const top = el('div', 'l-top', page);
     if (!TV) tbtn(top, 'back', T('Back'), () => back()).firstChild.classList.add('flipx');
     // Boo, next to the name, is the room at a glance: asleep while it is quiet, eyes open when there is something to
-    // hear, and ringed in red while the camera notices something
+    // hear, and ringed in red while the camera notices something (that state is called "notice", never "alert": an
+    // alert is the banner at the bottom, and its look must not land on Boo)
     const moodEl = el('div', 'mood', top); let moodNow = '';
     const nm = el('div', 'name', top), nb = el('b', '', nm, sv.name || T('Camera')), ns = el('small', '', nm), pulse = el('i', 'pulse', ns), nt = el('span', '', ns, '');
     const chips = el('div', 'chips', top);
@@ -2044,6 +2273,9 @@
     const cBat = el('span', 'chip', chips); cBat.hidden = true;
     const cQuiet = el('span', 'chip', chips); cQuiet.appendChild(icon('belloff')); cQuiet.hidden = true;
     const cTv = el('span', 'chip tvon', chips); cTv.appendChild(icon('tv')); cTv.appendChild(document.createTextNode(T('On the TV'))); cTv.hidden = true;
+    // (the camera's microphone is off there, so this device hears nothing; and the camera is locked with a PIN)
+    const cMicOff = el('span', 'chip low', chips); cMicOff.appendChild(icon('micoff')); cMicOff.appendChild(document.createTextNode(T('Camera mic off'))); cMicOff.hidden = true;
+    const cLocked = el('span', 'chip', chips); cLocked.appendChild(icon('lock')); cLocked.hidden = true; cLocked.title = T('The camera is locked.');
     // (to the right of the name: the picture on a TV, and the picture on the whole screen)
     const bCast = castWay() ? tbtn(top, 'cast', T('Show on a TV'), () => castSheet()) : null;
     const bFull = TV ? null : tbtn(top, 'full', T('Full screen'), () => setFull(!full));
@@ -2078,14 +2310,16 @@
         liveOnce = true; page.classList.remove('gone');
       } else {
         page.classList.remove('has');
+        const wasLocked = !!(st && st.lock === true);
         if (liveOnce && !offT && !offTold && ph !== 'full') offT = setTimeout(() => {
           offT = 0;
           if (stopped || phase === 'live') return;
           offTold = true;
+          if (wasLocked) { lockBroke(); return; }
           alertLine('eye', T('The camera went offline'), T('It may have lost the internet, or its page was closed. Monitor keeps trying.'), null);
           ring('soft');
           notify(T('The camera went offline'), nb.textContent, null);
-        }, (TEST && TEST.monOffline) || 30000);
+        }, (TEST && TEST.monOffline) || (wasLocked ? 8000 : 30000));
       }
       pulse.className = 'pulse' + (ph === 'live' ? ' on' : ph === 'off' || ph === 'fail' || ph === 'full' ? ' bad' : ' warn');
       nt.textContent = ph === 'live' ? T('Live') : ph === 'look' ? T('Looking for the camera…') : ph === 'conn' ? T('Connecting…') : ph === 'off' ? T('The camera is off') : ph === 'full' ? T('The camera is full') : T('Can\'t connect');
@@ -2126,8 +2360,10 @@
       cTv.hidden = !casting;
       if (bCast) bCast.setAttribute('aria-pressed', String(!!casting));
       cQuiet.hidden = !(snoozed() && phase === 'live');
-      const mood = phase !== 'live' ? 'off' : (st && st.calm === -1) || alertBox.firstChild ? 'alert' : (st && st.calmAt && Date.now() - st.calmAt >= 60000) && lastLv < 12 ? 'asleep' : 'awake';
-      if (mood !== moodNow) { moodNow = mood; moodEl.className = 'mood ' + mood; moodEl.innerHTML = BOO(mood === 'asleep' || mood === 'off' ? 'asleep' : ''); moodEl.title = mood === 'alert' ? T('The camera notices something') : mood === 'asleep' ? T('All quiet') : mood === 'awake' ? T('Listening') : ''; }
+      cMicOff.hidden = !(st && st.mic === false && phase === 'live');
+      cLocked.hidden = !(st && st.lock === true && phase === 'live');
+      const mood = phase !== 'live' ? 'off' : (st && st.calm === -1) || alertBox.firstChild ? 'notice' : (st && st.calmAt && Date.now() - st.calmAt >= 60000) && lastLv < 12 ? 'asleep' : 'awake';
+      if (mood !== moodNow) { moodNow = mood; moodEl.className = 'mood ' + mood; moodEl.innerHTML = BOO(mood === 'asleep' || mood === 'off' ? 'asleep' : ''); moodEl.title = mood === 'notice' ? T('The camera notices something') : mood === 'asleep' ? T('All quiet') : mood === 'awake' ? T('Listening') : ''; }
       bg();
     }
     // ---- alerts can rest for a while on this device (the list still fills, and the camera is told, so no alert
@@ -2263,10 +2499,15 @@
       const sig = nb.textContent + '|' + nt.textContent;
       if (bgOn && sig === bgSig) return;
       bgOn = true; bgSig = sig;
+      // (keep: what the lasting notification says right after the app was closed, until the small part that stays has
+      // reached the camera by itself. Only an app that can do that is told; l: the language for it.)
       native({ k: 'bg', on: true, title: nb.textContent, text: nt.textContent, stop: T('Stop watching'), ch: T('Monitor is watching'), chAlert: T('Monitor alerts'), w: secret,
+        keep: APP_POCKET ? T('Alerts are on. Tap to watch.') : '', l: lang,
         gone: T('Monitor stopped watching'), goneSub: T('Blokvane was closed, so the camera is not being watched any more. Open Blokvane to watch again.') });
     }
-    appHooks.bgStop = () => { back(); };
+    // ("Stop watching" on the notification: watching ends for good, the alerts too)
+    let quit = false;
+    appHooks.bgStop = () => { quit = true; back(); };
 
     // ---- alerts while Monitor is closed on this device (a browser, or the icon on the home screen)
     async function pushTell() {
@@ -2400,6 +2641,7 @@
     const voice = () => { try { return P ? P.pc.getSenders().find(s => s.track && s.track.kind === 'audio') : null; } catch (e) { return null; } };
     async function talkOn() {
       if (talking || !P || !P.open()) return false;
+      if (st && st.spk === false) { toast(T('The speaker is off at the camera. Switch it on there to talk or play sounds.'), 'bad'); return false; }
       const sd = voice();
       if (!sd) { toast(T('This camera cannot play your voice.')); return false; }
       if (!mic || mic.readyState !== 'live') {
@@ -2463,11 +2705,25 @@
       else if (m.k === 'note' && m.what === 'battery') { alertLine('battery', T('The camera\'s battery is low ({n}%)', { n: m.l | 0 }), T('Plug it in so it keeps watching.'), null); ring('soft'); notify(T('The camera\'s battery is low ({n}%)', { n: m.l | 0 }), nb.textContent, null); }
       else if (m.k === 'note' && m.what === 'unplug') { alertLine('plug', T('The camera device was unplugged'), T('It runs on its battery now.'), null); ring('soft'); notify(T('The camera device was unplugged'), nb.textContent, null); }
       else if (m.k === 'note' && m.what === 'soothe') toast(T('The baby is crying: the camera started the sound you chose.'), 'ok');
+      else if (m.k === 'note' && m.what === 'away' && m.lock === true) lockBroke();
       else if (m.k === 'note' && m.what === 'away') { alertLine('eye', T('The camera is no longer on its phone\'s screen'), T('It may stop watching. Open Monitor on the camera phone again.'), null); ring('soft'); notify(T('The camera is no longer on its phone\'s screen'), nb.textContent, null); }
+      // (its microphone was switched off there: a silent monitor must never look like a quiet room)
+      else if (m.k === 'note' && m.what === 'mic') {
+        if (m.on === false) { alertLine('micoff', T('The microphone was switched off at the camera'), T('You will not hear the room, and sounds give no alerts.'), null); ring('soft'); notify(T('The microphone was switched off at the camera'), nb.textContent, null); }
+        else toast(T('The camera\'s microphone is on again.'), 'ok');
+      }
+      else if (m.k === 'note' && m.what === 'spk') toast(T('The speaker is off at the camera. Switch it on there to talk or play sounds.'), 'bad');
+      else if (m.k === 'note' && m.what === 'pin') { alertLine('lock', T('Someone is trying PINs at the camera'), T('Five wrong tries. The camera stays locked.'), null); ring('loud'); notify(T('Someone is trying PINs at the camera'), nb.textContent, null); }
       // (the notification service no longer knows this device: it asks again by itself where the browser lets it)
       else if (m.k === 'push' && m.lost) { pushSub(true).then(sub => { if (sub && pushOn) send({ k: 'push', on: true, dev: myDev(), sub, name: deviceName() }); else { pushOn = false; own.del(pushOnKey); } }); }
-      else if (m.k === 'bye') byeAt = Date.now();
+      else if (m.k === 'bye') { byeAt = Date.now(); if (m.lock === true) { offTold = true; lockBroke(); } }
       else if (m.k === 'full') { byeAt = Date.now(); show('full'); }
+    }
+    // a locked camera went away: someone closed Monitor on the camera phone, or the phone was switched off
+    function lockBroke() {
+      alertLine('lock', T('The locked camera was closed'), T('Someone left Monitor on the camera phone, or the phone was switched off.'), null);
+      ring('loud');
+      notify(T('The locked camera was closed'), nb.textContent, null);
     }
     function ring(kind) {
       if (snoozed()) return;
@@ -2531,6 +2787,7 @@
       set: p => send({ k: 'set', p }), lens: i => send({ k: 'lens', i }), zoom: v => send({ k: 'zoom', v }), light: v => send({ k: 'light', v }),
       lull: o => send(Object.assign({ k: 'lull' }, o)),
       fx: id => send({ k: 'fx', id }), say: id => send({ k: 'say', id }), voiceDel: id => send({ k: 'voice', del: id }),
+      lock: o => ask(Object.assign({ k: 'lock' }, o)),
       // (a voice message goes to the camera as a small file; the camera says whether it kept it)
       voiceAdd: async (blob, name) => {
         if (!P || !P.open()) return false;
@@ -2579,6 +2836,7 @@
         const b = el('div', 'btns', sh);
         if (st && ((st.lenses || []).length > 1 || st.zoom)) btn(T('Switch camera, zoom'), { full: true, icon: 'flip' }, b, () => { close(); lensSheet(api); });
         btn(T('Take a photo'), { full: true, icon: 'photo' }, b, () => { close(); photo(); });
+        if (st && st.can && st.can.lock) btn(st.lock ? T('The camera is locked') : T('Lock the camera'), { full: true, icon: 'lock' }, b, () => { close(); lockSheet(); });
         const o = el('div', 'opt', sh);
         toggle(o, T('Brighten the picture'), DV(T('For a dark room. It only changes how this phone shows it.'), T('For a dark room. It only changes how this device shows it.')), boost, v => { boost = v; paint(); });
         toggle(o, T('Fill the screen'), T('The picture covers the whole screen. Its edges are cut off.'), fit, v => { fit = v; paint(); });
@@ -2592,8 +2850,44 @@
           sheet(T('Add another phone'), sh2 => { el('p', 'lead', sh2, T('Scan this with the other phone, or send it the link. Whoever has the code can watch.')); qr(linkOf('w', secret), sh2); btn(T('Share the link'), { full: true, icon: 'share' }, el('div', 'btns', sh2), () => share(T('Watch our Blokvane camera:'), linkOf('w', secret))); });
         });
         btn(T('Rename'), { full: true, icon: 'edit' }, b2, () => { close(); nameSheet(nb.textContent, n => { if (st) send({ k: 'name', v: n }); sv = savedPut(secret, { name: n, own: st ? 0 : 1 }); paint(); }); });
-        btn(T('Forget this camera'), { kind: 'ghost', full: true, icon: 'trash' }, b2, async () => { close(); if (await askYes(T('Forget this camera?'), T('It is taken off this list. To watch it again, scan its code again.'), T('Forget it'))) { savedDrop(secret); back(); } });
+        btn(T('Forget this camera'), { kind: 'ghost', full: true, icon: 'trash' }, b2, async () => { close(); if (await askYes(T('Forget this camera?'), T('It is taken off this list. To watch it again, scan its code again.'), T('Forget it'))) { savedDrop(secret); if (APP_POCKET) native({ k: 'pocket', on: false, w: secret }); back(); } });
       });
+    }
+
+    // The lock: a PIN chosen here keeps the camera phone to the picture. Nobody there can stop the camera, close it or
+    // change anything without the PIN; from here it is locked, unlocked and given a new PIN.
+    function lockSheet() {
+      let off = null;
+      sheet(T('Lock the camera'), (sh, close) => {
+        const lead = el('p', 'lead', sh, '');
+        const f = el('input', 'field pin', sh); f.type = 'password'; f.inputMode = 'numeric'; f.autocomplete = 'off'; f.maxLength = 8;
+        f.addEventListener('input', () => { const d = f.value.replace(/\D/g, '').slice(0, 8); if (d !== f.value) f.value = d; });
+        const er = el('p', 'note err', sh, ''); er.hidden = true;
+        const b = el('div', 'btns', sh);
+        const pin = () => { const p2 = f.value.trim(); if (!/^\d{4,8}$/.test(p2)) { er.textContent = T('Use 4 to 8 digits.'); er.hidden = false; try { f.focus(); } catch (e) {} return ''; } er.hidden = true; return p2; };
+        const doIt = async (o, said) => {
+          try { await api.lock(o); f.value = ''; toast(said, 'ok'); }
+          catch (e) { toast(T('The camera did not answer. Try again.'), 'bad'); }
+        };
+        let was = null;
+        const draw = () => {
+          const lk = !!(st && st.lock);
+          if (lk === was) return;
+          was = lk;
+          lead.textContent = lk ? T('The camera is locked. Nobody at the camera can stop it, close it or change anything there without the PIN.')
+            : T('Locked, the camera phone shows only the picture. Stopping the camera, closing it or changing anything there asks for the PIN you choose here.');
+          f.placeholder = lk ? T('A new PIN') : T('A PIN of 4 to 8 digits'); f.setAttribute('aria-label', f.placeholder);
+          b.textContent = '';
+          if (lk) {
+            btn(T('Unlock the camera'), { kind: 'go', full: true, icon: 'unlock' }, b, () => doIt({ on: false }, T('Unlocked.')));
+            btn(T('Change the PIN'), { full: true, icon: 'edit' }, b, async () => { const p2 = pin(); if (p2) await doIt({ pin: p2 }, T('The PIN is changed.')); });
+          } else btn(T('Lock the camera'), { kind: 'go', full: true, icon: 'lock' }, b, async () => { const p2 = pin(); if (p2) await doIt({ on: true, pin: p2 }, T('The camera is locked.')); });
+        };
+        el('p', 'note', sh, T('In the Blokvane app on Android the camera phone also asks, once, to pin the camera to its screen. With a yes there, Home and the other apps stay away until the camera is unlocked. Android lets a pinned app be unpinned with the phone\'s own buttons: in that phone\'s settings, under App pinning, turn on asking for the phone\'s PIN first.'));
+        el('p', 'note', sh, T('An iPhone or iPad used as the camera can be kept on the camera the same way with Guided Access: switch it on in that device\'s settings under Accessibility, then press its side button three times.'));
+        el('p', 'note', sh, T('No app can stop someone from switching a phone off. If a locked camera goes away, or someone tries wrong PINs on it, you are told at once.'));
+        off = api.on(draw); draw();
+      }, { onClose: () => { if (off) off(); } });
     }
 
     leave = () => {
@@ -2608,7 +2902,14 @@
       stopSound();
       if (castStop) { const st2 = castStop; castStop = null; casting = ''; try { st2(); } catch (e) {} }
       if (full) { full = false; if (APP_BG) native({ k: 'full', on: false }); else { try { if (fsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} } }
-      if (bgOn) { bgOn = false; native({ k: 'bg', on: false }); }
+      if (bgOn) {
+        bgOn = false;
+        // (inside the app on Android the alerts stay on after the person leaves the camera: the app's small part takes
+        // the watching over, for words alone, until "Stop watching" is tapped on its notification. Not for a camera
+        // this phone forgot, and not when the switch for it is off.)
+        if (APP_POCKET && !quit && bgWant() && saved().some(x => x.s === secret)) native({ k: 'pocket', on: true, w: secret });
+        else native({ k: 'bg', on: false });
+      }
       if (talking) { try { send({ k: 'talk', on: false }); } catch (e) {} }
       if (mic) { try { mic.stop(); } catch (e) {} mic = null; }
       dropAsks();
@@ -2628,7 +2929,120 @@
     if (!ok() || stopped) { if (R) { R.close(); R = null; } return; }
     lookT = setInterval(() => { if (!P && !connecting) connect(); }, 4000);
     connect();
-    if (TEST) window.__watch = { api, st: () => st, phase: () => phase, pipe: () => P, video, talkOn, talkOff, setMuted, ask, setPush, pushOn: () => pushOn, setFull, full: () => full, casting: () => casting, castOn, castOver, prefs };
+    if (TEST) window.__watch = { api, st: () => st, phase: () => phase, pipe: () => P, video, talkOn, talkOff, setMuted, ask, setPush, pushOn: () => pushOn, setFull, full: () => full, casting: () => casting, castOn, castOver, prefs, lockSheet };
+  }
+
+  // ---------------------------------------------------------------- alerts after the app was closed
+  // Inside the Blokvane app on Android. The app was swiped away, or the phone closed its screen, while a camera was
+  // being watched. The small part of the app that stays (its lasting notification, MonitorService) then opens this
+  // page by itself, with nothing to see: "?pocket=1#w.<secret>". It keeps a line for words only to the camera (no
+  // picture and no sound travel, so it costs the camera nothing and takes none of its four seats) and hands what the
+  // camera notices to the app, which shows it as the phone's own notification. The lasting notification says how the
+  // camera is doing and has "Stop watching". Opening the camera in the app again takes over from here.
+  async function pocketPage(secret) {
+    const ok = here();
+    let R = null, P = null, st = null, stopped = false, connecting = false, retryT = 0, lookT = 0, offT = 0, offTold = false, liveOnce = false, byeAt = 0, askN = 0, sig = '', t0 = Date.now(), phase = 'look';
+    const asks = new Map();
+    // (a camera this phone forgot meanwhile is not watched any more)
+    let sv = saved().find(x => x.s === secret);
+    if (!sv) { native({ k: 'bg', on: false, pocket: true }); return; }
+    const name = () => (sv.own && sv.name) || (st && st.name) || sv.name || T('Camera');
+    const snoozeKey = 'snooze:' + secret.slice(0, 12);
+    const snoozed = () => (own.get(snoozeKey, 0) || 0) > Date.now();
+    const words = () => (phase === 'live' ? T('Alerts are on. Tap to watch.') : phase === 'full' ? T('The camera is full') : phase === 'off' ? T('The camera is off') : T('Looking for the camera…'));
+    function tell() {
+      if (stopped) return;
+      const now = name() + '|' + words();
+      if (now === sig) return;
+      sig = now;
+      native({ k: 'bg', on: true, pocket: true, title: name(), text: words(), stop: T('Stop watching'), ch: T('Monitor is watching'), chAlert: T('Monitor alerts'), w: secret,
+        keep: T('Alerts are on. Tap to watch.'), l: lang, gone: T('Monitor stopped watching'), goneSub: T('Blokvane was closed, so the camera is not being watched any more. Open Blokvane to watch again.') });
+    }
+    const ask = (m, ms) => new Promise((res, rej) => {
+      if (!P || !P.open()) { rej(new Error('off')); return; }
+      m.r = String(++askN);
+      asks.set(m.r, { res, rej, t: setTimeout(() => { asks.delete(m.r); rej(new Error('timeout')); }, ms || 6000) });
+      P.send(m);
+    });
+    const dropAsks = () => { for (const a of asks.values()) { clearTimeout(a.t); a.rej(new Error('lost')); } asks.clear(); };
+    // one alert, as the phone's own notification, with the small picture of the moment when the camera answers in time
+    function alertOut(title, e) {
+      if (stopped || snoozed()) return;
+      const m = { k: 'alert', id: e ? e.id : 'n' + Date.now(), title, text: name(), at: e ? e.at : Date.now(), loud: !e || BVSENSE.isSound(e.top), w: secret, pocket: true };
+      if (!e || !P || !P.open()) { native(m); return; }
+      let sent = false;
+      const out = pic => { if (sent) return; sent = true; if (pic) m.pic = pic; native(m); };
+      setTimeout(() => out(''), 1500);
+      ask({ k: 'thumb', id: e.id }).then(r => out(typeof r.d === 'string' && /^data:image\/jpeg;base64,/.test(r.d) ? r.d : '')).catch(() => out(''));
+    }
+    function show(ph) {
+      if (stopped) return;
+      phase = ph;
+      if (ph === 'live') { clearTimeout(offT); offT = 0; offTold = false; liveOnce = true; }
+      else if (liveOnce && !offT && !offTold && ph !== 'full') {
+        // (a camera that was there and stays away: said once, sooner for a locked one)
+        const wasLocked = !!(st && st.lock === true);
+        offT = setTimeout(() => {
+          offT = 0;
+          if (stopped || phase === 'live') return;
+          offTold = true;
+          alertOut(wasLocked ? T('The locked camera was closed') : T('The camera went offline'), null);
+        }, (TEST && TEST.monOffline) || (wasLocked ? 8000 : 30000));
+      }
+      tell();
+    }
+    function fromCam(m) {
+      if (m.r && asks.has(m.r)) { const a = asks.get(m.r); asks.delete(m.r); clearTimeout(a.t); if (m.k === 'no') a.rej(new Error(m.why || 'no')); else a.res(m); return; }
+      if (m.k === 'st') {
+        st = m;
+        if (m.name && !sv.own && m.name !== sv.name && saved().some(x => x.s === secret)) { sv.name = clean(m.name, 30); const l = saved(), i = l.findIndex(x => x.s === secret); if (i >= 0) { l[i].name = sv.name; own.set('saved', l); } }
+        tell();
+      }
+      else if (m.k === 'ev' && m.e && typeof m.e.id === 'string') { if (m.what === 'start' || m.what === 'more') alertOut(whatText(m.e), m.e); }
+      else if (m.k === 'note' && m.what === 'battery') alertOut(T('The camera\'s battery is low ({n}%)', { n: m.l | 0 }), null);
+      else if (m.k === 'note' && m.what === 'unplug') alertOut(T('The camera device was unplugged'), null);
+      else if (m.k === 'note' && m.what === 'away') alertOut(m.lock === true ? T('The locked camera was closed') : T('The camera is no longer on its phone\'s screen'), null);
+      else if (m.k === 'note' && m.what === 'mic' && m.on === false) alertOut(T('The microphone was switched off at the camera'), null);
+      else if (m.k === 'note' && m.what === 'pin') alertOut(T('Someone is trying PINs at the camera'), null);
+      else if (m.k === 'bye') { byeAt = Date.now(); if (m.lock === true) { offTold = true; alertOut(T('The locked camera was closed'), null); } }
+      else if (m.k === 'full') { byeAt = Date.now(); show('full'); }
+    }
+    const findCam = () => { const l = R ? R.list().filter(p => p.role === 'camera') : []; return l.sort((a, b) => b.at - a.at)[0] || null; };
+    async function connect() {
+      clearTimeout(retryT);
+      if (stopped || connecting || !R || (P && P.open())) return;
+      const c = findCam();
+      if (!c) { if (phase !== 'full' || Date.now() - byeAt > 60000) show(Date.now() - t0 > 12000 || Date.now() - byeAt < 60000 ? 'off' : 'look'); return; }
+      connecting = true;
+      try {
+        // (words only: no picture and no sound are asked for)
+        const p = await R.pipe(c.id, {});
+        if (stopped) { p.close(); return; }
+        P = p; st = null;
+        p.onMsg = m => { try { fromCam(m); } catch (e) {} };
+        p.onClose = () => { if (P !== p) return; P = null; dropAsks(); if (!stopped) { t0 = Date.now(); show(Date.now() - byeAt < 5000 ? 'off' : 'look'); retryT = setTimeout(connect, 1500); } };
+        p.send({ k: 'hi', v: 3, name: deviceName(), dev: myDev(), hidden: false, tv: false, pocket: true });
+        if (snoozed()) p.send({ k: 'push', snooze: own.get(snoozeKey, 0), dev: myDev() });
+        show('live');
+      } catch (e) { if (!stopped) retryT = setTimeout(connect, 6000); }
+      finally { connecting = false; }
+    }
+    leave = () => {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(lookT); clearTimeout(retryT); clearTimeout(offT);
+      dropAsks();
+      if (P) { try { P.close(); } catch (e) {} P = null; }
+      if (R) { const r = R; R = null; try { r.close(); } catch (e) {} }
+    };
+    addEventListener('pagehide', () => { if (leave && !stopped) leave(); }, { once: true });
+    tell();
+    R = await L.room({ secret, label: 'bvmon', me: await member('p:' + secret.slice(0, 10)), name: deviceName(), role: 'viewer', open: true,
+      onPeers: () => { if (!P && !connecting) connect(); } });
+    if (!ok() || stopped) { if (R) { R.close(); R = null; } return; }
+    lookT = setInterval(() => { if (!P && !connecting) connect(); }, 4000);
+    connect();
+    if (TEST) window.__pocket = { st: () => st, phase: () => phase, pipe: () => P, words };
   }
 
   // ---------------------------------------------------------------- all the cameras on one screen
@@ -2730,7 +3144,11 @@
     // the app left the screen (another app is in front, or Monitor's screen was closed): a camera goes quiet at once
     away() { if (appHooks.away) appHooks.away(); },
     // the phone's own way out of full screen was used
-    full(v) { if (appHooks.full) appHooks.full(v === true); }
+    full(v) { if (appHooks.full) appHooks.full(v === true); },
+    // Monitor's screen was closed in the app, which keeps this page ready for the next time: back to the first page,
+    // so a camera stops and a line to a camera closes. (A camera that asks before it stops, a locked one above all,
+    // stays: false.)
+    close() { closeSheets(); if (!hashNow() && !shown) return true; if (guard || ((own.get('lock', null) || {}).on === true && myCam().used)) return false; depth = 0; try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; } route(); try { scrollTo(0, 0); } catch (e) {} return true; }
   };
 
   (async () => {
