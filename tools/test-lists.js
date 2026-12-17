@@ -111,8 +111,23 @@ test('the newer scam lists are read: fake crypto sites, and whole scam sites rep
   assert.deepStrictEqual(readReported(REPORTED).sort(), ['scam-only.example', 'whole-site.example']);
   // how many sites each list gave is written down
   const m = JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8'));
-  assert.deepStrictEqual(m.security.from.map(x => x.sites), [42, 3, 3, 2, 2]);
+  assert.deepStrictEqual(m.security.from.map(x => x.sites), [42, 3, 3, 2, 2, 0]);
   assert.strictEqual(m.security.count, base.phishing.length + base.malware.length);
+});
+
+test('ScamSniffer\'s fake crypto sites are read from its plain list of names, and a popular site in it is kept out', async () => {
+  const names = ['drainer1.example', 'drainer2.example', 'claim-airdrop3.example', 'Drainer4.Example', 'www.drainer5.example', 'fake-wallet1.example', 'popular-shop.example'];
+  const from = lists(tmp(), { 'domains.json': JSON.stringify(names) }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  assert.ok(!r.warnings.some(w => /ScamSniffer/.test(w)), r.warnings.join(' '));
+  const base = JSON.parse(fs.readFileSync(path.join(out, 'security-base.json'), 'utf8'));
+  for (const d of ['drainer1.example', 'drainer2.example', 'claim-airdrop3.example', 'drainer4.example', 'drainer5.example', 'fake-wallet1.example']) assert.ok(base.phishing.includes(d), d);
+  assert.ok(!base.phishing.includes('popular-shop.example') && !base.malware.includes('popular-shop.example'));
+  // (when it can't be read, the list is made without it and says so)
+  const from2 = lists(tmp()), r2 = await build({ from: from2, out: tmp(), prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r2.errors, []);
+  assert.match(r2.warnings.join(' '), /ScamSniffer scam database could not be used/);
 });
 
 test('a popular real site, a company\'s own site and shared storage are never blocked', async () => {
@@ -125,19 +140,26 @@ test('a popular real site, a company\'s own site and shared storage are never bl
     'month.csv': '2026-10-30 10:00:00,someone,domain,top4.example,#phishing,https://x.com/someone/status/1\n2026-10-30 10:00:00,someone,domain,whole-site.example,#phishing,https://x.com/someone/status/1\n',
     // the older list names companies' own sites (and parts of them), a storage address that holds everyone's files, a shared platform and one page on it
     'phishing-domains-ACTIVE.txt': phish(40) + 'paypal.com\nwww.paypal.com\namazon.ie\nl.instagram.com\nmercadolibre.com.ar\nlistado.mercadolibre.com.mx\ns3.us-east-1.amazonaws.com\ns3-eu-west-1.amazonaws.com\n' +
-      'my-bucket.s3.us-east-1.amazonaws.com\npastebin.com\ngithub.io\nscam-page.github.io\nabc.host.secureserver.net\nevil.cloudapp.azure.com\ndev-123.okta.com\ntop5.example\n'
+      'my-bucket.s3.us-east-1.amazonaws.com\npastebin.com\ngithub.io\nscam-page.github.io\nabc.host.secureserver.net\nevil.cloudapp.azure.com\ndev-123.okta.com\ntop5.example\n' +
+      // (a public suffix, where many unrelated sites live, and one site under it)
+      'user.fm\none-site.user.fm\n'
   }), out = tmp();
   const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
   assert.deepStrictEqual(r.errors, []);
   const base = JSON.parse(fs.readFileSync(path.join(out, 'security-base.json'), 'utf8')), listed = new Set(base.phishing);
   for (const d of ['popular-shop.example', 'big-platform.example', 'top3.example', 'top4.example', 'paypal.com', 'amazon.ie', 'l.instagram.com', 'mercadolibre.com.ar', 'listado.mercadolibre.com.mx',
-    's3.us-east-1.amazonaws.com', 's3-eu-west-1.amazonaws.com', 'pastebin.com', 'github.io']) assert.ok(!listed.has(d), d + ' must never be blocked');
+    's3.us-east-1.amazonaws.com', 's3-eu-west-1.amazonaws.com', 'pastebin.com', 'github.io', 'top5.example', 'user.fm']) assert.ok(!listed.has(d), d + ' must never be blocked');
   // still blocked: one page on a platform or in one bucket, a site far down the list, a customer's own name at a host or
-  // a sign-in service, and (from the older list, which was always used as it is) a popular name
+  // a sign-in service, one site under a public suffix
   // (and a site that only became popular this month: a scam site can be popular for a few weeks)
+  // (the older list is guarded now too: top5.example, popular for a year, is kept out like the others)
   for (const d of ['scam.pages.big-platform.example', 'far-down.example', 'big-sale-this-month.example', 'fake-wallet1.example', 'fake-dot1.example', 'whole-site.example', 'my-bucket.s3.us-east-1.amazonaws.com', 'scam-page.github.io',
-    'abc.host.secureserver.net', 'evil.cloudapp.azure.com', 'dev-123.okta.com', 'top5.example']) assert.ok(listed.has(d), d + ' must be blocked');
-  assert.strictEqual(r.security.spared, 5);
+    'abc.host.secureserver.net', 'evil.cloudapp.azure.com', 'dev-123.okta.com', 'one-site.user.fm']) assert.ok(listed.has(d), d + ' must be blocked');
+  assert.strictEqual(r.security.spared, 6);
+  // what was kept out, and why, is written for a person to look at
+  const kept = new Map(JSON.parse(fs.readFileSync(path.join(out, 'kept-out.json'), 'utf8')).map(x => [x.name, x.why]));
+  assert.strictEqual(kept.get('top5.example'), 'established popular site');
+  assert.strictEqual(kept.get('user.fm'), 'public suffix');
 });
 
 test('a small extra list that is missing does not stop the list; a big one that breaks does', async () => {
@@ -417,6 +439,23 @@ test('phones block every name on the web endings ad companies use, and the real 
   assert.deepStrictEqual(big.meta.phone.endings, []);
 });
 
+test('a list marked "endings": false blocks its sites but never makes a phone block a whole web ending', async () => {
+  // ScamSniffer's list (domains.json) is marked that way: 8 fake crypto sites on one ending, and no other list names any
+  const crowd = Array.from({ length: 8 }, (_, i) => 'drainer' + i + '.crowded');
+  const from = lists(tmp(), { 'domains.json': JSON.stringify(crowd), 'current.csv.gz': popular('https://real.crowded,90000\n') }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0, fixesFile: fixFile([]), endings: { minListed: 5, maxReal: 1, ratio: 3 } });
+  assert.deepStrictEqual(r.errors, []);
+  const base = JSON.parse(fs.readFileSync(path.join(out, 'security-base.json'), 'utf8'));
+  for (const d of crowd) assert.ok(base.phishing.includes(d), d);
+  assert.deepStrictEqual(readPhone(out).phone.endings, []);
+  // the same 8 sites named by a list that does count (Phishing.Database) do make it an ending: the mark is what decides
+  const from2 = lists(tmp(), { 'phishing-domains-ACTIVE.txt': phish(40) + crowd.join('\n') + '\n', 'domains.json': JSON.stringify(crowd), 'current.csv.gz': popular('https://real.crowded,90000\n') }), out2 = tmp();
+  const r2 = await build({ from: from2, out: out2, prev: '', floors: FLOORS, now: T0, fixesFile: fixFile([]), endings: { minListed: 5, maxReal: 1, ratio: 3 } });
+  assert.deepStrictEqual(r2.errors, []);
+  assert.deepStrictEqual(readPhone(out2).phone.endings, ['crowded']);
+  assert.deepStrictEqual(readPhone(out2).phone.keep, ['real.crowded']);
+});
+
 test('the phone part published last time stays when a list it needs fails, and a sudden big change is not trusted', async () => {
   const many = Array.from({ length: 20 }, (_, i) => '||pop' + i + '.example^$popup').join('\n') + '\n';
   // (lists() writes every made-up list again: the pop-up rules go along each time)
@@ -447,4 +486,23 @@ test('the phone part published last time stays when a list it needs fails, and a
   const next = readPhone(out);
   assert.strictEqual(next.meta.names, 21);
   assert.deepStrictEqual([next.phone.endings, next.phone.keep], [first.phone.endings, first.phone.keep]);
+});
+
+test('the exact bad pages on shared sites are published, and the shared sites themselves stay open', async () => {
+  const cid = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi';
+  const from = lists(tmp(), {
+    'phishing-links-ACTIVE.txt': 'https://sites.google.com/view/fake-bank-login/home\nhttps://sites.google.com/view\n' +
+      'https://firebasestorage.googleapis.com/v0/b/x.appspot.com/o/index.html?alt=media&token=abc\nhttps://ipfs.io/ipfs/' + cid + '/login.html\n' +
+      'https://scam-only.example/login\nnot a link\n'
+  }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  const pages = JSON.parse(fs.readFileSync(path.join(out, 'pages.json'), 'utf8'));
+  assert.deepStrictEqual(pages.ipfs, [cid]);
+  assert.ok(pages.pages.includes('sites.google.com/view/fake-bank-login/home'), 'the bad page is listed');
+  assert.ok(pages.pages.includes('firebasestorage.googleapis.com/v0/b/x.appspot.com/o/index.html'), 'without its ?query part');
+  assert.ok(!pages.pages.includes('sites.google.com/view'), 'never a whole part of a shared site');
+  assert.ok(!pages.pages.some(x => x.startsWith('scam-only.example')), 'a site of its own is for the security list, not this one');
+  const meta = JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8'));
+  assert.strictEqual(meta.pages.sha256, require('crypto').createHash('sha256').update(JSON.stringify(pages), 'utf8').digest('hex'));
 });

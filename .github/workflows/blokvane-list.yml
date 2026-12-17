@@ -9,7 +9,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ['tools/build-lists.js', 'tools/lists/**', '.github/workflows/blokvane-list.yml']
+    paths: ['tools/build-lists.js', 'tools/build-world.js', 'tools/lists/**', '.github/workflows/blokvane-list.yml']
 
 permissions:
   contents: write
@@ -44,6 +44,19 @@ jobs:
 
       - name: Build Blokvane's list
         run: node tools/build-lists.js --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
+
+      - name: Check the world robot (made-up files, nothing downloaded)
+        if: always()
+        run: node --test tools/test-world.js
+
+      # (once a day: the flaws people should update for, the FTC's newest scam alerts, the phone numbers most reported
+      # to the FTC, and the words today's new scam sites use. If it fails or is stopped, the list is still published,
+      # with last time's world.json and calls.json.)
+      - name: Write today's world news (world.json and calls.json)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tools/build-world.js --daily --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --lists "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
 
       # (one commit that replaces the last one, so the repository does not grow with every update)
       - name: Publish it on the lists branch

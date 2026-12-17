@@ -256,6 +256,8 @@ function readSecurity(text, fmt, src) {
   if (fmt === 'json') {                                               // site names in one of the lists of a JSON file
     let o;
     try { o = JSON.parse(text); } catch (e) { throw new Error('is not the JSON file it should be'); }
+    // (a file that is itself the list, like ScamSniffer's domains.json: no "field" in sources.json)
+    if (!src.field && Array.isArray(o)) return o.filter(x => typeof x === 'string');
     if (!o || !Array.isArray(o[src.field])) throw new Error('has no "' + src.field + '" list');
     return o[src.field].filter(x => typeof x === 'string');
   }
@@ -284,6 +286,25 @@ async function buildSecurity(o, sources, never, warnings) {
   const pop = guard && sources.some(s => s.part === 'security' && s.guard) ? await popularSites(o, guard, warnings) : { set: new Set(), all: null };
   const popular = pop.set;
   let spared = 0;
+  // Never a public suffix, or the name a wildcard rule sits on (user.fm for *.user.fm): many unrelated sites live under
+  // it, so blocking it blocks them all. tools/lists/public-suffixes.txt is a copy of the Public Suffix List rules the
+  // extension ships (blokvane/lib/kvpsl.js, made by tools/update-kvpsl.js). A name one level under a wildcard rule
+  // (ec2-1-2-3-4.compute-1.amazonaws.com) is one site and can still be blocked.
+  const psl = { exact: new Set(), wild: new Set(), exc: new Set() };
+  for (const line of fs.readFileSync(path.join(HERE, 'public-suffixes.txt'), 'utf8').split('\n')) {
+    const r = line.trim();
+    if (!r || r.startsWith('//')) continue;
+    if (r[0] === '!') psl.exc.add(r.slice(1)); else if (r.startsWith('*.')) psl.wild.add(r.slice(2)); else psl.exact.add(r);
+  }
+  const isSuffix = d => !psl.exc.has(d) && (psl.exact.has(d) || psl.wild.has(d));
+  // (a short list a person reviewed: names the guard would spare but that are bad; never a public suffix)
+  const always = new Set(readJson(path.join(HERE, 'always-block.json'), []));
+  // (what was kept out and why, for a person to look at: kept-out.json next to the list)
+  const keptOut = new Map();
+  // (the names that count when the phone part works out the web endings ad companies use: every list's, except a
+  // list marked "endings": false in sources.json. A list of one kind of scam can crowd an ending real sites use too,
+  // and a phone blocks every name on such an ending.)
+  const forEndings = new Set();
   for (const src of sources.filter(s => s.part === 'security')) {
     let names;
     try {
@@ -302,8 +323,10 @@ async function buildSecurity(o, sources, never, warnings) {
     for (let d of names) {
       d = String(d).toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
       if (!/^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]{2,}$/.test(d) || d.length > 253 || platform.has(d) || isOfficial(d) || shapes.some(x => x.test(d)) || d === 'localhost') continue;
-      if (src.guard && popular.has(d)) { spared++; continue; }
+      if (isSuffix(d)) { keptOut.set(d, { name: d, from: src.name, why: 'public suffix' }); continue; }
+      if (src.guard && popular.has(d) && !always.has(d)) { spared++; keptOut.set(d, { name: d, from: src.name, why: 'established popular site' }); continue; }
       byKind[src.kind].add(d); n++;
+      if (src.endings !== false) forEndings.add(d);
     }
     const floor = Math.ceil((src.floor || 0) * o.floors.scale);
     if (n < floor) throw new Error(src.name + ': only ' + n + ' sites, fewer than the ' + floor + ' it always has');
@@ -345,7 +368,9 @@ async function buildSecurity(o, sources, never, warnings) {
   }
   const deltaText = JSON.stringify({ format: 1, base: base.id, v, add: delta.add, del: delta.del });
   return { baseText, deltaText, v, base: base.id, baseMade, count, malware: full.malware.length, phishing: full.phishing.length, from, spared,
-    changes: delta.add.malware.length + delta.add.phishing.length + delta.del.length, domains: new Set([...full.malware, ...full.phishing]), popularAll: pop.all, baits: baits(learned, o),
+    keptOut: [...keptOut.values()].sort((a, b) => (a.name < b.name ? -1 : 1)),
+    changes: delta.add.malware.length + delta.add.phishing.length + delta.del.length, domains: new Set([...full.malware, ...full.phishing]),
+    endingDomains: new Set([...full.malware, ...full.phishing].filter(d => forEndings.has(d))), popularAll: pop.all, baits: baits(learned, o),
     popular: guard ? popular : null };
 }
 
@@ -622,6 +647,35 @@ async function build(opts) {
     if (o.prevMeta.security && keep('security-base.json') && keep('security-delta.json')) meta.security = o.prevMeta.security;
     if (o.prevMeta.hints) meta.hints = o.prevMeta.hints;
   }
+  // the exact bad pages on shared sites (sites.google.com/view/..., one IPFS file...): the whole shared site is never
+  // blocked for one page, so the page itself is listed here. "site/path" without the ?query part, and IPFS content ids,
+  // which are the same page on every IPFS address. The extension's check engine reads pages.json (checkintel.js).
+  const pagesSrc = sources.find(s => s.part === 'pages');
+  if (pagesSrc) {
+    try {
+      const text = await fetchText(pagesSrc.url, o.from);
+      const shared = new Set([...never.platform, ...SHARED]);
+      const GENERIC = new Set(['view', 'ipfs', 'ipns', 'v0', 'd', 'forms', 'file', 'files', 'raw', 'u', 's', 'r', 'p', 'e', 'o', 'b', 'a', 'share', 'download', 'index.html', 'index.htm', 'index.php']);
+      const pages = new Set(), ipfs = new Set();
+      for (const line of text.split('\n')) {
+        let u; try { u = new URL(line.trim()); } catch (e) { continue; }
+        if (!/^https?:$/.test(u.protocol)) continue;
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
+        const cid = /\/ipfs\/([a-z0-9]{46,})/i.exec(u.pathname) || /^([a-z0-9]{46,})\.ipfs\./i.exec(host);
+        if (cid) { ipfs.add(cid[1].toLowerCase()); continue; }
+        if (!shared.has(host)) continue;
+        const segs = u.pathname.split('/').filter(Boolean);
+        if (segs.length >= 2 || (segs.length === 1 && segs[0].length >= 3 && !GENERIC.has(segs[0].toLowerCase()))) pages.add(host + '/' + segs.join('/'));
+      }
+      if (!pages.size && !ipfs.size) throw new Error('no pages on shared sites in it');
+      const body = JSON.stringify({ format: 1, pages: [...pages].sort(), ipfs: [...ipfs].sort() });
+      fs.writeFileSync(path.join(o.out, 'pages.json'), body);
+      meta.pages = { v: sha(body).slice(0, 16), sha256: sha(body), pages: pages.size, ipfs: ipfs.size, made: o.prevMeta.pages && o.prevMeta.pages.sha256 === sha(body) ? o.prevMeta.pages.made : stamp };
+    } catch (e) {
+      warnings.push(pagesSrc.name + ' could not be used this time (' + e.message + '). The pages published last time stay.');
+      if (o.prevMeta.pages && keep('pages.json')) meta.pages = o.prevMeta.pages;
+    }
+  }
   // the phone part: it needs this hour's ad and security lists (and the most-visited sites that come with the latter).
   // Without them, or when it fails its own checks, the phone part published last time stays.
   const keepPhone = () => { if (o.prevMeta.phone && keep('phone.json')) meta.phone = o.prevMeta.phone; };
@@ -631,7 +685,7 @@ async function build(opts) {
       if (o.prevMeta.phone) {
         try { const t = fs.readFileSync(path.join(o.prev, 'phone.json'), 'utf8'); if (sha(t) === o.prevMeta.phone.sha256) prev = JSON.parse(t); } catch (e) {}
       }
-      const p = res.phone = phonePart(o, { texts: o.texts, adDomains: res.ads.domains, secDomains: res.security.domains, popular: res.security.popular,
+      const p = res.phone = phonePart(o, { texts: o.texts, adDomains: res.ads.domains, secDomains: res.security.endingDomains || res.security.domains, popular: res.security.popular,
         popularAll: res.security.popularAll, never, fixesFile: o.fixesFile, prev });
       fs.writeFileSync(path.join(o.out, 'phone.json'), p.text);
       const same = o.prevMeta.phone && o.prevMeta.phone.v === p.v;
@@ -649,6 +703,7 @@ async function build(opts) {
   if (changed || !meta.made) meta.made = stamp;
   fs.writeFileSync(path.join(o.out, 'meta.json'), JSON.stringify(meta, null, 1) + '\n');
   fs.writeFileSync(path.join(o.out, 'CREDITS.txt'), credits(sources));
+  if (res.security && res.security.keptOut) fs.writeFileSync(path.join(o.out, 'kept-out.json'), JSON.stringify(res.security.keptOut, null, 1) + '\n');
   fs.mkdirSync(path.join(o.out, 'licenses'), { recursive: true });
   for (const s of sources) if (s.licenseFile) fs.copyFileSync(path.join(HERE, 'licenses', s.licenseFile), path.join(o.out, 'licenses', s.licenseFile));
   fs.writeFileSync(path.join(o.out, 'README.md'), '# Blokvane\'s list\n\nMade automatically every hour by the robot on the main branch (tools/build-lists.js). The Blokvane extension downloads these files.\nSee CREDITS.txt for the lists it is made from and their licenses.\n');
