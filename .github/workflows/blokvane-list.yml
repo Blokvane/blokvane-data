@@ -9,7 +9,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ['tools/build-lists.js', 'tools/build-world.js', 'tools/lists/**', '.github/workflows/blokvane-list.yml']
+    paths: ['tools/build-lists.js', 'tools/build-world.js', 'tools/build-official.js', 'tools/build-story.js', 'tools/lists/**', '.github/workflows/blokvane-list.yml']
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # (each helper is named by its exact version, so a changed "v4" can never put other code in this robot)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -57,6 +57,28 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node tools/build-world.js --daily --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --lists "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
+
+      - name: Check the official-sources robot (a made-up list, nothing downloaded)
+        if: always()
+        run: node --test tools/test-official.js
+
+      # (once a day: where each app's real installers are published, from Microsoft's public winget list (MIT license),
+      # for the download check's "Official source" answer. If it fails or is stopped, the list is still published,
+      # with last time's official.json and official-meta.json.)
+      - name: Write the official sources of apps (official.json)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tools/build-official.js --daily --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
+
+      # (the rules of Scam Story Pause: checked, then published as they are. A file with a mistake in it is refused
+      # and last time's story.json stays.)
+      - name: Check and publish the story rules (story.json)
+        if: always()
+        continue-on-error: true
+        run: |
+          node --test tools/test-story.js || echo "The story rules test failed: the robot below still refuses a bad file."
+          node tools/build-story.js --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
 
       # (one commit that replaces the last one, so the repository does not grow with every update)
       - name: Publish it on the lists branch

@@ -58,7 +58,11 @@ var BVCloudCore = (() => {
   const NEVER_KEYS = new Set(['bvDeviceId', 'bvLic', 'bvEnt', 'bvSyncState', 'kvFails', 'labRestore',
     'bvFixes', 'lastUpdate', 'lastUpdateError', 'securityUpdated', 'securityCount', 'securityVersion', 'updatedCosmetic',
     'breaches', 'breachesUpdated', 'aiHostsList', 'bvRelayList', 'bvRelayHealth', 'bvPrices', 'bvScamHints', 'bvNotice',
-    'listRuleCount', 'bvWatchRelays', 'bvMvDiag', 'bvSignPasses', 'bvSignAnySeen', 'testerHosts', 'bvCheckMail']);
+    'listRuleCount', 'bvWatchRelays', 'bvMvDiag', 'bvSignPasses', 'bvSignAnySeen', 'testerHosts', 'bvCheckMail',
+    // (Scam guard, bg-guard.js: the private timeline of Scam Story Pause, the person's "call first" number and the
+    // fact that Second Wave Shield is on stay on the computer they were made on, always; so does what the Check page
+    // and the download check can download again)
+    'bvStory', 'bvStoryStats', 'bvGuardPerson', 'bvSecondWave', 'bvStoryRules', 'bvOfficial', 'bvWorld', 'bvPages']);
   const NEVER_PREFIX = ['bvCloud', 'bvTab:'];
   // BV-DEV-START store:
   NEVER_KEYS.add('bvDev');   // (the switch for Blokvane's own tests never leaves a computer either)
