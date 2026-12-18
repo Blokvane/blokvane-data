@@ -1,11 +1,17 @@
-// The world robot: once a day it writes world.json, what is going on today, in plain words, for Blokvane's "Scam
-// weather" card on the phone and in the extension, and calls.json, the phone numbers people reported to the FTC.
+// The world robot: every 6 hours it writes world.json, what is going on now, in plain words, for Blokvane's "Scam
+// weather" card on the phone and in the extension, and calls.json, the phone numbers people reported to the FTC (those
+// once a day: the FTC publishes them once a weekday).
 // Everything it reads is free and allowed in a paid product:
 //  - CISA's Known Exploited Vulnerabilities catalog (CC0): flaws attackers are using right now. Only the programs
 //    people have at home (Chrome, Windows, Office, iPhone, Android, WhatsApp ...) become "Update now" notes.
 //  - The FTC's consumer alerts (U.S. government work, public domain; credit line "Source: FTC, consumer.ftc.gov").
 //  - Australia's Scamwatch news and scam alerts, from the National Anti-Scam Centre (Creative Commons Attribution 3.0
 //    Australia; credit line "Source: Scamwatch, Australian Competition and Consumer Commission, scamwatch.gov.au").
+//  - The FBI's public service announcements from its Internet Crime Complaint Center, IC3 (U.S. government work,
+//    public domain; credit line "Source: FBI Internet Crime Complaint Center, ic3.gov").
+//  - CISA's alerts (U.S. government work, public domain; credit line "Source: CISA, cisa.gov"): only the ones about the
+//    programs people have at home or about scams (security updates for Chrome, Windows, iPhone ..., phishing); not the
+//    ones about factory and company systems, and not the catalog additions (those are in the "Update now" notes).
 //  - The FTC's Do Not Call reported calls (public domain): every weekday, the numbers people reported. A number
 //    reported 3 or more times in 30 days, from 2 or more states, is listed with how many times and what about.
 //    Reports are not checked by the FTC and scammers fake real numbers, so the app only labels these calls and lets
@@ -13,9 +19,15 @@
 //  - The list robot's own newest list (security-delta.json): how many scam sites were added today, and the words their
 //    makers chose most (the part of each name a scammer picked, not the hosting service's part), so the extension can
 //    say which companies are faked most today.
+// The Truth Engine (parts.trends): each company today's new scam sites pretend to be gets a status, with its receipts:
+// Confirmed (an official agency's warning names it: the warning is the receipt), Developing (10 or more of today's new
+// scam sites on Blokvane's list carry its name, and no official warning yet) or Unconfirmed (fewer). Its history
+// (when it was first seen, and each change of status with its day) is kept in world.json for 30 days, which is public
+// on GitHub like the rest of the list.
 // If a source can't be read, world.json keeps that part from last time and says how old it is.
 //   node tools/build-world.js --out <folder> [--lists <folder with security-delta.json>] [--prev <last world folder>]
-//     [--daily: keep today's world.json if it is already made] [--flag <file>: written when there is a new world.json]
+//     [--daily: keep world.json if it was made less than 6 hours ago (--every <hours> for another number)]
+//     [--flag <file>: written when there is a new world.json]
 //   It never takes longer than 5 minutes (the list must not wait for it), and if it fails or is stopped, the folder to
 //   publish still has last time's world.json and calls.json.
 //   (offline tests: --from <folder> reads every file from that folder instead of the internet)
@@ -27,6 +39,8 @@ const SOURCES = {
   kev: 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json',
   alerts: 'https://consumer.ftc.gov/blog/gd-rss.xml',
   alertsAU: 'https://www.scamwatch.gov.au/rss/news-feed.xml',
+  alertsIC3: 'https://www.ic3.gov/PSA/RSS',
+  alertsCISA: 'https://www.cisa.gov/cybersecurity-advisories/alerts.xml',
   calls: (day) => 'https://www.ftc.gov/sites/default/files/DNC_Complaint_Numbers_' + day + '.csv',
 };
 const DAY = 86400000;
@@ -46,11 +60,12 @@ async function fetchText(url, from, deadline) {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), Math.min(30000, left));
       try {
         const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'blokvane-world-robot (+https://github.com/Blokvane/blokvane-data)' } });
-        if (r.status === 404) throw new Error('HTTP 404');
+        // (a missing file, or a site that refuses robots, is not asked again: that does not change in a few seconds)
+        if (r.status === 404 || r.status === 403) throw new Error('HTTP ' + r.status);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.text();
       } finally { clearTimeout(t); }
-    } catch (e) { last = e; if (/404/.test(e.message)) break; await new Promise((r) => setTimeout(r, Math.min(3000 * (i + 1), Math.max(0, (deadline || Infinity) - Date.now())))); }
+    } catch (e) { last = e; if (/^HTTP 40[34]$/.test(e.message)) break; await new Promise((r) => setTimeout(r, Math.min(3000 * (i + 1), Math.max(0, (deadline || Infinity) - Date.now())))); }
   }
   throw new Error(url + ': ' + (last && last.message));
 }
@@ -101,7 +116,8 @@ function readUpdates(text, now, days) {
   return { catalog: String(o.catalogVersion || ''), notes: [...by.values()] };
 }
 
-// ---------- 2. the newest scam warnings: the FTC's (U.S.) and Scamwatch's (Australia), titles and links only
+// ---------- 2. the newest scam warnings: the FTC's, the FBI's (IC3) and CISA's (U.S.) and Scamwatch's (Australia),
+// titles and links only
 // (read with plain searches, never open-ended patterns, so a broken or hostile feed can't make the robot slow; text is
 // decoded once, so "&amp;lt;" stays "&lt;"; long dashes become plain ones, the way all of Blokvane is written)
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '...', mdash: '-', ndash: '-' };
@@ -127,15 +143,24 @@ function findTag(lo, tag, from) {
 const ALERT_SITES = {
   FTC: /^https:\/\/(consumer\.ftc\.gov|www\.ftc\.gov|ftc\.gov)\/[^\s"'<>\\]*$/,
   Scamwatch: /^https:\/\/www\.scamwatch\.gov\.au\/[^\s"'<>\\]*$/,
+  IC3: /^https:\/\/www\.ic3\.gov\/[^\s"'<>\\]*$/,
+  CISA: /^https:\/\/www\.cisa\.gov\/[^\s"'<>\\]*$/,
 };
-function readAlerts(text, who, now) {
+// (CISA's alerts that matter at home: a home program's security update, or a scam. Never the ones about factory and
+// company systems, and never "CISA adds ... to the catalog": those flaws are the "Update now" notes already.)
+const HOME_WORDS = /\b(chrome|chromium|google|microsoft|windows|office|outlook|edge|apple|iphone|ipad|ios|ipados|macos|safari|android|samsung|pixel|firefox|mozilla|whatsapp|zoom|adobe|acrobat|7-zip|winrar|telegram|phish\w*|scam\w*|fraud\w*|smishing|vishing|impersonat\w*|social engineering)\b/i;
+const NOT_HOME = /known exploited vulnerabilit|industrial control|\bics\b|\bscada\b|\bot\b|operational technology|critical infrastructure/i;
+const homeAlert = (title) => HOME_WORDS.test(title) && !NOT_HOME.test(title);
+// o.max: how many alerts at most (6); o.keep(title): only the alerts it says yes to
+function readAlerts(text, who, now, o) {
+  o = o || {};
   who = who || 'FTC';
   const site = Object.prototype.hasOwnProperty.call(ALERT_SITES, who) ? ALERT_SITES[who] : null;
   if (!site) throw new Error('has no known source');
   if (typeof text !== 'string' || !/<rss|<channel/i.test(text)) throw new Error('is not an RSS feed');
   const items = [], lower = asciiLower(text);
   let pos = 0, seen = 0;
-  while (items.length < 6 && seen < 200) {
+  while (items.length < (o.max || 6) && seen < 200) {
     const a = findTag(lower, 'item', pos);
     if (a < 0) break;
     const b = lower.indexOf('</item>', a);
@@ -148,9 +173,10 @@ function readAlerts(text, who, now) {
       return e < 0 ? '' : plain(it.slice(gt + 1, Math.min(e, gt + 1 + 4000)).replace(/<[^>]*$/, ''));
     };
     const title = get('title').slice(0, 160), link = get('link');
-    if (!title || !site.test(link)) continue;
-    // (the FTC writes "December 10, 2026 | 9:45AM", Scamwatch "Fri, 20 Nov 2026 03:05:00 +0000"; a date that can't be
-    // read, is before 2000 or is in the future is left out, so it can't put an item on top of the card)
+    if (!title || !site.test(link) || (o.keep && !o.keep(title))) continue;
+    // (the FTC writes "December 10, 2026 | 9:45AM", Scamwatch "Fri, 20 Nov 2026 03:05:00 +0000", IC3 "Sat, 05 Dec 2026
+    // 09:00:00 -05:00"; a date that can't be read, is before 2000 or is in the future is left out, so it can't put an
+    // item on top of the card)
     const when = Date.parse(get('pubDate').replace(/\s*\|\s*/, ' ').replace(/(\d)(AM|PM)$/i, '$1 $2'));
     const real = when >= Date.UTC(2000, 0, 1) && when <= (now || Date.now()) + DAY;
     items.push({ title, link: link.slice(0, 300), date: real ? iso(when) : '', source: who });
@@ -262,6 +288,42 @@ function readFakes(text) {
   return { added: names.length, words: [...words.entries()].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 60) };
 }
 
+// ---------- 5. the Truth Engine: a status for each word today's new scam sites carry, with its receipts and history
+// alerts: the official warnings of this run ([{title, link, date, source}]); prev: last time's trends part (or nothing).
+// A word gets an official warning as its receipt when the warning's title has it as a word, or as two or three words
+// written together ("Bank of America" for bankofamerica); never as a piece of a longer word ("chase" is not in
+// "purchase").
+const STATUS_RANK = { confirmed: 3, developing: 2, unconfirmed: 1 };
+function titleWords(title) {
+  const w = String(title || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const out = new Set();
+  for (let i = 0; i < w.length; i++) for (let n = 1; n <= 3 && i + n <= w.length; n++) out.add(w.slice(i, i + n).join(''));
+  return out;
+}
+function readTrends(words, alerts, prev, now, o) {
+  o = Object.assign({ developing: 10, keepDays: 30, most: 60 }, o || {});
+  const today = iso(now), since = iso(now - o.keepDays * DAY);
+  const old = new Map();
+  for (const t of Array.isArray(prev && prev.items) ? prev.items : []) {
+    if (t && typeof t.key === 'string' && /^[a-z0-9]{3,40}$/.test(t.key) && typeof t.last === 'string' && t.last >= since) old.set(t.key, t);
+  }
+  const marks = (Array.isArray(alerts) ? alerts : []).map((a) => ({ a, w: titleWords(a.title) }));
+  const items = new Map();
+  for (const [key, count] of Array.isArray(words) ? words : []) {
+    if (typeof key !== 'string' || !/^[a-z0-9]{3,40}$/.test(key) || !(count >= 3)) continue;
+    const receipts = marks.filter((m) => m.w.has(key)).slice(0, 3).map((m) => ({ source: m.a.source, title: m.a.title, link: m.a.link, date: m.a.date }));
+    const status = receipts.length ? 'confirmed' : count >= o.developing ? 'developing' : 'unconfirmed';
+    const was = old.get(key);
+    const history = was && Array.isArray(was.history) ? was.history.filter((h) => Array.isArray(h) && STATUS_RANK[h[0]] && /^\d{4}-\d{2}-\d{2}$/.test(h[1])).slice(-11) : [];
+    if (!history.length || history[history.length - 1][0] !== status) history.push([status, today]);
+    items.set(key, { key, status, sites: count, receipts, first: was && /^\d{4}-\d{2}-\d{2}$/.test(was.first) ? was.first : today, last: today, history });
+  }
+  // (a word not seen this time stays, as it was, for 30 days after it was last seen: its history is kept)
+  for (const [key, t] of old) if (!items.has(key)) items.set(key, Object.assign({}, t, { sites: 0 }));
+  // (how many new scam sites make a word "developing" goes with it, so the card's words always match)
+  return { developing: o.developing, items: [...items.values()].sort((a, b) => (b.last > a.last) - (b.last < a.last) || STATUS_RANK[b.status] - STATUS_RANK[a.status] || b.sites - a.sites || (a.key < b.key ? -1 : 1)).slice(0, o.most) };
+}
+
 // ---------- build
 // (a file is written next to its place and then moved there, so a stopped robot never leaves half a file)
 function writeWhole(file, text) { fs.writeFileSync(file + '.part', text); fs.renameSync(file + '.part', file); }
@@ -281,8 +343,9 @@ async function build(opts) {
   try { if (o.prev && fs.existsSync(path.join(o.prev, 'world.json'))) prev = JSON.parse(fs.readFileSync(path.join(o.prev, 'world.json'), 'utf8')) || {}; } catch (e) { prev = {}; }
   if (typeof prev !== 'object' || Array.isArray(prev)) prev = {};
   if (!prev.parts || typeof prev.parts !== 'object') prev.parts = {};
-  // (the list robot runs every hour; the world changes once a day: with daily, today's world.json is kept until tomorrow)
-  if (o.daily && typeof prev.made === 'string' && prev.made.slice(0, 10) === iso(now) && fs.existsSync(path.join(o.prev, 'calls.json'))) {
+  // (the list robot runs every hour; world.json is made every 6 hours: with daily, a newer one is kept)
+  const every = (o.every || 6) * 3600000, madeAt = typeof prev.made === 'string' ? Date.parse(prev.made) : NaN;
+  if (o.daily && madeAt <= now && now - madeAt < every && fs.existsSync(path.join(o.prev, 'calls.json'))) {
     fs.mkdirSync(o.out, { recursive: true });
     for (const f of ['world.json', 'calls.json']) fs.copyFileSync(path.join(o.prev, f), path.join(o.out, f));
     return { world: prev, warnings: [], kept: true };
@@ -298,8 +361,13 @@ async function build(opts) {
   await part('updates', async () => readUpdates(await fetchText(SOURCES.kev, o.from, deadline), now, o.days));
   await part('alerts', async () => ({ items: readAlerts(await fetchText(SOURCES.alerts, o.from, deadline), 'FTC', now) }));
   await part('alertsAU', async () => ({ items: readAlerts(await fetchText(SOURCES.alertsAU, o.from, deadline), 'Scamwatch', now) }));
+  await part('alertsIC3', async () => ({ items: readAlerts(await fetchText(SOURCES.alertsIC3, o.from, deadline), 'IC3', now) }));
+  await part('alertsCISA', async () => ({ items: readAlerts(await fetchText(SOURCES.alertsCISA, o.from, deadline), 'CISA', now, { max: 3, keep: homeAlert }) }));
   let calls = null;
-  await part('calls', async () => {
+  // (the reported calls once a day: a run later the same day keeps this morning's)
+  const callsToday = prev.parts.calls && prev.parts.calls.asOf === iso(now) && o.prev && fs.existsSync(path.join(o.prev, 'calls.json'));
+  if (callsToday) world.parts.calls = prev.parts.calls;
+  else await part('calls', async () => {
     // (one file a weekday; weekend calls are in Monday's file. The last 30 days, newest first; a missing day is skipped)
     // (a day that fails is skipped; after 3 failed days, or when time is up, it stops and uses the days it has)
     const texts = [], got = [];
@@ -315,11 +383,19 @@ async function build(opts) {
     return { days: got.length, from: got[got.length - 1], to: got[0], reports: calls.rows, numbersReported: calls.distinct, listed: calls.numbers.length, topics: calls.topics };
   });
   if (o.lists) await part('fakes', async () => readFakes(fs.readFileSync(path.join(o.lists, 'security-delta.json'), 'utf8')));
+  // the Truth Engine: today's words, with the official warnings of this run as receipts, and their history
+  if (world.parts.fakes) {
+    const alerts = [];
+    for (const k of ['alerts', 'alertsAU', 'alertsIC3', 'alertsCISA']) for (const a of (world.parts[k] && world.parts[k].items) || []) alerts.push(a);
+    await part('trends', async () => readTrends(world.parts.fakes.words, alerts, prev.parts.trends, now));
+  } else if (prev.parts.trends) world.parts.trends = prev.parts.trends;
   world.sources = [
     { name: 'CISA Known Exploited Vulnerabilities catalog', license: 'CC0 1.0', home: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog' },
     { name: 'FTC consumer alerts', license: 'U.S. government work, public domain. Source: United States Federal Trade Commission, consumer.ftc.gov', home: 'https://consumer.ftc.gov/consumer-alerts' },
     { name: 'Scamwatch news and alerts (National Anti-Scam Centre, Australia)', license: 'Creative Commons Attribution 3.0 Australia. Source: Scamwatch, Australian Competition and Consumer Commission, scamwatch.gov.au', home: 'https://www.scamwatch.gov.au/about-us/news-and-alerts' },
     { name: 'FTC Do Not Call reported calls data', license: 'U.S. government work, public domain. Reports are not verified by the FTC.', home: 'https://www.ftc.gov/DNCData' },
+    { name: 'FBI Internet Crime Complaint Center (IC3) public service announcements', license: 'U.S. government work, public domain. Source: FBI Internet Crime Complaint Center, ic3.gov', home: 'https://www.ic3.gov/PSA' },
+    { name: 'CISA alerts (the ones about home programs and scams)', license: 'U.S. government work, public domain. Source: CISA, cisa.gov', home: 'https://www.cisa.gov/news-events/cybersecurity-advisories' },
   ];
   fs.mkdirSync(o.out, { recursive: true });
   writeWhole(path.join(o.out, 'world.json'), JSON.stringify(world));
@@ -327,19 +403,20 @@ async function build(opts) {
   if (o.flag) fs.writeFileSync(o.flag, 'world\n', { flag: 'a' });
   // the numbers for the phone app: [number, reports, % recorded or robocalls, most common subject]
   if (calls) writeWhole(path.join(o.out, 'calls.json'), JSON.stringify({ format: 1, made: world.made, minReports: o.minReports, minStates: o.minStates, days: world.parts.calls.days, numbers: calls.numbers }));
+  else if (callsToday) fs.copyFileSync(path.join(o.prev, 'calls.json'), path.join(o.out, 'calls.json'));
   else if (o.prev && fs.existsSync(path.join(o.prev, 'calls.json'))) fs.copyFileSync(path.join(o.prev, 'calls.json'), path.join(o.out, 'calls.json'));
   return { world, warnings };
 }
 
-module.exports = { build, keepLast, readUpdates, readAlerts, readCalls, readFakes, usNumber, csvLine, plain, PROGRAMS, SOURCES, ALERT_SITES };
+module.exports = { build, keepLast, readUpdates, readAlerts, readCalls, readFakes, readTrends, titleWords, homeAlert, usNumber, csvLine, plain, PROGRAMS, SOURCES, ALERT_SITES };
 
 if (require.main === module) {
   const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : undefined; };
-  const o = { out: arg('out') || 'world-out', lists: arg('lists'), prev: arg('prev'), from: arg('from'), flag: arg('flag'), daily: process.argv.includes('--daily') };
+  const o = { out: arg('out') || 'world-out', lists: arg('lists'), prev: arg('prev'), from: arg('from'), flag: arg('flag'), daily: process.argv.includes('--daily'), every: +arg('every') || 6 };
   keepLast(o);
   build(o).then(({ world, warnings, kept }) => {
     for (const w of warnings) console.log('warning: ' + w);
-    console.log(kept ? 'Today\'s world.json is already published: kept.' : 'world.json parts: ' + Object.keys(world.parts).join(', '));
+    console.log(kept ? 'A world.json from the last few hours is published already: kept.' : 'world.json parts: ' + Object.keys(world.parts).join(', '));
     if (!Object.keys(world.parts).length) process.exitCode = 1;
   }).catch((e) => { console.error(e); keepLast(o); process.exitCode = 1; });
 }

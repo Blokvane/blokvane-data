@@ -261,7 +261,7 @@ var BV_LIST_ROOTS = [
   'https://raw.githubusercontent.com/Blokvane/blokvane-data/lists/',
   'https://cdn.jsdelivr.net/gh/Blokvane/blokvane-data@lists/'
 ];
-var BV_LIST_MAX = { meta: 64 * 1024, ads: 40 * 1024 * 1024, base: 60 * 1024 * 1024, delta: 30 * 1024 * 1024 };
+var BV_LIST_MAX = { meta: 64 * 1024, ads: 40 * 1024 * 1024, base: 60 * 1024 * 1024, delta: 30 * 1024 * 1024, world: 400 * 1024, pages: 3 * 1024 * 1024, official: 12 * 1024 * 1024, officialMeta: 4096, story: 256 * 1024, extensions: 4 * 1024 * 1024 };
 var BV_LIST_TYPES = new Set(['main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'webtransport', 'webbundle', 'other']);
 var BV_LIST_DOMAIN = /^[a-z0-9][a-z0-9.-]{0,252}$/;
 
@@ -353,6 +353,51 @@ async function bvListGet(url, max) {
     return text;
   } finally { clearTimeout(t); }
 }
+// The seal on Blokvane's list. The list robot signs the files the extension trusts with Blokvane's own key (ECDSA
+// P-256): meta.json, which names every other part of the list by its fingerprint, and world.json, official-meta.json and
+// story.json. The seal is a file next to each one (meta.json.sig: the signature, base64). The public half of the key is
+// in lib/listkey.js (BV_LIST_SEAL_KEY). Once this computer has seen one good seal, a file without a seal, or with a
+// wrong one, is refused (the lists kept on this computer stay in use, and the next place or the next hour is tried).
+// Before the first good seal, and in a version with no key, a file without a seal is taken as before: the robot
+// started sealing first, so a computer can't be stopped from updating while the new version reaches it.
+var bvListSealStore = {
+  mem: false,
+  async get() { if (this.mem) return true; try { if (typeof chrome !== 'undefined' && chrome.storage) return !!(await chrome.storage.local.get('bvListSealSeen')).bvListSealSeen; } catch (e) {} return false; },
+  async set() { this.mem = true; try { if (typeof chrome !== 'undefined' && chrome.storage) await chrome.storage.local.set({ bvListSealSeen: true }); } catch (e) {} }
+};
+let bvListSealKeyP = null;
+function bvListSealKey() {
+  const k = typeof BV_LIST_SEAL_KEY === 'string' ? BV_LIST_SEAL_KEY : '';
+  if (!k) return null;
+  if (!bvListSealKeyP || bvListSealKeyP.k !== k) {
+    const der = Uint8Array.from(atob(k), c => c.charCodeAt(0));
+    bvListSealKeyP = crypto.subtle.importKey('spki', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    bvListSealKeyP.k = k;
+  }
+  return bvListSealKeyP;
+}
+async function bvListSealCheck(root, name, text) {
+  const keyP = bvListSealKey();
+  if (!keyP) return false;
+  let sig = '';
+  try { sig = String(await bvListGet(root + name + '.sig', 1024)).trim(); } catch (e) { sig = ''; }
+  if (!/^[A-Za-z0-9+/]{86}==$/.test(sig)) {
+    if (await bvListSealStore.get()) throw new Error(name + ' has no seal, or not a seal in the right form.');
+    return false;
+  }
+  const raw = Uint8Array.from(atob(sig), c => c.charCodeAt(0));
+  const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await keyP, raw, new TextEncoder().encode(text));
+  if (!ok) throw new Error(name + ': its seal does not match. It was not made by Blokvane, or it was changed.');
+  await bvListSealStore.set();
+  return true;
+}
+// a file the seal covers: its text, once its seal (when there is one, see above) is right
+async function bvListGetSealed(root, name, max) {
+  const text = await bvListGet(root + name, max);
+  await bvListSealCheck(root, name, text);
+  return text;
+}
+
 async function bvListSha(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -445,7 +490,7 @@ async function asBuildFromBlokvane(have, store) {
   let lastErr = null;
   for (const root of BV_LIST_ROOTS) {
     try {
-      const meta = bvListCheckMeta(JSON.parse(await bvListGet(root + 'meta.json', BV_LIST_MAX.meta)));
+      const meta = bvListCheckMeta(JSON.parse(await bvListGetSealed(root, 'meta.json', BV_LIST_MAX.meta)));
       if (!meta.ads) throw new Error('The list has no ad part yet.');
       if (have && meta.ads.v === have) return { same: true, v: have };
       // only what changed: the base this browser keeps (downloaded about once a week) and the lines since
@@ -503,7 +548,7 @@ async function bvSecurityFromBlokvane(have, store) {
   let lastErr = null;
   for (const root of BV_LIST_ROOTS) {
     try {
-      const meta = bvListCheckMeta(JSON.parse(await bvListGet(root + 'meta.json', BV_LIST_MAX.meta)));
+      const meta = bvListCheckMeta(JSON.parse(await bvListGetSealed(root, 'meta.json', BV_LIST_MAX.meta)));
       const s = meta.security, hints = meta.hints || null;
       if (!s) throw new Error('The list has no security part yet.');
       if (have && s.v === have) return { same: true, v: have, hints };
@@ -527,7 +572,120 @@ async function bvSecurityFromBlokvane(have, store) {
   throw lastErr || new Error('The list could not be reached.');
 }
 
+// Today's "Scam weather" (world.json: the world robot writes it once a day, next to the list): the programs to update
+// now, the newest official scam warnings and what today's new scam sites pretend to be. Small, plain data. The Check
+// page shows it as text only and checks every value itself (checkweather.js): nothing in it is run or trusted, so it
+// has no fingerprint in the index. Throws when it can't be had (there is none until the robot has made its first).
+async function bvWorldFromBlokvane() {
+  let lastErr = null;
+  for (const root of BV_LIST_ROOTS) {
+    try {
+      const w = JSON.parse(await bvListGetSealed(root, 'world.json', BV_LIST_MAX.world));
+      if (!w || typeof w !== 'object' || w.format !== 1 || !w.parts || typeof w.parts !== 'object' || Array.isArray(w.parts) || typeof w.made !== 'string') throw new Error('That is not a world file.');
+      return w;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('The world file could not be reached.');
+}
+
+// The exact bad pages on shared sites (pages.json, from Blokvane's list robot): "site/path" lines and the ids of pages
+// on IPFS. A shared site (sites.google.com, a form service, a free web host) is never blocked whole for one bad page,
+// so the Check page's engine knows the pages themselves (lib/check/checkintel.js). have: the version kept now; the
+// file is only downloaded when the index names another one, and only used when it matches its fingerprint.
+async function bvPagesFromBlokvane(have) {
+  let lastErr = null;
+  for (const root of BV_LIST_ROOTS) {
+    try {
+      const meta = JSON.parse(await bvListGetSealed(root, 'meta.json', BV_LIST_MAX.meta));
+      const p = meta && meta.format === 1 && meta.pages;
+      if (!p || typeof p !== 'object' || typeof p.v !== 'string' || !/^[0-9a-z]{1,40}$/.test(p.v) || typeof p.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(p.sha256)) throw new Error('The list index names no pages file.');
+      if (have && have === p.v) return { same: true, v: p.v };
+      const text = await bvListGet(root + 'pages.json', BV_LIST_MAX.pages);
+      if ((await bvListSha(text)) !== p.sha256) throw new Error('The pages file does not match its fingerprint.');
+      const d = JSON.parse(text);
+      if (!d || typeof d !== 'object' || d.format !== 1 || !Array.isArray(d.pages) || !Array.isArray(d.ipfs)) throw new Error('That is not a pages file.');
+      // (plain "site/path" lines and plain ids only: anything else in the file is dropped)
+      const pages = d.pages.filter(x => typeof x === 'string' && x.length <= 400 && /^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S+$/.test(x)).slice(0, 40000);
+      const ipfs = d.ipfs.filter(x => typeof x === 'string' && /^[a-z0-9]{46,120}$/.test(x)).slice(0, 80000);
+      if (!pages.length && !ipfs.length) throw new Error('The pages file is empty.');
+      return { v: p.v, pages, ipfs };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('The pages file could not be reached.');
+}
+
+// The official sources of apps (official.json, from Blokvane's list robot: made once a day from Microsoft's public
+// winget list), for the download check's Official Source Proof (lib/dlofficial.js). A small index next to it
+// (official-meta.json) names the newest file and its fingerprint. have: the version kept now; the file is only
+// downloaded when the index names another one, and only used when it matches its fingerprint. Gives the file's text
+// as it came (the hidden page reads and checks it: BVDlOfficial.open), so nothing of it is trusted here.
+async function bvOfficialFromBlokvane(have) {
+  let lastErr = null;
+  for (const root of BV_LIST_ROOTS) {
+    try {
+      const m = JSON.parse(await bvListGetSealed(root, 'official-meta.json', BV_LIST_MAX.officialMeta));
+      if (!m || typeof m !== 'object' || m.format !== 1 || typeof m.v !== 'string' || !/^[0-9a-z]{1,40}$/.test(m.v) || typeof m.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(m.sha256)) throw new Error('That is not the index of the official sources.');
+      if (have && have === m.v) return { same: true, v: m.v };
+      const text = await bvListGet(root + 'official.json', BV_LIST_MAX.official);
+      if ((await bvListSha(text)) !== m.sha256) throw new Error('The official sources file does not match its fingerprint.');
+      const d = JSON.parse(text);
+      if (!d || typeof d !== 'object' || d.format !== 1 || !Array.isArray(d.apps) || d.apps.length < 1000 || !d.names || typeof d.names !== 'object' || !Array.isArray(d.exact)) throw new Error('That is not an official sources file.');
+      return { v: m.v, text, asOf: typeof d.asOf === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.asOf) ? d.asOf : '' };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('The official sources file could not be reached.');
+}
+
+// The rules of Scam Story Pause (story.json, next to Blokvane's list): the places where money moves, the sites of
+// remote-control programs and which signs make a story. Small, plain data: site names and plain words. The reader
+// (lib/storyrules.js: BVStory.open) checks every value and drops what is not plain, so nothing in it is run or shown
+// as words, and it has no fingerprint in the index. Throws when it can't be had.
+async function bvStoryFromBlokvane() {
+  let lastErr = null;
+  for (const root of BV_LIST_ROOTS) {
+    try {
+      const d = JSON.parse(await bvListGetSealed(root, 'story.json', BV_LIST_MAX.story));
+      if (!d || typeof d !== 'object' || Array.isArray(d) || d.format !== 1 || !d.moments || typeof d.moments !== 'object' || !Array.isArray(d.paths)) throw new Error('That is not a story rules file.');
+      return d;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('The story rules could not be reached.');
+}
+
+// Harmful browser extensions (extensions.json, from Blokvane's list robot, made from MalExt's list): for the extension
+// check (extcheck.js), and only when a person runs it. Each extension's id (32 letters from a to p), the kind of harm
+// and the day it was listed. have: the version kept now; the file is only downloaded when the index names another
+// one, and only used when it matches its fingerprint.
+const BV_EXT_KINDS = new Set(['malware', 'spyware', 'adware', 'search', 'unwanted', 'vuln', 'policy', 'removed', 'suspicious', 'other']);
+async function bvExtensionsFromBlokvane(have) {
+  let lastErr = null;
+  for (const root of BV_LIST_ROOTS) {
+    try {
+      const meta = JSON.parse(await bvListGetSealed(root, 'meta.json', BV_LIST_MAX.meta));
+      const x = meta && meta.format === 1 && meta.extensions;
+      if (!x || typeof x !== 'object' || typeof x.v !== 'string' || !/^[0-9a-z]{1,40}$/.test(x.v) || typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(x.sha256)) throw new Error('The list index names no extensions file.');
+      if (have && have === x.v) return { same: true, v: x.v };
+      const text = await bvListGet(root + 'extensions.json', BV_LIST_MAX.extensions);
+      if ((await bvListSha(text)) !== x.sha256) throw new Error('The extensions file does not match its fingerprint.');
+      const d = JSON.parse(text);
+      if (!d || typeof d !== 'object' || d.format !== 1 || !d.ids || typeof d.ids !== 'object' || Array.isArray(d.ids)) throw new Error('That is not an extensions file.');
+      // (plain ids, known kinds and plain days only: anything else in the file is dropped)
+      const ids = {};
+      let n = 0;
+      for (const [id, v] of Object.entries(d.ids)) {
+        if (n >= 100000) break;
+        if (!/^[a-p]{32}$/.test(id) || !Array.isArray(v) || !BV_EXT_KINDS.has(v[0])) continue;
+        ids[id] = typeof v[1] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v[1]) ? [v[0], v[1]] : [v[0]];
+        n++;
+      }
+      if (!n) throw new Error('The extensions file is empty.');
+      return { v: x.v, ids, n, made: typeof x.made === 'string' ? x.made.slice(0, 40) : '' };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('The extensions file could not be reached.');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { AS_LISTS, asCompileNetwork, asCompileCosmetic, asBuildFromNetwork, asBuildFromBlokvane, bvSecurityFromBlokvane, bvSecurityApply, bvListCheckRule, bvListCheckAds,
+  module.exports = { bvStoryFromBlokvane, bvOfficialFromBlokvane, bvWorldFromBlokvane, bvPagesFromBlokvane, bvExtensionsFromBlokvane, bvListSealCheck, bvListGetSealed, bvListSealStore, AS_LISTS, asCompileNetwork, asCompileCosmetic, asBuildFromNetwork, asBuildFromBlokvane, bvSecurityFromBlokvane, bvSecurityApply, bvListCheckRule, bvListCheckAds,
     bvListCheckMeta, bvListCleanCosmetic, bvListSha, BV_LIST_ROOTS, bvAdsItems, bvAdsFromItems, bvAdsApply };
 }

@@ -34,9 +34,11 @@ GO.def('home', (pair) => {
     { id: 'kv', perm: 'kv', icon: 'key', tint: 'gold', name: 'KeyVane', hint: 'Unlock by tapping Approve, look up a password',
       help: 'Unlock KeyVane on the computer by tapping Approve here, instead of typing the master password.' },
     { id: 'lost', perm: 'lost', icon: 'lock', tint: 'rose', name: 'Lost computer', hint: 'Lock it and sign it out of websites',
-      help: 'Left the computer somewhere? Lock KeyVane on it and sign it out of every website, from here. The computer has to be on.' }
+      help: 'Left the computer somewhere? Lock KeyVane on it and sign it out of every website, from here. The computer has to be on.' },
+    { id: 'safety', perm: 'safety', icon: 'shield', tint: 'rose', name: 'Scam alerts', hint: 'What Blokvane stopped there, and check a link',
+      help: 'When Blokvane stops a scam site on the computer, it shows here too (only the site\'s name). And paste a link you\'re not sure about: ScamVane checks it on the computer.' }
   ];
-  const PARTS = { remote: 'remote', slides: 'remote', gameday: 'remote', send: 'send', clip: 'send', kid: 'family', screens: 'family', board: 'family', camera: 'family', kv: 'family', lost: 'family' };
+  const PARTS = { remote: 'remote', slides: 'remote', gameday: 'remote', send: 'send', clip: 'send', kid: 'family', screens: 'family', board: 'family', camera: 'family', kv: 'family', lost: 'family', safety: 'safety' };
   // (each tile's place: these two are always wide; if the rest don't pair up, the last one is wide too)
   const WIDE = new Set(['remote', 'party']);
   // (kept with the connection, not with this drawing of the page: the page is drawn anew each time you come back to
@@ -48,6 +50,8 @@ GO.def('home', (pair) => {
     pc.__homeWired = true;
     pc.on('kidAsk', a => { buzz('long'); toast(`${a.host} needs a yes or no`, 'ok'); st.badge.kid = (st.badge.kid || 0) + 1; if (st.onHome && showing() && st.draw) st.draw(); });
     pc.on('kvAsk', a => { GO.need('family').then(F => F.kvPrompt(pc, a)); });
+    // (a scam stopped on the computer: kept on this phone, and said)
+    pc.on('safetySeen', a => { GO.need('safety').then(S => { const x = S.add(pc, a); if (!x) return; buzz('long'); toast(`Blokvane stopped a scam on ${pc.name}: ${x.host}`, 'bad'); st.badge.safety = (st.badge.safety || 0) + 1; if (st.onHome && showing() && st.draw) st.draw(); }).catch(() => {}); });
     pc.on('drop', d => { GO.need('send').then(S => S.incoming(pc, d)); });
     pc.on('continue', d => { GO.need('send').then(S => S.continueCard(pc, d)); });
     pc.on('clip', d => { GO.need('send').then(S => S.clipCard(pc, d)); });
@@ -80,7 +84,7 @@ GO.def('home', (pair) => {
       // someone who runs TV screens: the clicker and the screens first
       ['TV screens', { order: ['slides', 'screens', 'gameday', 'camera', 'board', 'send', 'remote'], wide: { slides: true, screens: true, remote: false }, off: ['kid', 'party', 'clip', 'here'] }],
       // a parent: what the children ask, and the family's own things
-      ['Family', { order: ['kid', 'board', 'camera', 'lost', 'kv', 'remote', 'send'], wide: { kid: true, remote: false }, off: ['gameday', 'slides', 'screens', 'party'] }]
+      ['Family', { order: ['kid', 'board', 'camera', 'lost', 'safety', 'kv', 'remote', 'send'], wide: { kid: true, remote: false }, off: ['gameday', 'slides', 'screens', 'party'] }]
     ];
     let arr = saved();
     const changed = () => arr.order.length > 0 || arr.off.length > 0 || Object.keys(arr.wide).length > 0;

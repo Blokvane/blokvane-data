@@ -15,6 +15,9 @@
 //   ads-delta.json        the lines added and removed since that base (small: what each computer downloads)
 //   security-base.json    malware and phishing sites: the big part, replaced about once a week
 //   security-delta.json   what was added and removed since that base (small: what each computer downloads)
+//   extensions.json       harmful browser extensions (from MalExt's list): each one's id, what kind of harm and the
+//                         day it was listed. Only the extension check downloads it, when a person runs it
+//                         (blokvane/extcheck.js), and compares it with the extensions in that browser right there
 //   phone.json            what a phone's ad blocking adds to the whole names in ads.json: pop-up ad servers, the fix
 //                         file's addresses, the web endings ad companies use, and the patterns for ad servers whose
 //                         names change all the time (see phonePart). blokvane.com reads it.
@@ -278,6 +281,19 @@ function readSecurity(text, fmt, src) {
   }
   return out;
 }
+// What people said was a mistake (blokvane.com/v1/robot/site-fixes.json, made by its server from "Report a mistake"):
+// { fixed: [names a person took off the list], reported: [SHA-256 of the other names] }. Anything else in the file is
+// not read. When it can't be had, nothing is taken off this time.
+async function siteFixes(o, src, warnings) {
+  const none = { fixed: [], reported: new Set() };
+  if (!src) return none;
+  let d;
+  try { d = JSON.parse(await fetchText(src.url, o.from)); } catch (e) { warnings.push(src.name + ' could not be read this time (' + e.message + '): nothing was taken off the list for it.'); return none; }
+  if (!d || d.format !== 1) { warnings.push(src.name + ' is not the file it should be: nothing was taken off the list for it.'); return none; }
+  const name = x => { const h = String(x || '').toLowerCase().replace(/^www\./, ''); return h.length <= 253 && /^[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$/.test(h) ? h : ''; };
+  return { fixed: (Array.isArray(d.fixed) ? d.fixed : []).slice(0, 5000).map(name).filter(Boolean),
+    reported: new Set((Array.isArray(d.reported) ? d.reported : []).slice(0, 5000).filter(x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x))) };
+}
 async function buildSecurity(o, sources, never, warnings) {
   const platform = new Set(never.platform), official = new Set([...never.official, ...(never.companies || [])]), shapes = (never.shapes || []).map(x => new RegExp(x));
   const isOfficial = d => { for (let x = d; x;) { if (official.has(x)) return true; const i = x.indexOf('.'); if (i < 0) return false; x = x.slice(i + 1); } return false; };
@@ -299,6 +315,16 @@ async function buildSecurity(o, sources, never, warnings) {
   const isSuffix = d => !psl.exc.has(d) && (psl.exact.has(d) || psl.wild.has(d));
   // (a short list a person reviewed: names the guard would spare but that are bad; never a public suffix)
   const always = new Set(readJson(path.join(HERE, 'always-block.json'), []));
+  // "Report a mistake" on a scam warning (blokvane.com, sources.json part "fixes"): a site a person took off the list
+  // there, and an established popular site, a company's own site or a platform among the other reported sites, is
+  // taken off the list, with the names above it on the list (the danger page shows the name of the page, the list may
+  // block the site it is on). Never a public suffix, never a name on always-block.json. A report never adds trust to
+  // any other site: those reach this robot only as fingerprints, which it can't read.
+  const fix = await siteFixes(o, sources.find(s => s.part === 'fixes'), warnings);
+  const fixedNames = new Set(fix.fixed);
+  if (fix.reported.size) for (const set of [popular, official, platform]) for (const h of set) if (fix.reported.has(sha(h))) fixedNames.add(h);
+  const fixCover = new Set();
+  for (let h of fixedNames) for (;;) { if (!isSuffix(h)) fixCover.add(h); const i = h.indexOf('.'); if (i < 0 || h.indexOf('.', i + 1) < 0) break; h = h.slice(i + 1); }
   // (what was kept out and why, for a person to look at: kept-out.json next to the list)
   const keptOut = new Map();
   // (the names that count when the phone part works out the web endings ad companies use: every list's, except a
@@ -309,7 +335,8 @@ async function buildSecurity(o, sources, never, warnings) {
     let names;
     try {
       const text = await fetchText(src.url, o.from);
-      if (!looksLikeAList(text, o.floors.listBytes)) throw new Error('came back too small or is not a list');
+      // (a list that can be very short, like Blokvane's own robot's finds, says how short it may be: minBytes)
+      if (!looksLikeAList(text, Number.isFinite(src.minBytes) ? src.minBytes : o.floors.listBytes)) throw new Error('came back too small or is not a list');
       names = readSecurity(text, src.format, src);
       if (src.format === 'reported') baitWords(text, learned);
     } catch (e) {
@@ -324,6 +351,7 @@ async function buildSecurity(o, sources, never, warnings) {
       d = String(d).toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
       if (!/^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]{2,}$/.test(d) || d.length > 253 || platform.has(d) || isOfficial(d) || shapes.some(x => x.test(d)) || d === 'localhost') continue;
       if (isSuffix(d)) { keptOut.set(d, { name: d, from: src.name, why: 'public suffix' }); continue; }
+      if (fixCover.has(d) && !always.has(d)) { keptOut.set(d, { name: d, from: src.name, why: 'reported as a mistake' }); continue; }
       if (src.guard && popular.has(d) && !always.has(d)) { spared++; keptOut.set(d, { name: d, from: src.name, why: 'established popular site' }); continue; }
       byKind[src.kind].add(d); n++;
       if (src.endings !== false) forEndings.add(d);
@@ -589,6 +617,63 @@ function adsParts(o, text, itemsOf) {
   return { baseText, deltaText, base: base.id, baseMade, changes: add.length + del.length };
 }
 
+// ---------- harmful browser extensions, for the extension check ----------
+// A CSV file read the plain way: fields split by commas, a field in double quotes can hold commas, line breaks and
+// doubled quotes. Gives a list of rows (each a list of fields).
+function csvRows(text) {
+  const rows = [];
+  let row = [], f = '', q = false;
+  text = String(text || '').replace(/^\ufeff/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"' && f === '') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(f); f = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+// what kind of harm, from the list's own words (short names the extension check explains in plain words)
+const EXT_KINDS = [[/^malware/i, 'malware'], [/^spyware/i, 'spyware'], [/^adware/i, 'adware'], [/^search hijack/i, 'search'],
+  [/unwanted/i, 'unwanted'], [/vulnerab/i, 'vuln'], [/^policy/i, 'policy'], [/^removal reason unknown/i, 'removed'], [/^in store but/i, 'suspicious']];
+// The list's file has a first line that names its columns (extension_id, reason, insert_date_fmt ...); only those three
+// columns are used. Every id is checked (32 letters from a to p, how Chrome writes them). floor: the least number of
+// extensions the list always has (fewer means it broke; src.floor, scaled like the other lists' floors); prevCount:
+// how many were published last time (a list that suddenly shrinks to well under that is not used either).
+function extensionsPart(text, src, prevCount, shrink, floor) {
+  const rows = csvRows(text);
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  const col = n => head.indexOf(n);
+  const ci = col('extension_id'), cr = col('reason'), cd = col('insert_date_fmt');
+  if (ci < 0 || cr < 0) throw new Error('its columns are not the ones expected (extension_id, reason)');
+  const ids = {};
+  for (const r of rows) {
+    const id = String(r[ci] || '').trim().toLowerCase();
+    if (!/^[a-p]{32}$/.test(id)) continue;
+    const reason = String(r[cr] || '').trim();
+    const kind = (EXT_KINDS.find(([re]) => re.test(reason)) || [null, 'other'])[1];
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(r[cd] || '').trim()) ? String(r[cd]).trim() : '';
+    // (an extension listed twice keeps its first entry)
+    if (!ids[id]) ids[id] = day ? [kind, day] : [kind];
+  }
+  const n = Object.keys(ids).length;
+  floor = Math.max(1, floor == null ? (src.floor || 1) : floor);
+  if (n < floor) throw new Error('it came back with ' + n + ' extensions, fewer than the ' + floor + ' it always has');
+  if (prevCount && n < prevCount * shrink) throw new Error('it shrank from ' + prevCount + ' to ' + n + ' extensions');
+  const sorted = {};
+  for (const k of Object.keys(ids).sort()) sorted[k] = ids[k];
+  const text2 = JSON.stringify({ format: 1, from: src.name, ids: sorted });
+  return { text: text2, n };
+}
+
 function credits(sources) {
   const rows = sources.map(s => '- ' + s.name + ': ' + s.home + '\n  License: ' + s.license + '\n  Used for: ' + s.use).join('\n');
   return 'Blokvane\'s list is made from these public lists. Thank you to the people who keep them.\n' +
@@ -676,6 +761,20 @@ async function build(opts) {
       if (o.prevMeta.pages && keep('pages.json')) meta.pages = o.prevMeta.pages;
     }
   }
+  // harmful browser extensions, for the extension check (only downloaded when a person runs it). When the list can't
+  // be read, or fails its checks, the file published last time stays.
+  const extSrc = sources.find(s => s.part === 'extensions');
+  if (extSrc) {
+    try {
+      const e = extensionsPart(await fetchText(extSrc.url, o.from), extSrc, o.prevMeta.extensions && o.prevMeta.extensions.n, o.shrink, Math.ceil((extSrc.floor || 0) * o.floors.scale));
+      fs.writeFileSync(path.join(o.out, 'extensions.json'), e.text);
+      const v = sha(e.text).slice(0, 16);
+      meta.extensions = { v, sha256: sha(e.text), n: e.n, made: o.prevMeta.extensions && o.prevMeta.extensions.v === v ? o.prevMeta.extensions.made : stamp };
+    } catch (e) {
+      warnings.push(extSrc.name + ' could not be used this time (' + e.message + '). The list of harmful extensions published last time stays.');
+      if (o.prevMeta.extensions && keep('extensions.json')) meta.extensions = o.prevMeta.extensions;
+    }
+  }
   // the phone part: it needs this hour's ad and security lists (and the most-visited sites that come with the latter).
   // Without them, or when it fails its own checks, the phone part published last time stays.
   const keepPhone = () => { if (o.prevMeta.phone && keep('phone.json')) meta.phone = o.prevMeta.phone; };
@@ -731,6 +830,7 @@ if (require.main === module && process.argv.includes('--save-popular')) {
     for (const f of (m.security && m.security.from) || []) console.log('  from ' + f.name + ': ' + f.sites);
     if (r.security && r.security.spared) console.log('  left out because they are among the most-visited sites: ' + r.security.spared);
     if (m.hints) console.log('Addresses that scam pages crowd under (a warning sign for the extension): ' + m.hints.crowded.length);
+    if (m.extensions) console.log('Harmful browser extensions: ' + m.extensions.n + ', version ' + m.extensions.v);
     if (m.phone) console.log('Phones: ' + m.phone.names + ' more names (' + m.phone.popups + ' pop-up ad servers, ' + m.phone.fixes + ' from the fix file), ' +
       m.phone.endings.length + ' web endings ad companies use (' + (m.phone.endings.join(', ') || 'none') + '), ' + m.phone.keep + ' real sites on them left open, ' +
       (m.phone.patterns || 0) + ' patterns for ad servers whose names change');
@@ -742,4 +842,4 @@ if (require.main === module && process.argv.includes('--save-popular')) {
     process.exit(r.ok ? 0 : 1);
   }).catch(e => { console.error(e); process.exit(2); });
 }
-module.exports = { build, readSecurity, readReported, crowded, baitWords, baits, popupNames, namePattern, namePatterns, phonePart, DEFAULTS, NEVER_ENDINGS, SHARED, MUST_WORK };
+module.exports = { build, readSecurity, readReported, crowded, baitWords, baits, popupNames, namePattern, namePatterns, phonePart, csvRows, extensionsPart, DEFAULTS, NEVER_ENDINGS, SHARED, MUST_WORK };

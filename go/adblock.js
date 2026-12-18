@@ -21,7 +21,7 @@
 // sign-in once more, and then finds out by itself that it is on a phone that is already protected ("probe" below).
 (() => {
   'use strict';
-  const V = '41';
+  const V = '43';
   // Inside the Blokvane app for Android (it adds its name to what the browser says it is). The app has its own
   // Home and its own More, so this page leaves out what the app already has: its More tab, the other apps, the
   // look, the language and the help. What is only here stays: the account, and "Good to know".
@@ -2560,6 +2560,9 @@
       await load(true); draw();
       window.bvApp.devices();
     },
+    // (the app's own dashboard asks for this phone's newest numbers when it opens, and every half minute while it is
+    // open: they come back the usual way, with who is signed in)
+    fresh: () => { if (acct() && !loading) refresh(); },
     // (More in the app has the license lines too: a tap opens the same sheets as here)
     license: which => { if (!acct()) return signIn(); const L = S && S.license; if (which === 'buy') licenseSheet(L && L.has_own ? 'account' : ''); else if (which === 'put') go('home'); else if (L && L.total > 0) devicesSheet(); else licenseSheet(); }
   };

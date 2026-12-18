@@ -31,6 +31,19 @@ const RSS_AU = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0" xmlns:d
 <item><title>Only looks like Scamwatch</title><link>https://www.scamwatch.gov.au.evil.example/x</link><pubDate>Mon, 16 Nov 2026 01:00:00 +0000</pubDate></item>
 <item><title>A date in the future</title><link>https://www.scamwatch.gov.au/about-us/news-and-alerts/later</link><pubDate>Mon, 01 Jan 2035 00:00:00 +0000</pubDate></item>
 </channel></rss>`;
+// the FBI's IC3 announcements (RSS 2.0, dates like "Sat, 05 Dec 2026 09:00:00 -05:00") and CISA's alerts
+const RSS_IC3 = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>IC3.gov News</title>
+<item><title>Scammers Impersonating USPS Ask for a Redelivery Fee</title><link>https://www.ic3.gov/PSA/2026/PSA261205</link><pubDate>Sat, 05 Dec 2026 09:00:00 -05:00</pubDate><guid>1</guid></item>
+<item><title>Investment Fraud Scheme Involving Cryptocurrency</title><link>https://www.ic3.gov/PSA/2026/PSA261201</link><pubDate>Tue, 01 Dec 2026 10:00:00 -05:00</pubDate><guid>2</guid></item>
+<item><title>Not the FBI's page</title><link>https://ic3.gov.evil.example/PSA</link><pubDate>Tue, 01 Dec 2026 10:00:00 -05:00</pubDate></item>
+</channel></rss>`;
+const RSS_CISA = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Alerts</title>
+<item><title>CISA Adds Two Known Exploited Vulnerabilities to Catalog</title><link>https://www.cisa.gov/news-events/alerts/2026/12/10/a</link><pubDate>Thu, 10 Dec 2026 12:00:00 EST</pubDate></item>
+<item><title>CISA Releases Five Industrial Control Systems Advisories</title><link>https://www.cisa.gov/news-events/alerts/2026/12/10/b</link><pubDate>Thu, 10 Dec 2026 12:00:00 EST</pubDate></item>
+<item><title>Google Releases Security Updates for Chrome</title><link>https://www.cisa.gov/news-events/alerts/2026/12/09/c</link><pubDate>Wed, 09 Dec 2026 12:00:00 EST</pubDate></item>
+<item><title>Phishing Campaign Impersonating Microsoft 365</title><link>https://www.cisa.gov/news-events/alerts/2026/12/08/d</link><pubDate>Tue, 08 Dec 2026 12:00:00 EST</pubDate></item>
+<item><title>Fortinet Releases Security Updates for FortiOS</title><link>https://www.cisa.gov/news-events/alerts/2026/12/07/e</link><pubDate>Mon, 07 Dec 2026 12:00:00 EST</pubDate></item>
+</channel></rss>`;
 const HEAD = 'Company_Phone_Number,Created_Date,Violation_Date,Consumer_City,Consumer_State,Consumer_Area_Code,Subject,Recorded_Message_Or_Robocall';
 // one day of made-up reports
 function calls(day) {
@@ -47,7 +60,7 @@ function calls(day) {
   return HEAD + '\n' + rows.join('\n') + '\n';
 }
 function files(dir, over) {
-  const f = { 'known_exploited_vulnerabilities.json': kev(), 'gd-rss.xml': RSS, 'news-feed.xml': RSS_AU };
+  const f = { 'known_exploited_vulnerabilities.json': kev(), 'gd-rss.xml': RSS, 'news-feed.xml': RSS_AU, 'RSS': RSS_IC3, 'alerts.xml': RSS_CISA };
   // weekdays from Nov 12 to Dec 11
   for (let t = NOW; t > NOW - 30 * 86400000; t -= 86400000) {
     const d = new Date(t), day = d.toISOString().slice(0, 10);
@@ -140,7 +153,14 @@ test('a whole day\'s build writes world.json and calls.json; a source that fails
   const r = await W.build({ from, out, now: NOW, lists: listsDir(['usps-a.com', 'usps-b.net', 'usps-c.org']) });
   assert.deepStrictEqual(r.warnings, []);
   const w = JSON.parse(fs.readFileSync(path.join(out, 'world.json'), 'utf8'));
-  assert.deepStrictEqual(Object.keys(w.parts).sort(), ['alerts', 'alertsAU', 'calls', 'fakes', 'updates']);
+  assert.deepStrictEqual(Object.keys(w.parts).sort(), ['alerts', 'alertsAU', 'alertsCISA', 'alertsIC3', 'calls', 'fakes', 'trends', 'updates']);
+  assert.deepStrictEqual(w.parts.alertsIC3.items.map((x) => [x.title, x.date, x.source]), [['Scammers Impersonating USPS Ask for a Redelivery Fee', '2026-12-05', 'IC3'], ['Investment Fraud Scheme Involving Cryptocurrency', '2026-12-01', 'IC3']]);
+  // (CISA's: only a home program's update and the scam; not the catalog, the factory systems or a company firewall)
+  assert.deepStrictEqual(w.parts.alertsCISA.items.map((x) => x.title), ['Google Releases Security Updates for Chrome', 'Phishing Campaign Impersonating Microsoft 365']);
+  // the Truth Engine: "usps" is on 3 new scam sites and the FBI's warning names USPS: confirmed, with that warning as its receipt
+  assert.deepStrictEqual(w.parts.trends.items.map((t) => [t.key, t.status, t.sites, t.receipts.map((r) => r.source)]), [['usps', 'confirmed', 3, ['IC3']]]);
+  assert.deepStrictEqual(w.parts.trends.items[0].history, [['confirmed', '2026-12-11']]);
+  assert.ok(w.sources.some((x) => /IC3/.test(x.name) && /public domain/.test(x.license)) && w.sources.some((x) => /CISA alerts/.test(x.name)));
   assert.deepStrictEqual(w.parts.alertsAU.items.map((x) => x.source), ['Scamwatch', 'Scamwatch']);
   assert.ok(w.sources.some((x) => /Scamwatch/.test(x.name) && /Creative Commons Attribution 3\.0 Australia/.test(x.license)));
   assert.strictEqual(w.parts.calls.days, 22);   // (the weekdays from Nov 12 to Dec 11)
@@ -162,22 +182,56 @@ test('a whole day\'s build writes world.json and calls.json; a source that fails
   assert.deepStrictEqual(fs.readFileSync(path.join(out2, 'calls.json'), 'utf8'), fs.readFileSync(path.join(out, 'calls.json'), 'utf8'));
 });
 
-test('the list robot runs every hour, but world.json is made once a day: later runs that day keep it', async () => {
+test('the Truth Engine: confirmed with an official warning as receipt, developing with many new scam sites, unconfirmed with a few; the history is kept', () => {
+  const alerts = [{ title: 'Scammers pretending to be Bank of America', link: 'https://consumer.ftc.gov/a', date: '2026-12-10', source: 'FTC' },
+    { title: 'A purchase scam on social media', link: 'https://consumer.ftc.gov/b', date: '2026-12-09', source: 'FTC' }];
+  const t1 = W.readTrends([['bankofamerica', 4], ['chase', 12], ['ledger', 5], ['x', 50], ['paypal', 2]], alerts, null, NOW);
+  assert.deepStrictEqual(t1.items.map((t) => [t.key, t.status, t.receipts.length]), [['bankofamerica', 'confirmed', 1], ['chase', 'developing', 0], ['ledger', 'unconfirmed', 0]]);
+  assert.strictEqual(t1.developing, 10);
+  // ("chase" is never found in "purchase"; a word shorter than 3 letters, or on fewer than 3 sites, is no trend)
+  assert.strictEqual(t1.items.find((t) => t.key === 'chase').receipts.length, 0);
+  // the next day: ledger grows to 10 sites (developing), bankofamerica is not seen (kept, with its history), chase is named by the FBI
+  const t2 = W.readTrends([['ledger', 10], ['chase', 15]], [{ title: 'Chase customers targeted by text scam', link: 'https://www.ic3.gov/PSA/x', date: '2026-12-12', source: 'IC3' }], t1, NOW + 86400000);
+  const by = Object.fromEntries(t2.items.map((t) => [t.key, t]));
+  assert.deepStrictEqual(by.ledger.history, [['unconfirmed', '2026-12-11'], ['developing', '2026-12-12']]);
+  assert.deepStrictEqual(by.chase.history, [['developing', '2026-12-11'], ['confirmed', '2026-12-12']]);
+  assert.strictEqual(by.chase.first, '2026-12-11');
+  assert.deepStrictEqual([by.bankofamerica.status, by.bankofamerica.sites, by.bankofamerica.last], ['confirmed', 0, '2026-12-11']);
+  // ... and after 30 days without being seen, it is gone
+  const t3 = W.readTrends([], [], t2, NOW + 32 * 86400000);
+  assert.deepStrictEqual(t3.items.map((t) => t.key), []);
+  // (a broken last trends part is never trusted)
+  assert.deepStrictEqual(W.readTrends([['usps', 3]], [], { items: [{ key: '<b>', last: '2026-12-11' }, 'x', { key: 'usps', last: '2026-12-11', history: [['bad', 'x'], ['developing', '2026-12-10']], first: 'nope' }] }, NOW).items[0],
+    { key: 'usps', status: 'unconfirmed', sites: 3, receipts: [], first: '2026-12-11', last: '2026-12-11', history: [['developing', '2026-12-10'], ['unconfirmed', '2026-12-11']] });
+});
+
+test('the list robot runs every hour, but world.json is made every 6 hours: later runs keep it, and the reported calls are read once a day', async () => {
   const from = files(tmp()), out = tmp();
-  await W.build({ from, out, now: NOW, daily: true });
+  // (6 in the morning, so 7 hours later is still the same day)
+  const T = NOW - 12 * 3600000;
+  await W.build({ from, out, now: T, daily: true });
   const first = fs.readFileSync(path.join(out, 'world.json'), 'utf8');
   // an hour later, with every source gone: nothing is downloaded, and the same files are published again
   const out2 = tmp(), flag = path.join(tmp(), 'changed');
-  const r = await W.build({ from: tmp(), out: out2, prev: out, now: NOW + 3600000, daily: true, flag });
+  const r = await W.build({ from: tmp(), out: out2, prev: out, now: T + 3600000, daily: true, flag });
   assert.ok(r.kept);
   assert.strictEqual(fs.readFileSync(path.join(out2, 'world.json'), 'utf8'), first);
   assert.ok(fs.existsSync(path.join(out2, 'calls.json')));
   assert.ok(!fs.existsSync(flag));
-  // the next day it is made again (and says so with the flag)
+  // 7 hours later it is made again (and says so with the flag), but the reported calls of the morning are kept: no
+  // call file is read (none is there)
+  const from7 = files(tmp());
+  for (const f of fs.readdirSync(from7)) if (/^DNC_/.test(f)) fs.unlinkSync(path.join(from7, f));
   const out3 = tmp();
-  const r3 = await W.build({ from, out: out3, prev: out2, now: NOW + 86400000, daily: true, flag });
+  const r3 = await W.build({ from: from7, out: out3, prev: out2, now: T + 7 * 3600000, daily: true, flag });
   assert.ok(!r3.kept);
   assert.ok(fs.existsSync(flag));
+  assert.deepStrictEqual(r3.warnings, []);
+  assert.strictEqual(fs.readFileSync(path.join(out3, 'calls.json'), 'utf8'), fs.readFileSync(path.join(out, 'calls.json'), 'utf8'));
+  // the next day the calls are read again
+  const out4 = tmp();
+  const r4 = await W.build({ from, out: out4, prev: out3, now: T + 86400000, daily: true });
+  assert.ok(!r4.kept && r4.world.parts.calls.asOf === '2026-12-12');
 });
 
 // ---------- broken and hostile files (found by a hostile-input test on Dec 12, 2026; each of these was a real problem)
@@ -213,7 +267,7 @@ test('scam site names that are not a list, or too long to be a name, are skipped
 });
 
 test('a broken last world.json never stops the robot, and the folder to publish always keeps world.json and calls.json', async () => {
-  const from = files(tmp(), { 'known_exploited_vulnerabilities.json': null, 'gd-rss.xml': null, 'news-feed.xml': null }), prev = tmp(), out = path.join(tmp(), 'out');
+  const from = files(tmp(), { 'known_exploited_vulnerabilities.json': null, 'gd-rss.xml': null, 'news-feed.xml': null, 'RSS': null, 'alerts.xml': null }), prev = tmp(), out = path.join(tmp(), 'out');
   fs.writeFileSync(path.join(prev, 'world.json'), JSON.stringify({ made: 12345, parts: 'x' }));
   fs.writeFileSync(path.join(prev, 'calls.json'), '{"format":1,"numbers":[]}');
   for (const f of ['known_exploited_vulnerabilities.json', 'gd-rss.xml', 'news-feed.xml']) assert.ok(!fs.existsSync(path.join(from, f)));

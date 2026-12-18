@@ -49,10 +49,11 @@ jobs:
         if: always()
         run: node --test tools/test-world.js
 
-      # (once a day: the flaws people should update for, the FTC's newest scam alerts, the phone numbers most reported
-      # to the FTC, and the words today's new scam sites use. If it fails or is stopped, the list is still published,
-      # with last time's world.json and calls.json.)
-      - name: Write today's world news (world.json and calls.json)
+      # (every 6 hours: the flaws people should update for, the newest scam warnings of the FTC, the FBI (IC3), CISA and
+      # Scamwatch, the words today's new scam sites use with their status (the Truth Engine), and once a day the phone
+      # numbers most reported to the FTC. If it fails or is stopped, the list is still published, with last time's
+      # world.json and calls.json.)
+      - name: Write the world news (world.json and calls.json)
         if: always()
         continue-on-error: true
         timeout-minutes: 10
@@ -80,9 +81,19 @@ jobs:
           node --test tools/test-story.js || echo "The story rules test failed: the robot below still refuses a bad file."
           node tools/build-story.js --prev "$RUNNER_TEMP/prev" --out "$RUNNER_TEMP/out" --flag "$RUNNER_TEMP/changed"
 
+      # (the seal: the files the extension trusts are signed with Blokvane's own key, tools/seal.js. Without the key, a
+      # secret of this repository only Hasan has, nothing is sealed and the list is published as before. A key that
+      # does not belong to tools/lists/seal-public.txt stops the publishing: the list published last time stays.)
+      - name: Seal the list
+        id: seal
+        if: always()
+        env:
+          BV_LIST_SIGNING_KEY: ${{ secrets.BV_LIST_SIGNING_KEY }}
+        run: node tools/seal.js --out "$RUNNER_TEMP/out"
+
       # (one commit that replaces the last one, so the repository does not grow with every update)
       - name: Publish it on the lists branch
-        if: always()
+        if: ${{ always() && steps.seal.outcome != 'failure' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

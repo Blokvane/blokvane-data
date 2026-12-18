@@ -111,7 +111,7 @@ test('the newer scam lists are read: fake crypto sites, and whole scam sites rep
   assert.deepStrictEqual(readReported(REPORTED).sort(), ['scam-only.example', 'whole-site.example']);
   // how many sites each list gave is written down
   const m = JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8'));
-  assert.deepStrictEqual(m.security.from.map(x => x.sites), [42, 3, 3, 2, 2, 0]);
+  assert.deepStrictEqual(m.security.from.map(x => x.sites), [42, 3, 3, 2, 2, 0, 0]);
   assert.strictEqual(m.security.count, base.phishing.length + base.malware.length);
 });
 
@@ -128,6 +128,97 @@ test('ScamSniffer\'s fake crypto sites are read from its plain list of names, an
   const from2 = lists(tmp()), r2 = await build({ from: from2, out: tmp(), prev: '', floors: FLOORS, now: T0 });
   assert.deepStrictEqual(r2.errors, []);
   assert.match(r2.warnings.join(' '), /ScamSniffer scam database could not be used/);
+});
+
+test('harmful browser extensions: MalExt\'s list becomes extensions.json, and a broken list keeps the one published before', async () => {
+  const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'abcdefghijklmnopabcdefghijklmnop';
+  const csv = '\ufeffextension_id,name,reason,source,insert_date_fmt,blocklist,store,version,sha256\r\n' +
+    A + ',"Speed Reader, with ""Focus"" mode",Malware,Store Monitoring,2026-12-17,false,Google Chrome,1.0,x\r\n' +
+    B + ',Free VPN,Policy Violation,https://example.org/report,2026-11-02,true,Google Chrome,2.0,y\r\n' +
+    C + ',Coupons,Search Hijacking,MalExt Analysis,not a day,false,Microsoft Edge,3.0,z\r\n' +
+    D + ',Wallpaper,Adware,Store Monitoring,2026-06-01,false,,4.0,w\r\n' +
+    A + ',The same one again,Spyware,x,2026-12-18,false,,,\r\n' +
+    'N/A,Not an id,Malware,x,2026-01-01,false,,,\r\n' + 'ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOPQ,Too long,Malware,x,2026-01-01,false,,,\r\n';
+  const from = lists(tmp(), { 'malicious_extensions_detailed.csv': csv }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  assert.ok(!r.warnings.some(w => /MalExt/.test(w)), r.warnings.join(' '));
+  const text = fs.readFileSync(path.join(out, 'extensions.json'), 'utf8');
+  const e = JSON.parse(text);
+  assert.strictEqual(e.format, 1);
+  assert.deepStrictEqual(e.ids, { [D]: ['adware', '2026-06-01'], [A]: ['malware', '2026-12-17'], [B]: ['policy', '2026-11-02'], [C]: ['search'] });
+  const m = JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8'));
+  assert.strictEqual(m.extensions.n, 4);
+  assert.strictEqual(m.extensions.sha256, require('crypto').createHash('sha256').update(text, 'utf8').digest('hex'));
+  assert.match(fs.readFileSync(path.join(out, 'CREDITS.txt'), 'utf8'), /MalExt[\s\S]*CC BY 4\.0/);
+  assert.ok(fs.existsSync(path.join(out, 'licenses', 'malext-CC-BY-4.0.txt')));
+  // the extension reads it back, and checks it against its fingerprint
+  serve(out);
+  const got = await F.bvExtensionsFromBlokvane('');
+  assert.strictEqual(got.v, m.extensions.v);
+  assert.deepStrictEqual(got.ids[A], ['malware', '2026-12-17']);
+  assert.deepStrictEqual(await F.bvExtensionsFromBlokvane(m.extensions.v), { same: true, v: m.extensions.v });
+  // (a file that was changed after it was made is refused)
+  fs.writeFileSync(path.join(out, 'extensions.json'), text.replace('adware', 'malware'));
+  await assert.rejects(F.bvExtensionsFromBlokvane(''), /fingerprint/);
+  fs.writeFileSync(path.join(out, 'extensions.json'), text);
+  // the next hour MalExt's file is broken (an HTML error page): the list published last time stays
+  const from2 = lists(tmp(), { 'malicious_extensions_detailed.csv': '<!doctype html><html>Error</html>' }), out2 = tmp();
+  const r2 = await build({ from: from2, out: out2, prev: out, floors: FLOORS, now: T0 + 3600e3 });
+  assert.deepStrictEqual(r2.errors, []);
+  assert.match(r2.warnings.join(' '), /MalExt Sentry \(malext\.io\), harmful browser extensions could not be used this time/);
+  assert.strictEqual(fs.readFileSync(path.join(out2, 'extensions.json'), 'utf8'), text);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out2, 'meta.json'), 'utf8')).extensions, m.extensions);
+});
+
+test('the seal: the robot signs the list, and the extension takes it only when the seal is right (once it has seen one)', async () => {
+  const S = require('./seal.js');
+  const crypto = require('crypto');
+  const keyPem = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const otherPem = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const pub = S.publicOf(keyPem);
+  const from = lists(tmp()), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  fs.writeFileSync(path.join(out, 'story.json'), JSON.stringify({ format: 1, moments: {}, paths: [] }));
+  // (and the numbers the phone app labels when they call)
+  fs.writeFileSync(path.join(out, 'calls.json'), JSON.stringify({ format: 1, numbers: [['2025550143', 4, 50, 'Imposters']] }));
+  // the robot: no key, nothing sealed; a key that is not the one in seal-public.txt, or not P-256, stops it
+  assert.deepStrictEqual(S.sealFolder(out, '', pub), { sealed: [], error: '' });
+  assert.match(S.sealFolder(out, otherPem, pub).error, /does not belong to the public key/);
+  const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  assert.match(S.sealFolder(out, rsa, '').error, /not a P-256 key/);
+  assert.ok(!fs.existsSync(path.join(out, 'meta.json.sig')));
+  const sealed = S.sealFolder(out, keyPem, pub);
+  assert.deepStrictEqual(sealed, { sealed: ['meta.json', 'story.json', 'calls.json'], error: '' });
+  assert.match(fs.readFileSync(path.join(out, 'meta.json.sig'), 'utf8'), /^[A-Za-z0-9+/]{86}==\n$/);
+  assert.ok(S.verifyText(fs.readFileSync(path.join(out, 'calls.json'), 'utf8'), fs.readFileSync(path.join(out, 'calls.json.sig'), 'utf8').trim(), pub), 'the seal on calls.json');
+  // the extension, with the public half of the key
+  serve(out);
+  global.BV_LIST_SEAL_KEY = pub;
+  F.bvListSealStore.mem = false;
+  try {
+    const ads = await F.asBuildFromBlokvane('');
+    assert.ok(ads.rules.length > 0);
+    assert.strictEqual(F.bvListSealStore.mem, true, 'a good seal was seen');
+    assert.strictEqual((await F.bvStoryFromBlokvane()).format, 1);
+    // a seal of other words, or made with another key: refused
+    const metaText = fs.readFileSync(path.join(out, 'meta.json'), 'utf8');
+    fs.writeFileSync(path.join(out, 'meta.json'), metaText.replace('"format": 1', '"format":1'));
+    await assert.rejects(F.bvSecurityFromBlokvane(''), /seal does not match/);
+    fs.writeFileSync(path.join(out, 'meta.json'), metaText);
+    fs.writeFileSync(path.join(out, 'meta.json.sig'), S.signText(metaText, otherPem) + '\n');
+    await assert.rejects(F.bvSecurityFromBlokvane(''), /seal does not match/);
+    // no seal at all, once one was seen: refused
+    fs.unlinkSync(path.join(out, 'meta.json.sig'));
+    await assert.rejects(F.bvSecurityFromBlokvane(''), /has no seal/);
+    // ... but taken before the first good seal (the robot seals first, the extension with the key comes after)
+    F.bvListSealStore.mem = false;
+    assert.ok((await F.bvSecurityFromBlokvane('')).phishing.length > 0);
+    assert.strictEqual(F.bvListSealStore.mem, false);
+  } finally { delete global.BV_LIST_SEAL_KEY; F.bvListSealStore.mem = false; }
+  // a version with no key takes the list as before, seal or not
+  assert.ok((await F.bvSecurityFromBlokvane('')).phishing.length > 0);
 });
 
 test('a popular real site, a company\'s own site and shared storage are never blocked', async () => {
@@ -160,6 +251,54 @@ test('a popular real site, a company\'s own site and shared storage are never bl
   const kept = new Map(JSON.parse(fs.readFileSync(path.join(out, 'kept-out.json'), 'utf8')).map(x => [x.name, x.why]));
   assert.strictEqual(kept.get('top5.example'), 'established popular site');
   assert.strictEqual(kept.get('user.fm'), 'public suffix');
+});
+
+test('Blokvane\'s own scam test robot: the scam sites it confirmed join the list, with every guard', async () => {
+  const learned = JSON.stringify({ format: 1, made: '2026-10-31T12:00:00Z', sites: ['robot-find.example', 'www.robot-find2.example', 'popular-shop.example', 'user.fm', 'NOT A NAME', 7] });
+  const from = lists(tmp(), { 'learned.json': learned }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  assert.ok(!r.warnings.some(w => /scam test robot/.test(w)), r.warnings.join(' '));
+  const base = JSON.parse(fs.readFileSync(path.join(out, 'security-base.json'), 'utf8'));
+  for (const d of ['robot-find.example', 'robot-find2.example']) assert.ok(base.phishing.includes(d), d);
+  // (never a popular site that has been popular for a year, never a public suffix)
+  for (const d of ['popular-shop.example', 'user.fm']) assert.ok(!base.phishing.includes(d), d);
+  const m = JSON.parse(fs.readFileSync(path.join(out, 'meta.json'), 'utf8'));
+  assert.deepStrictEqual(m.security.from.find(x => /scam test robot/.test(x.name)).sites, 2);
+  // an empty day is fine and says nothing; a broken answer is left out with a note, and the list is still made
+  const from2 = lists(tmp(), { 'learned.json': JSON.stringify({ format: 1, sites: [] }) });
+  const r2 = await build({ from: from2, out: tmp(), prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual([r2.errors, r2.warnings.filter(w => /scam test robot/.test(w))], [[], []]);
+  const from3 = lists(tmp(), { 'learned.json': '<!doctype html><html>busy</html>' + ' '.repeat(50) });
+  const r3 = await build({ from: from3, out: tmp(), prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r3.errors, []);
+  assert.match(r3.warnings.join(' '), /scam test robot: fresh scam sites it confirmed could not be used this time/);
+});
+
+test('Report a mistake: a site a person took off is off for everyone, a popular one by itself, and a report never spares anything else', async () => {
+  const sha = t => require('crypto').createHash('sha256').update(t, 'utf8').digest('hex');
+  // uBlock's badware list is not guarded: it names a popular site, a listed site whose page a person marked as a mistake,
+  // a site only reported (not popular), and a reported name a person put on always-block.json
+  const badware = '! made up\n||malware1.example^\n||top6.example^\n||top7.example^\n||listed-parent.example^\n||only-reported.example^\n';
+  const fixes = JSON.stringify({ format: 1, fixed: ['login.listed-parent.example', 'Not A Name', 'user.fm'], reported: [sha('top6.example'), sha('only-reported.example'), 'zz', sha('paypal.com')] });
+  const from = lists(tmp(), { 'badware.txt': badware, 'site-fixes.json': fixes }), out = tmp();
+  const r = await build({ from, out, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r.errors, []);
+  const base = JSON.parse(fs.readFileSync(path.join(out, 'security-base.json'), 'utf8')), listed = new Set([...base.malware, ...base.phishing]);
+  // taken off: the site the marked page is on (the list blocked the whole site), and the popular site that was reported
+  for (const d of ['listed-parent.example', 'top6.example']) assert.ok(!listed.has(d), d + ' is off the list');
+  // still on: the other popular site nobody reported (this list is not guarded), and the site that was only reported
+  for (const d of ['top7.example', 'only-reported.example', 'malware1.example']) assert.ok(listed.has(d), d + ' stays');
+  const kept = new Map(JSON.parse(fs.readFileSync(path.join(out, 'kept-out.json'), 'utf8')).map(x => [x.name, x.why]));
+  assert.strictEqual(kept.get('listed-parent.example'), 'reported as a mistake');
+  assert.strictEqual(kept.get('top6.example'), 'reported as a mistake');
+  // when the file can't be had, nothing is taken off, and the list is still made
+  const from2 = lists(tmp(), { 'badware.txt': badware }), out2 = tmp();
+  const r2 = await build({ from: from2, out: out2, prev: '', floors: FLOORS, now: T0 });
+  assert.deepStrictEqual(r2.errors, []);
+  assert.match(r2.warnings.join(' '), /Report a mistake \(blokvane\.com\) could not be read this time/);
+  const base2 = JSON.parse(fs.readFileSync(path.join(out2, 'security-base.json'), 'utf8'));
+  for (const d of ['listed-parent.example', 'top6.example']) assert.ok(base2.malware.includes(d), d + ' stays when nothing can be read');
 });
 
 test('a small extra list that is missing does not stop the list; a big one that breaks does', async () => {
