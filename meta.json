@@ -1,0 +1,224 @@
+{
+ "format": 1,
+ "made": "2026-12-19T16:58:28.275Z",
+ "ads": {
+  "v": "cb892e713e183645",
+  "sha256": "330c9e34ec16584092dc7ccca9921d821f4db444c53a87f4fbc13e39e12f1cd9",
+  "bytes": 9810784,
+  "rules": 20913,
+  "sites": 224482,
+  "patterns": 17172,
+  "hide": 38818,
+  "base": "a202612190609",
+  "baseSha256": "4a844d4f353f8679f24b9ebea18806d7af8b68eca39968c491e7266318d22dff",
+  "baseMade": "2026-12-19T06:09:24.097Z",
+  "deltaSha256": "3636f6ee11fd51a8478299765798f0cc0c22de9701744b597723591f0f426fc6",
+  "deltaBytes": 3847,
+  "made": "2026-12-19T16:58:28.275Z"
+ },
+ "security": {
+  "v": "817bcf8c34e60302",
+  "base": "b202612170305",
+  "baseSha256": "435cd9ff654788d2479442fabc0694c26d583864b8dd1ccb0a0002ccd3c8dec5",
+  "baseMade": "2026-12-17T03:05:38.127Z",
+  "deltaSha256": "2a6aad89bb13b12406ef35a113aed301b3a53e805a86904f429e02a055c52e43",
+  "deltaBytes": 49775,
+  "count": 883604,
+  "malware": 3186,
+  "phishing": 880418,
+  "from": [
+   {
+    "name": "Phishing.Database",
+    "sites": 392327
+   },
+   {
+    "name": "uBlock Origin filters: Badware risks",
+    "sites": 3199
+   },
+   {
+    "name": "MetaMask eth-phishing-detect",
+    "sites": 121475
+   },
+   {
+    "name": "polkadot{.js} phishing list",
+    "sites": 54791
+   },
+   {
+    "name": "TweetFeed",
+    "sites": 615
+   },
+   {
+    "name": "ScamSniffer scam database",
+    "sites": 367128
+   },
+   {
+    "name": "Blokvane's scam test robot: fresh scam sites it confirmed",
+    "sites": 0
+   }
+  ],
+  "made": "2026-12-19T16:58:28.275Z"
+ },
+ "hints": {
+  "v": "9927c88257ecbc30",
+  "crowded": [
+   "000webhostapp.com",
+   "appdomain.cloud",
+   "arweave.net",
+   "atwebpages.com",
+   "blogspot.am",
+   "blogspot.bg",
+   "blogspot.fi",
+   "blogspot.hr",
+   "blogspot.is",
+   "blogspot.li",
+   "blogspot.lu",
+   "blogspot.md",
+   "blogspot.sn",
+   "blogspot.tw",
+   "blogspot.ug",
+   "cf-ipfs.com",
+   "co.vu",
+   "crabdance.com",
+   "dweb.link",
+   "ewp.live",
+   "ey.r.appspot.com",
+   "fleek.co",
+   "framer.ai",
+   "framer.app",
+   "glitch.me",
+   "ic0.app",
+   "infura-ipfs.io",
+   "mybluehost.me",
+   "nftstorage.link",
+   "on-fleek.app",
+   "overdezuki.fun",
+   "qwo231sdx.club",
+   "r2.dev",
+   "repl.co",
+   "replit.dev",
+   "rj.r.appspot.com",
+   "runcloud.link",
+   "sspl.com.au",
+   "swtest.ru",
+   "tmweb.ru",
+   "trycloudflare.com",
+   "tw1.ru",
+   "typedream.app",
+   "uc.r.appspot.com",
+   "usrfiles.com",
+   "w3s.link",
+   "wcnv20.cn",
+   "webcindario.com",
+   "weeblysite.com",
+   "wixstudio.com",
+   "wl.r.appspot.com",
+   "xsph.ru",
+   "yolasite.com"
+  ],
+  "baits": [
+   "login"
+  ]
+ },
+ "pages": {
+  "v": "b0c7951522fa9d26",
+  "sha256": "b0c7951522fa9d26fe18c4bdc29ac683b69e1fc5064a70c4ac75b642223757ab",
+  "pages": 1489,
+  "ipfs": 3533,
+  "made": "2026-12-17T15:22:21.517Z"
+ },
+ "extensions": {
+  "v": "35b11edb7d79a18f",
+  "sha256": "35b11edb7d79a18f5bbdecbd77f84081f715562639973a7a00167a720bf7b2f9",
+  "n": 9111,
+  "made": "2026-12-19T11:57:08.427Z"
+ },
+ "phone": {
+  "v": "d155b9b276b8d929",
+  "sha256": "b07d70581216bfdb7ab77a4d6ed30347c0ed42080072e0e276b361cb3c8bb63c",
+  "bytes": 58132,
+  "names": 2344,
+  "popups": 2338,
+  "fixes": 6,
+  "endings": [],
+  "keep": 0,
+  "made": "2026-12-16T14:56:26.777Z",
+  "patterns": 487
+ },
+ "sources": [
+  {
+   "name": "EasyList and EasyPrivacy",
+   "home": "https://easylist.to",
+   "license": "GPLv3 or CC BY-SA 3.0"
+  },
+  {
+   "name": "uBlock Origin filters (uAssets): uBlock filters, privacy, quick fixes, unbreak, resource abuse, cookie notices, badware risks",
+   "home": "https://github.com/uBlockOrigin/uAssets",
+   "license": "GPLv3"
+  },
+  {
+   "name": "AdGuard DNS filter",
+   "home": "https://github.com/AdguardTeam/AdGuardSDNSFilter",
+   "license": "GPLv3"
+  },
+  {
+   "name": "AdmiraList",
+   "home": "https://github.com/jkrejcha/AdmiraList",
+   "license": "CC0 1.0 (public domain)"
+  },
+  {
+   "name": "Phishing.Database",
+   "home": "https://github.com/Phishing-Database/Phishing.Database",
+   "license": "MIT, Copyright (c) 2018-2025 Mitchell Krog, Nissar Chababy and the Phishing.Database Contributors"
+  },
+  {
+   "name": "Phishing.Database, full links (only the pages on shared sites are used)",
+   "home": "https://github.com/Phishing-Database/Phishing.Database",
+   "license": "MIT, Copyright (c) 2018-2025 Mitchell Krog, Nissar Chababy and the Phishing.Database Contributors"
+  },
+  {
+   "name": "uBlock Origin filters: Badware risks",
+   "home": "https://github.com/uBlockOrigin/uAssets",
+   "license": "GPLv3"
+  },
+  {
+   "name": "MetaMask eth-phishing-detect",
+   "home": "https://github.com/MetaMask/eth-phishing-detect",
+   "license": "DBAD Public License 1.2, Copyright (C) 2018 kumavis"
+  },
+  {
+   "name": "polkadot{.js} phishing list",
+   "home": "https://github.com/polkadot-js/phishing",
+   "license": "Apache License 2.0"
+  },
+  {
+   "name": "TweetFeed",
+   "home": "https://github.com/0xDanielLopez/TweetFeed",
+   "license": "CC0 1.0 (public domain)"
+  },
+  {
+   "name": "ScamSniffer scam database",
+   "home": "https://github.com/scamsniffer/scam-database",
+   "license": "GPLv3, ScamSniffer"
+  },
+  {
+   "name": "Chrome UX Report, most-visited sites (crux-top-lists)",
+   "home": "https://github.com/zakird/crux-top-lists",
+   "license": "CC BY 4.0 (the Chrome UX Report, by Google)"
+  },
+  {
+   "name": "MalExt Sentry (malext.io), harmful browser extensions",
+   "home": "https://github.com/toborrm9/malicious_extension_sentry",
+   "license": "CC BY 4.0, Copyright (c) 2026 toborrm9. Modified from: Extension IOC data from malext.io (malicious_extension_sentry), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+  },
+  {
+   "name": "Blokvane's scam test robot: fresh scam sites it confirmed",
+   "home": "https://blokvane.com/scorecard",
+   "license": "Blokvane's own"
+  },
+  {
+   "name": "Report a mistake (blokvane.com)",
+   "home": "https://blokvane.com",
+   "license": "Blokvane's own"
+  }
+ ]
+}

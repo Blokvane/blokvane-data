@@ -1,0 +1,1057 @@
+[
+ {
+  "name": "0gichul.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "16-b.it",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "22bet4me.com",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "3utilities.com",
+  "from": "uBlock Origin filters: Badware risks",
+  "why": "public suffix"
+ },
+ {
+  "name": "7college.du.ac.bd",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "818p1.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "9096vip.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "9879elr.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "9kh53d.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "account.web.stamps.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "adgo.top",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "airpaz.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "aitatennis.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "alfafile.net",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "alwaysdata.net",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "amber.com.ph",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "amrapali.ac.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "amss.aya1.go.th",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "anchieta.br",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "anilibria.tv",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "antiphishing.biz",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "apkcombo.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "apkpure.net",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.getresponse.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.iosgods.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.pipelinecrm.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.robly.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.simplenote.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.smartsheet.eu",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "app.waiverelectronic.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "appvetlogy.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ardupilot.org",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "arthur-aston.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "asialiveaction.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "asistescolar.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "atbu.edu.ng",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "atendimento.rnp.br",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "balolo.de",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "banjarmasin.tribunnews.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "banking-oberbank.at",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "banrisul.com.br",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "bcvccom.info",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "beget.tech",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "belmash.ru",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "berel.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "bet939.cc",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "billboard-live.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "bitros.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "bombajtextile.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "boundhub.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "bristolmedicine.com.ar",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "browniespain.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cahema.pe",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ccm.net",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cechire.com",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "cf-ipfs.com",
+  "from": "ScamSniffer scam database",
+  "why": "public suffix"
+ },
+ {
+  "name": "chasseurdefrance.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cidef.cl",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "claimlitoshi.top",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "claritycrm.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "clinicalofficerscouncil.org",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "codebeautify.org",
+  "from": "polkadot{.js} phishing list",
+  "why": "established popular site"
+ },
+ {
+  "name": "coinw.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "connect-node.com",
+  "from": "polkadot{.js} phishing list",
+  "why": "established popular site"
+ },
+ {
+  "name": "cosme.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cricfy.net",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "cricfy.pro",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "crm.superlogica.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "crm.vitalplus.com.co",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cuckoo.co.kr",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "cutterandsquidge.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "dbpia.co.kr",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "degrees.saylor.org",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "dhl.recruitmentplatform.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "dirtyship.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "dronestore.cl",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "earnbitmoon.club",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "edisciplinas.usp.br",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "edutap.co.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "eg1xbet.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "eigo-duke.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "eljuri.store",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ely-sia.net",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "emailmarketing.locaweb.com.br",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ereg.numl.edu.pk",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "es.bongacams.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "evostore.com.np",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "expertpay.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "farabimedlab.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "farmaciasgi.com.mx",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "farmaciasloshidalgos.com.do",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "fawrymicrofinance.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "free-ethereum.io",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "freearb.in",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "freecash.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "frontechonline.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "fruugoaustralia.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "googll.store",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "graphisoft.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "gravatar.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "greenworkstools.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "hannacolombia.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "happymod.net",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "health263.systems",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "hgu.ac.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "homelux.hu",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "icam365.cc",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ies-sabadell.cat",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ifaplanet.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ighome.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "im.nbpublic.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "immortalnight.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "inews.co.uk",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "institutoamazonico.edu.pe",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ipb.ac.id",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "isjarges.ro",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ispsongo.ac.mz",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "journal.untar.ac.id",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "kesariraj.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "khujo.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "kisiipoly.ac.ke",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "kotawaringinbaratkab.go.id",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "kpfu.ru",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ksrsac.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "labellemontagne.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "leaeflo.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "leighjournal.co.uk",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lejanbrand.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lesoirdalgerie.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lidyahk.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lms.pppkpetra.sch.id",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lnks.gd",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "login.swissid.ch",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "lotecruz.org.co",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "loteriasdenicaragua.com",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "lotodehonduras.com",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "lp.constantcontactpages.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "maiair.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "manysex.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "manzoku.or.jp",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "meetbeagle.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "meuespaco.magazineluiza.com.br",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "minhaconta.magazineluiza.com.br",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "misterflypro.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "mmarau.ac.ke",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "moj-maly-slodziak.pl",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "moodle.academy",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "musical-artifacts.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "n.pkup.fr",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "netbankar.mbhbank.hu",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ng.mobiliz.com.tr",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "nibe.eu",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "nova.ie",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "onlineausde.andhrauniversity.edu.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "onta.dz",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "order.portosbakery.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "org.im",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "oro-express.es",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "parssteel.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "pay.emag.ro",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "paydirect.myob.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "permiteyes.us",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "picclick.com.au",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "piesetractor.ro",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "pinkoi.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "pinkun.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "pinterpoin.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "play.mobilelegends.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "plesk.page",
+  "from": "Phishing.Database",
+  "why": "public suffix"
+ },
+ {
+  "name": "plthink.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "pooshakesanli.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "ppv.to",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "prepaid.firstdata.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "printify.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "qrco.de",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "rackroomshoes.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "research-opinions.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "research.net",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "robbreport.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "s.qualaroo.com",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "s2.e-get.jp",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "s3.nl-ams.scw.cloud",
+  "from": "Phishing.Database",
+  "why": "public suffix"
+ },
+ {
+  "name": "salesmanago.pl",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "sba.net.ae",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "servebeer.com",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "sfr.re",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "share.google",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "shop.mts.by",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "signalhire.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "storage.yandexcloud.net",
+  "from": "Phishing.Database",
+  "why": "public suffix"
+ },
+ {
+  "name": "streameast.ph",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "surveymonkey.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "targetoptical.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "tiny.cc",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "tsum.ru",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "user.fm",
+  "from": "Phishing.Database",
+  "why": "public suffix"
+ },
+ {
+  "name": "v2.streameast.ch",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "v2.streameast.ga",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "v2.streameast.ph",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "v2retail.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "vanced-official.com",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "vanced.to",
+  "from": "MetaMask eth-phishing-detect",
+  "why": "established popular site"
+ },
+ {
+  "name": "vcsdatabase.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "web.axis.bank.in",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "weekly.chosun.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "xii.jp",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "xn--80affa3aj0al.xn--80asehdb",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "youareanidiot.cc",
+  "from": "Phishing.Database",
+  "why": "established popular site"
+ },
+ {
+  "name": "za.com",
+  "from": "polkadot{.js} phishing list",
+  "why": "public suffix"
+ },
+ {
+  "name": "zoelu.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ },
+ {
+  "name": "zrafo.com",
+  "from": "ScamSniffer scam database",
+  "why": "established popular site"
+ }
+]

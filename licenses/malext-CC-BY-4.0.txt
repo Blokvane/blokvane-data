@@ -1,0 +1,15 @@
+The list of harmful browser extensions in Blokvane's list (extensions.json)
+
+Modified from: Extension IOC data from malext.io (malicious_extension_sentry), licensed under CC BY 4.0.
+https://github.com/toborrm9/malicious_extension_sentry
+
+Copyright (c) 2026 toborrm9
+
+The data is licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+The full legal text of the license: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Changes made: only each extension's id, the kind of harm (from the "reason" column, in a short form) and the day it
+was listed are kept; an id that is not a Chrome extension id, and a second entry for the same extension, are left out.
+
+The licensor does not endorse Blokvane or its use of the data.
